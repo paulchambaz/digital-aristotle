@@ -1,0 +1,38 @@
+name: CI
+run-name: Master branch validation, docker publish and service reload
+on:
+  push:
+    branches: [ master ]
+
+# TODO: over time we want to deploy the docker container using this instead of doing it manually
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    # install nix
+    - uses: cachix/install-nix-action@v22
+      with:
+        nix_path: nixpkgs=channel:nixos-unstable
+
+    # test the code
+    - run: nix develop -c just test
+
+    # TODO: auto publish the docker container
+
+    # build the docker container
+    # - run: nix develop -c just docker-build
+
+    # login to docker hub
+    # - name: Login to Docker Hub
+    #   uses: docker/login-action@v1
+    #   with:
+    #     username: paulchambaz
+    #     password: ${{ secrets.DOCKER_PASSWORD }}
+
+    # publish the docker container
+    # - run: nix develop -c just docker-publish
+
+    # TODO: auto reload the docker container running on my server

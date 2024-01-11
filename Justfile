@@ -7,14 +7,8 @@ fmt:
 watch:
   cargo leptos watch
 
-watch-release:
-  cargo letpos watch --release
-
 build:
   nix build
-
-build-docker:
-  docker build -t digital-aristotle:latest .
 
 build-docs:
   nix build .#leptos-fullstack-docs
@@ -25,4 +19,8 @@ test:
 watch-test:
   cargo watch -- cargo leptos test
 
+docker-build:
+  docker build -t paulchambaz/digital-aristotle:latest .
 
+docker-publish:
+  docker push paulchambaz/digital-aristotle:latest
