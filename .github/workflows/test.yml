@@ -1,0 +1,16 @@
+name: CI
+run-name: test
+on:
+  push:
+
+# TODO: over time we want to deploy the docker container using this instead of doing it manually
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+    - uses: cachix/install-nix-action@v22
+      with:
+        nix_path: nixpkgs=channel:nixos-unstable
+    - run: nix develop -c just test
