@@ -26,6 +26,7 @@
 
     devPkgs = with pkgs; [
       just
+      docker
     ];
 
     environment = with pkgs; {
