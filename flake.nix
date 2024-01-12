@@ -17,7 +17,6 @@
     buildPkgs = with pkgs; [
       cargo-leptos
       dart-sass
-      trunk
       tailwindcss
       binaryen
       scdoc
@@ -31,6 +30,7 @@
     devPkgs = with pkgs; [
       just
       docker
+      trunk
     ];
 
     environment = with pkgs; {

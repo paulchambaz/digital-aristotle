@@ -130,6 +130,54 @@ Make sure to add SSL credentials in order to be able to use https, you can do so
 
 This is a general way of installing `digital-aristotle` on any linux machine with `docker` and `nginx`. If this does not fit your usecase, make sure to adapt these recommended settings.
 
+## Build
+
+### Nix
+
+If you want to build, it is strongly recommended to install and use nix.
+
+```sh
+nix build
+```
+
+If you want to build the docker container yourself :
+
+```sh
+nix develop
+just build-docker
+```
+
+### Without nix
+
+Building the project without nix is a little harder, and I haven't tested it. I will attempt to provide instructions:
+
+You will need to install the following programs and libraries :
+
+- `rustup`
+- `cargo-leptos`
+- `dart-sass`
+- `trunk`
+- `tailwindcss`
+- `binaryen`
+- `scdoc`
+- `pkg-config`
+- `openssl_3`
+- `just`
+- `trunk`
+
+```sh
+rustup default nightly
+rustup target add wasm32-unknown-unknown
+just build
+just test # for validation
+```
+
+If you want to build the docker, it should be simpler, you only need to install `docker` :
+
+```sh
+docker build --no-cache -t digital-aristotle:latest .
+```
+
 ## Contribution
 
 If you want to help with the project, do keep in mind that we will focus on providing french education first, and then move on to other regions. If you understand that, then feel free to read the contribution.md file in detail.
