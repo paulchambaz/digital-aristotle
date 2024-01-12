@@ -71,6 +71,8 @@
         mkdir -p $out/bin
         cp target/release/digital-aristotle $out/bin/digital-aristotle
         cp -r target/site $out/
+        mkdir -p $out/share/man/man1
+        scdoc < digital-aristotle.1.scd > $out/share/man/man1/digital-aristotle.1
       '';
 
       meta = with pkgs.lib; {
