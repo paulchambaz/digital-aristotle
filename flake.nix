@@ -70,7 +70,7 @@
       installPhase = ''
         mkdir -p $out/bin
         cp target/release/digital-aristotle $out/bin/digital-aristotle
-        cp -r target/site $out/bin
+        cp -r target/site $out/
       '';
 
       meta = with pkgs.lib; {
