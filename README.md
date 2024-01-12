@@ -156,7 +156,6 @@ You will need to install the following programs and libraries :
 - `rustup`
 - `cargo-leptos`
 - `dart-sass`
-- `trunk`
 - `tailwindcss`
 - `binaryen`
 - `scdoc`
