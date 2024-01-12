@@ -14,7 +14,7 @@ build-docs:
   nix build .#leptos-fullstack-docs
 
 test:
-  cargo leptos test
+  cargo leptos test --release
 
 watch-test:
   cargo watch -- cargo leptos test

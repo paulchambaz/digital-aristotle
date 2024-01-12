@@ -1,16 +1,20 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # rust-overlay.url = "github:oxalica/rust-overlay";
+    fenix = {
+      url = "github:nix-community/fenix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs }: 
+  outputs = { self, nixpkgs, fenix }: 
     let
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
+    fenixPkgs = fenix.packages.x86_64-linux;
+
     manifest = (pkgs.lib.importTOML ./Cargo.toml).package;
 
     buildPkgs = with pkgs; [
-      rustup
       cargo-leptos
       dart-sass
       trunk
@@ -18,10 +22,10 @@
       binaryen
       scdoc
       pkg-config
-      openssl_3
     ];
 
     libPkgs = with pkgs; [
+      openssl_3
     ];
 
     devPkgs = with pkgs; [
@@ -32,6 +36,13 @@
     environment = with pkgs; {
     };
 
+    makePkgConfigPath = libPkgs: pkgs.lib.concatStringsSep ":" (map (pkg: "${pkg.dev}/lib/pkgconfig") libPkgs);
+
+    rust-toolchain = fenixPkgs.fromToolchainFile {
+      file = ./rust-toolchain.toml;
+      sha256 = "sha256-JMm1Ih425ory1aE3PPGtrQoYOYsCkVjWfur+6LradLo=";
+    };
+
     rustPackage = {
       pname = manifest.name;
       version = manifest.version;
@@ -39,20 +50,27 @@
 
       cargoLock.lockFile = ./Cargo.lock;
 
+      nativeBuildInputs = [ rust-toolchain ];
       buildInputs = buildPkgs ++ libPkgs;
 
       configurePhase = ''
-        for dep in $buildInputs; do
-          export PATH=$dep/bin:$PATH
-        done
-        # rustup target add wasm32-unknown-unknown
+        export PATH=${pkgs.lib.makeBinPath buildPkgs}:$PATH
+        export PKG_CONFIG_PATH=${makePkgConfigPath libPkgs}:$PKG_CONFIG_PATH
+        export HOME=$(mktemp -d)
       '';
 
       buildPhase = ''
-        cargo-leptos build --release -vvv
+        cargo leptos build --release -vvv
+      '';
+
+      checkPhase = ''
+        cargo leptos test --release -vvv
       '';
 
       installPhase = ''
+        mkdir -p $out/bin
+        cp target/release/digital-aristotle $out/bin/digital-aristotle
+        cp -r target/site $out/bin
       '';
 
       meta = with pkgs.lib; {
@@ -64,7 +82,7 @@
     } // environment;
 
     shell = {
-      buildInputs = buildPkgs ++ libPkgs ++ devPkgs;
+      buildInputs = buildPkgs ++ libPkgs ++ devPkgs ++ [ rust-toolchain ];
     } // environment;
   in
   {
