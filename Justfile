@@ -5,10 +5,10 @@ fmt:
  treefmt 
 
 watch:
-  cargo leptos watch
+  cargo leptos watch --hot-reload -vvv
 
 build:
-  nix build
+  cargo leptos build --release -vvv
 
 build-docs:
   nix build .#leptos-fullstack-docs

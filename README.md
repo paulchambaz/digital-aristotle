@@ -61,6 +61,7 @@ services:
   digital-aristotle:
     image: paulchambaz/digital-aristotle:latest
     environment:
+        - OLLAMA_ADDRESS="digital-aristotle-ollama"
     volumes:
       - /path/to/digital-aristotle/config:/config
       - /path/to/digital-aristotle/data:/data

@@ -10,7 +10,6 @@
     manifest = (pkgs.lib.importTOML ./Cargo.toml).package;
 
     buildPkgs = with pkgs; [
-      # cargo
       rustup
       cargo-leptos
       dart-sass
@@ -19,6 +18,7 @@
       binaryen
       scdoc
       pkg-config
+      openssl_3
     ];
 
     libPkgs = with pkgs; [
@@ -39,11 +39,6 @@
 
       cargoLock.lockFile = ./Cargo.lock;
 
-      # rust-bin.nightly.latest.default.override {
-      #   targets = [ "wasm32-unknown-unknown" ];
-      # }
-
-      nativeBuildInputs = [ pkgs.rust-bin.stable.latest.default ];
       buildInputs = buildPkgs ++ libPkgs;
 
       configurePhase = ''
@@ -54,8 +49,7 @@
       '';
 
       buildPhase = ''
-        echo "building the program"
-        # cargo-leptos build --release -vvv
+        cargo-leptos build --release -vvv
       '';
 
       installPhase = ''

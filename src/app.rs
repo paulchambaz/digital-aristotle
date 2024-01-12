@@ -1,6 +1,7 @@
 use leptos::*;
 use leptos_meta::*;
 use leptos_router::*;
+use ollama_rs::{*, generation::completion::request::GenerationRequest};
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -34,10 +35,42 @@ fn HomePage() -> impl IntoView {
     let (count, set_count) = create_signal(0);
     let on_click = move |_| set_count.update(|count| *count += 1);
 
+    let (prompt, set_prompt) = create_signal(String::new());
+    let (answer, set_answer) = create_signal(String::new());
+
+    let on_answer = {
+        let prompt = prompt.clone();
+        let set_answer = set_answer.clone();
+        move |_| {
+            let prompt = prompt.get().clone();
+            println!("test: {}", prompt);
+            spawn_local(async move {
+                let answer = ollama_test(prompt).await;
+                set_answer(answer);
+            });
+        }
+    };
+
     view! {
         <h1>"Digital Aristotle"</h1>
         <button on:click=on_click>"Click Me: " {count}</button>
+
+        <input type="text" bind:value=prompt />
+        <button on:click=on_answer>"Submit"</button>
+        <div>
+            <h2>"Local Models"</h2>
+            <p>{answer}</p>
+        </div>
     }
+}
+
+async fn ollama_test(prompt: String) -> String {
+    let ollama = Ollama::default();
+    let model = "mistral:latest".to_string();
+    println!("starting generation with prompt : [ {} ]", prompt);
+    let res = ollama.generate(GenerationRequest::new(model, prompt)).await.unwrap();
+    println!("finished generating response : [ {} ]", res.response);
+    res.response
 }
 
 /// 404 - Not Found
