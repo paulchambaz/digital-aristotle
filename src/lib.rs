@@ -1,4 +1,7 @@
 pub mod app;
+
+leptos_i18n::load_locales!();
+
 use cfg_if::cfg_if;
 
 cfg_if! {

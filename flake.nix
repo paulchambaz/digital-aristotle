@@ -31,6 +31,9 @@
       just
       docker
       trunk
+      leptosfmt
+      jq
+      yq
     ];
 
     environment = with pkgs; {
@@ -40,7 +43,7 @@
 
     rust-toolchain = fenixPkgs.fromToolchainFile {
       file = ./rust-toolchain.toml;
-      sha256 = "sha256-JMm1Ih425ory1aE3PPGtrQoYOYsCkVjWfur+6LradLo=";
+      sha256 = "sha256-Pwu63pVogOXdYhxHX5Vwz04qTh85z3OEqkXkxW3t7SE=";
     };
 
     rustPackage = {

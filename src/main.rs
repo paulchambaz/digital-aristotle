@@ -1,3 +1,4 @@
+
 #[cfg(feature = "ssr")]
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -48,10 +49,7 @@ async fn favicon(
 
 #[cfg(not(any(feature = "ssr", feature = "csr")))]
 pub fn main() {
-    // no client-side main function
-    // unless we want this to work with e.g., Trunk for pure client-side testing
-    // see lib.rs for hydration function instead
-    // see optional feature `csr` instead
+    mount_to_body(|| view! { <p>"Hello, world!"</p> })
 }
 
 #[cfg(all(not(feature = "ssr"), feature = "csr"))]

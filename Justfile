@@ -3,11 +3,15 @@ default:
 
 # format the project
 fmt:
- cargo fmt
+ leptosfmt .
 
-# watch the project
-watch:
+# watch server side rendering (production)
+ssr:
   cargo leptos watch --hot-reload -vvv
+
+# watch client side rendering (prototyping)
+csr:
+  trunk serve --open --features csr
 
 # build the project
 build:
@@ -32,3 +36,9 @@ build-docker:
 # publish the docker for the project
 publish-docker:
   docker push paulchambaz/digital-aristotle:latest
+
+# update the yml for new keys in en.yml
+update-locale:
+  for file in locales/*.yml; do cat "$file" | yq > "${file%%.*}.json" | yq; done 
+  for file in locales/*.json; do cat locales/en.json "$file" | jq -s add | yq -y | sed 's/\([^"]\)$/\1"/' | sed 's/\(^[^ ]\+: \)\([^"]\)/\1"\2/' > "${file%%.*}.yml"; done
+  for file in locales/*.json; do rm "$file"; done
