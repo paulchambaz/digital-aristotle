@@ -43,7 +43,7 @@
 
     rust-toolchain = fenixPkgs.fromToolchainFile {
       file = ./rust-toolchain.toml;
-      sha256 = "sha256-Pwu63pVogOXdYhxHX5Vwz04qTh85z3OEqkXkxW3t7SE=";
+      sha256 = "sha256-VevqsTerDQC8YZxUzCFnfHZAtS92eKHTmquSllj8D0E=";
     };
 
     rustPackage = {
