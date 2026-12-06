@@ -1,0 +1,6 @@
+/digital-aristotle
+/result
+.direnv/
+*.db
+*.db-*
+*.cfg
