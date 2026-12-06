@@ -1,0 +1,159 @@
+package chat
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"digital-aristotle/claude"
+)
+
+type fake struct{ requests []claude.Request }
+
+func (f *fake) Ask(_ context.Context, req claude.Request, onText func(string)) (claude.Reply, error) {
+	f.requests = append(f.requests, req)
+	onText("**sal")
+	return claude.Reply{Text: "**salve** <script>x</script>", SessionID: "s-" + req.Dir}, nil
+}
+
+// talk sends a prompt on the socket and reads until the answer is complete.
+func talk(t *testing.T, s *Service, path, prompt string) string {
+	t.Helper()
+	mux := http.NewServeMux()
+	s.Mount(mux)
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, server.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"prompt":"`+prompt+`","HEADERS":{}}`)); err != nil {
+		t.Fatal(err)
+	}
+	var all strings.Builder
+	for !strings.Contains(all.String(), "data-done") {
+		_, data, err := conn.Read(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all.Write(data)
+	}
+	parts := strings.Split(path, "/")
+	c, err := s.conversation(parts[2], parts[3])
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.turn.Lock() // wait for the history to be written
+	defer c.turn.Unlock()
+	return all.String()
+}
+
+func render(t *testing.T, s *Service, agent, id string) string {
+	t.Helper()
+	var b strings.Builder
+	if err := s.Widget(agent, id).Render(t.Context(), &b); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+func TestService(t *testing.T) {
+	files := fstest.MapFS{
+		"tutor/AGENTS.md": {Data: []byte("Be strict.")},
+		"tutor/SKILL.md":  {Data: []byte("Ask questions.")},
+		"bare/AGENTS.md":  {Data: []byte("Be brief.")},
+	}
+	var agents []Agent
+	for _, name := range []string{"tutor", "bare"} {
+		a, err := LoadAgent(files, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Dir = name
+		agents = append(agents, a)
+	}
+	dir, f := t.TempDir(), &fake{}
+	s, err := New(f, dir, "/chat", agents...)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := talk(t, s, "/chat/tutor/one/ws", "ave")
+	if !strings.Contains(body, "**sal") || !strings.Contains(body, "<strong>salve</strong>") || strings.Contains(body, "<script>x") {
+		t.Fatal(body)
+	}
+	talk(t, s, "/chat/tutor/one/ws", "iterum")
+	talk(t, s, "/chat/bare/one/ws", "alibi")
+	r := f.requests
+	if r[0].SessionID != "" || r[1].SessionID != "s-tutor" || r[2].SessionID != "" || r[2].Dir != "bare" {
+		t.Fatalf("sessions mixed up: %+v", r)
+	}
+	if !strings.Contains(r[0].System, "Be strict.") || !strings.Contains(r[0].System, "Ask questions.") || strings.Contains(r[2].System, "skill") {
+		t.Fatalf("wrong instructions: %q / %q", r[0].System, r[2].System)
+	}
+
+	again, err := New(f, dir, "/chat", agents...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if html := render(t, again, "tutor", "one"); !strings.Contains(html, "iterum") || strings.Contains(html, "alibi") {
+		t.Fatal(html)
+	}
+	mux := http.NewServeMux()
+	again.Mount(mux)
+	post := func(path string) int {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, nil))
+		return rec.Code
+	}
+	if code := post("/chat/tutor/one/reset"); code != http.StatusOK || strings.Contains(render(t, again, "tutor", "one"), "iterum") {
+		t.Fatal("not reset", code)
+	}
+	for _, path := range []string{"/chat/nobody/one/reset", "/chat/tutor/Bad.Id/reset"} {
+		if code := post(path); code != http.StatusNotFound {
+			t.Errorf("%s: %d", path, code)
+		}
+	}
+}
+
+func TestContext(t *testing.T) {
+	f := &fake{}
+	s, err := New(f, t.TempDir(), "/chat", Agent{Name: "tutor", Dir: "d",
+		Allow: func(id string) error {
+			if id == "no" {
+				return errors.New("refused")
+			}
+			return nil
+		},
+		System:  func(id string) (string, error) { return "about " + id, nil },
+		Context: func(id string, first bool) (string, error) { return fmt.Sprint("GATE: BLOCKED ", first), nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	talk(t, s, "/chat/tutor/one/ws", "ave")
+	if got := f.requests[0].Prompt; !strings.Contains(got, "GATE: BLOCKED") || !strings.HasSuffix(got, "ave") {
+		t.Errorf("prompt %q", got)
+	}
+	talk(t, s, "/chat/tutor/one/ws", "iterum")
+	r := f.requests
+	if !strings.Contains(r[0].System, "about one") || !strings.Contains(r[0].Prompt, "true") || !strings.Contains(r[1].Prompt, "false") {
+		t.Errorf("requests %+v", r)
+	}
+	if _, err := s.conversation("tutor", "no"); !errors.Is(err, errUnknown) {
+		t.Errorf("not refused: %v", err)
+	}
+	if body := render(t, s, "tutor", "one"); strings.Contains(body, "GATE") {
+		t.Errorf("the context shows in the conversation: %s", body)
+	}
+}

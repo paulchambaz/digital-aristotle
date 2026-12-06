@@ -2,28 +2,216 @@
 package main
 
 import (
+	"cmp"
+	"embed"
+	"errors"
 	"flag"
+	"fmt"
+	"io/fs"
 	"log"
+	"net"
 	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
-	"github.com/a-h/templ"
+	"github.com/paulchambaz/flash"
 
+	"digital-aristotle/cards"
+	"digital-aristotle/chat"
+	"digital-aristotle/exam"
+	"digital-aristotle/home"
+	"digital-aristotle/study"
+	"digital-aristotle/tutor"
 	"digital-aristotle/web"
 )
 
-func routes() http.Handler {
+//go:embed agents
+var agentFiles embed.FS
+
+// template is the typst template every new course starts with.
+//
+//go:embed courses/latin/typ/template.typ
+var template []byte
+
+// openState opens the cards and the progress kept in data.
+func openState(data, course string, grader flash.Grader) (*cards.Service, *study.Progress, func(), error) {
+	collection, err := flash.OpenCollection(filepath.Join(data, "decks"), flash.DefaultParams())
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	review := cards.New(collection, filepath.Join(course, "decks"), grader, threshold)
+	progress, err := study.Open(course, filepath.Join(data, "progress.db"), func(node string) (study.Deck, error) {
+		total, remaining, err := review.Progress(node)
+		d := study.Deck{Exists: total > 0, Validated: total > 0 && remaining == 0, Total: total, Remaining: remaining}
+		if err == nil && d.Exists {
+			d.Blocked, _, err = review.Refusal(node)
+		}
+		return d, err
+	})
+	if err != nil {
+		return nil, nil, nil, errors.Join(err, collection.Close())
+	}
+	progress.Cards = review.Activity
+	progress.Closed = func() (bool, error) {
+		gate, err := review.Gate()
+		return !gate.Open(), err
+	}
+	review.Title = func(deck string) string {
+		n, _ := progress.Graph.Node(deck)
+		return n.Title
+	}
+	review.Unlocked = func(deck string) (bool, error) {
+		if _, ok := progress.Graph.Node(deck); !ok {
+			return true, nil
+		}
+		v, err := progress.Show(deck)
+		return v.Status != study.Locked, err
+	}
+	return review, progress, func() { _ = progress.Close(); _ = collection.Close() }, nil
+}
+
+const threshold = 0.7 // score to accept a keyword and the meaning of a card
+
+// routes are the pages of one course for one account.
+func routes(chats *chat.Service, t tutor.Tutor, writer *study.Writer, exams *exam.Service) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("GET /{$}", templ.Handler(web.Home()))
-	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(web.Assets())))
+	home.Mount(mux, t.Review, t.Progress, exams)
+	exams.Mount(mux)
+	t.Mount(mux, chats)
+	chats.Mount(mux)
+	t.Review.Mount(mux)
+	study.Mount(mux, t.Progress, writer)
+	mux.HandleFunc("/", web.NotFound)
 	return mux
 }
 
+// openExams opens the written work kept in data.
+func openExams(progress *study.Progress, review *cards.Service, c study.Asker, data string) (*exam.Service, error) {
+	author, err := instructions(progress.Course, "agents/admin/EXAM.md")
+	if err != nil {
+		return nil, err
+	}
+	grader, err := instructions(progress.Course, "agents/admin/GRADE.md")
+	if err != nil {
+		return nil, err
+	}
+	work := filepath.Join(data, "admin")
+	if err := os.MkdirAll(work, 0o700); err != nil {
+		return nil, err
+	}
+	exams, err := exam.Open(exam.Config{Progress: progress, Claude: c, Author: author, Grader: grader,
+		Database: filepath.Join(data, "progress.db"), Dir: filepath.Join(data, "exams"), Work: work,
+		Known: func() ([]string, error) {
+			words, err := review.Known()
+			lines := make([]string, len(words))
+			for i, w := range words {
+				lines[i] = w.Latin + " = " + w.French
+			}
+			return lines, err
+		}})
+	if err != nil {
+		return nil, err
+	}
+	progress.Exams = exams.Lines
+	progress.Taken = func() (int, error) {
+		p, err := exams.Profile()
+		return len(p.Exams), err
+	}
+	return exams, nil
+}
+
+func newChats(c chat.Asker, data, workdir string, t tutor.Tutor) (*chat.Service, error) {
+	files, err := fs.Sub(agentFiles, "agents")
+	if err != nil {
+		return nil, err
+	}
+	agent, err := chat.LoadAgent(files, tutor.Agent)
+	if err != nil {
+		return nil, err
+	}
+	agent.Dir = workdir
+	return chat.New(c, filepath.Join(data, "chats"), "/chat", t.Chat(agent))
+}
+
+// instructions are an embedded file followed by what the course says of itself.
+func instructions(course, file string) (string, error) {
+	text, err := agentFiles.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	info, err := study.LoadInfo(course)
+	return string(text) + "\n" + info.About(), err
+}
+
+// localOnly refuses unknown Host headers, so a web page cannot reach the server
+// by pointing its own domain at this machine (DNS rebinding).
+func localOnly(hosts []string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = r.Host
+		}
+		if !slices.Contains(hosts, host) {
+			http.Error(w, "unknown host, see -hosts", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func main() {
+	if len(os.Args) > 1 {
+		commands := map[string]func([]string) error{
+			"study":  func(args []string) error { return studyCommand(args, os.Stdin, os.Stdout) },
+			"invite": func(args []string) error { return inviteCommand(args, os.Stdout) },
+			"course": func(args []string) error { return courseCommand(args, os.Stdout) },
+		}
+		if run, ok := commands[os.Args[1]]; ok {
+			if err := run(os.Args[2:]); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			return
+		}
+	}
+	var c config
 	addr := flag.String("addr", "127.0.0.1:8080", "listen address")
+	data := flag.String("data", "data", "directory of the accounts and of what they did")
+	courses := flag.String("courses", "courses", "directory of the courses")
+	hosts := flag.String("hosts", "localhost,127.0.0.1,::1", "accepted Host names, comma separated")
+	flag.StringVar(&c.claude.Bin, "claude", "claude", "Claude Code executable")
+	flag.StringVar(&c.claude.Model, "model", "", "Claude model, empty for the CLI default")
+	flag.StringVar(&c.typst, "typst", "typst", "typst executable, compiling the sheets")
+	flag.StringVar(&c.scanimage, "scanimage", "scanimage", "scanimage executable, scanning exam copies")
+	flag.StringVar(&c.notify, "notify", "", "command run with the warnings of the exam clock as argument")
+	ollama := flag.String("ollama-url", cmp.Or(os.Getenv("OLLAMA_URL"), "http://127.0.0.1:11434/api/chat"), "Ollama chat endpoint grading the cards (default: $OLLAMA_URL)")
+	ollamaModel := flag.String("ollama-model", "qwen3:4b-instruct-2507-q4_K_M", "Ollama model grading the cards")
 	flag.Parse()
 
-	server := &http.Server{Addr: *addr, Handler: routes(), ReadHeaderTimeout: 10 * time.Second}
+	var err error
+	if c.data, err = filepath.Abs(*data); err != nil {
+		log.Fatal(err)
+	}
+	if c.courses, err = filepath.Abs(*courses); err != nil {
+		log.Fatal(err)
+	}
+	if c.exe, err = os.Executable(); err != nil {
+		log.Fatal(err)
+	}
+	// The credentials stay out of the command line.
+	c.grader = flash.NewEvaluator(flash.EvalConfig{OllamaURL: *ollama, Model: *ollamaModel, Threshold: threshold,
+		Username: os.Getenv("OLLAMA_USER"), Password: os.Getenv("OLLAMA_PASSWORD")})
+	site, err := newSite(c)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := site.resume(); err != nil {
+		log.Fatal(err)
+	}
+	server := &http.Server{Addr: *addr, Handler: localOnly(strings.Split(*hosts, ","), site.handler()), ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("listening on http://%s", *addr)
 	log.Fatal(server.ListenAndServe())
 }

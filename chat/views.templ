@@ -1,0 +1,84 @@
+package chat
+
+import (
+	"digital-aristotle/web/components/button"
+	"digital-aristotle/web/components/textarea"
+)
+
+templ bubble(m message) {
+	switch m.Role {
+		case roleUser:
+			<div class="ml-12 self-end tile whitespace-pre-wrap">{ m.Text }</div>
+		case roleAssistant:
+			<div class="md">
+				@templ.Raw(m.HTML)
+			</div>
+		default:
+			<div class="whitespace-pre-wrap text-destructive">{ m.Text }</div>
+	}
+}
+
+// turn appends a question and the empty answer that Update will fill.
+templ turn(dom string, question message, answerID string) {
+	<div id={ dom + "-messages" } hx-swap-oob="beforeend">
+		@bubble(question)
+		<div id={ answerID }>
+			<span class="wait text-ink-3">Claude répond…</span>
+		</div>
+	</div>
+}
+
+// update replaces the answer; data-done marks its last version.
+templ update(answerID string, answer message, streaming bool) {
+	<div id={ answerID } hx-swap-oob="true" data-done?={ !streaming }>
+		if answer.Text == "" {
+			<span class="text-ink-3">…</span>
+		} else {
+			@bubble(answer)
+		}
+	</div>
+}
+
+templ widget(url, dom string, messages []message, busy bool) {
+	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
+		<div class="flex justify-end">
+			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": url + "/reset", "hx-target": "#" + dom + "-messages", "hx-swap": "innerHTML", "hx-confirm": "Effacer toute cette conversation ?"}}) {
+				Nouvelle conversation
+			}
+		</div>
+		<div id={ dom + "-messages" } class="flex flex-col gap-4 pb-4" role="log">
+			for _, m := range messages {
+				@bubble(m)
+			}
+			if busy {
+				<p class="wait text-ink-3">Claude répond encore. Recharge la page dans un instant.</p>
+			}
+		</div>
+		<p class="offline text-destructive" role="status">Connexion perdue, nouvelle tentative…</p>
+		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2" ws-send>
+			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Attributes: templ.Attributes{"required": true, "aria-label": "Message"}, Rows: 3})
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "self-end"}) {
+				Envoyer
+			}
+		</form>
+	</section>
+}
+
+// idle is the widget as it looks before a conversation may start: inert, no
+// connection. It is meant to sit greyed out behind a card.
+templ idle() {
+	<section class="flex flex-col" inert aria-hidden="true">
+		<div class="flex justify-end">
+			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Disabled: true}) {
+				Nouvelle conversation
+			}
+		</div>
+		<div class="flex min-h-64 flex-col gap-4 pb-4" role="log"></div>
+		<div class="flex flex-col gap-2 pt-2">
+			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Rows: 3})
+			@button.Button(button.Props{Class: "self-end", Disabled: true}) {
+				Envoyer
+			}
+		</div>
+	</section>
+}

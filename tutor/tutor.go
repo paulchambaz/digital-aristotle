@@ -1,0 +1,233 @@
+// Package tutor gives each node of the graph its own conversation: who may
+// open it, what Claude is told, and the pages leading to it.
+package tutor
+
+import (
+	"digital-aristotle/web"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/a-h/templ"
+
+	"digital-aristotle/cards"
+	"digital-aristotle/chat"
+	"digital-aristotle/home"
+	"digital-aristotle/study"
+)
+
+// Agent is the name of the tutor agent.
+const Agent = "aristotle"
+
+// Tutor ties the agent to the cards and the progress.
+type Tutor struct {
+	Review   *cards.Service
+	Progress *study.Progress
+	Command  string // the study command given to Claude, see WriteCommand
+}
+
+// WriteCommand writes <data>/bin/study, which runs exe on this data and course.
+func WriteCommand(exe, data, course string) (string, error) {
+	data, err := filepath.Abs(data)
+	if err != nil {
+		return "", err
+	}
+	if course, err = filepath.Abs(course); err != nil {
+		return "", err
+	}
+	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+	file := filepath.Join(data, "bin", "study")
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return "", err
+	}
+	script := fmt.Sprintf("#!/bin/sh\nexec %s study -data %s -course %s \"$@\"\n", quote(exe), quote(data), quote(course))
+	return file, os.WriteFile(file, []byte(script), 0o700)
+}
+
+// refusal tells why a node cannot be worked on now, with what to do about it.
+func (t Tutor) refusal(v study.View) (string, []cards.Todo, error) {
+	if v.Status == study.Locked {
+		var missing []string
+		for _, id := range v.Missing {
+			n, _ := t.Progress.Graph.Node(id)
+			missing = append(missing, n.Title)
+		}
+		return "Nœud verrouillé, à maîtriser d'abord : " + strings.Join(missing, " ; "), nil, nil
+	}
+	if v.State.Studied() {
+		return "", nil, nil
+	}
+	gate, err := t.Review.Gate()
+	if err != nil || gate.Open() {
+		return "", nil, err
+	}
+	return "Ce nœud est nouveau : à faire d'abord.", gate.Todo, nil
+}
+
+// Chat completes the agent with what depends on the node, the conversation id.
+func (t Tutor) Chat(a chat.Agent) chat.Agent {
+	a.Allow = func(node string) error {
+		v, err := t.Progress.Show(node)
+		if err != nil {
+			return err
+		}
+		reason, _, err := t.refusal(v)
+		if err == nil && reason != "" {
+			err = fmt.Errorf("%w: %s", study.ErrRefused, reason)
+		}
+		return err
+	}
+	a.System = t.system
+	a.Context = t.context
+	return a
+}
+
+// system is the node and its passage: it stays after a compaction.
+func (t Tutor) system(node string) (string, error) {
+	n, ok := t.Progress.Graph.Node(node)
+	if !ok {
+		return "", fmt.Errorf("tutor: unknown node %q", node)
+	}
+	source, err := study.Source(t.Progress.Course, n.Source)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("# Le nœud de cette conversation\n\n%s (`%s`)\n\nPassage du livre, en typst :\n\n<passage>\n%s\n</passage>", n.Title, n.ID, source), nil
+}
+
+// context is where things stand now; the first message of a session also
+// carries the known words.
+func (t Tutor) context(node string, first bool) (string, error) {
+	v, err := t.Progress.Show(node)
+	if err != nil {
+		return "", err
+	}
+	gate, err := t.Review.Gate()
+	if err != nil {
+		return "", err
+	}
+	state := []byte("jamais travaillé")
+	if v.State.Studied() {
+		if state, err = json.Marshal(v.State); err != nil {
+			return "", err
+		}
+	}
+	deck, err := t.Progress.Deck(node)
+	if err != nil {
+		return "", err
+	}
+	cardsState := "pas de paquet"
+	switch {
+	case deck.Validated:
+		cardsState = "paquet validé"
+	case deck.Exists:
+		cardsState = fmt.Sprintf("paquet non validé, %d cartes sur %d à apprendre", deck.Remaining, deck.Total)
+	}
+	summary, err := t.Progress.Summary()
+	if err != nil {
+		return "", err
+	}
+	var written []string
+	if t.Progress.Exams != nil {
+		if written, err = t.Progress.Exams(node); err != nil {
+			return "", err
+		}
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Date : %s\nSTUDY : %s\n%s\nNœud : %s, %s", time.Now().Format("2006-01-02 15:04"), t.Command, gate, node, v.Status)
+	if v.Due {
+		b.WriteString(", à réviser")
+	}
+	fmt.Fprintf(&b, "\nCartes : %s\nÉtat : %s\nRésumé du cours : %s", cardsState, state, summary)
+	if len(written) > 0 {
+		b.WriteString("\nExamens écrits sur ce nœud :\n" + strings.Join(written, "\n"))
+	}
+	if first {
+		words, err := t.Review.Known()
+		if err != nil {
+			return "", err
+		}
+		b.WriteString("\nVocabulaire connu :")
+		if len(words) == 0 {
+			b.WriteString(" aucun mot encore")
+		}
+		for _, w := range words {
+			fmt.Fprintf(&b, "\n%s = %s", w.Latin, w.French)
+		}
+	}
+	return b.String(), nil
+}
+
+// Mount adds /tutor, which leads to the node to work on, and the page of each node.
+func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
+	mux.HandleFunc("GET /tutor", func(w http.ResponseWriter, r *http.Request) {
+		views, err := t.Progress.All()
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		if v, _ := home.Next(views); v != nil {
+			web.Redirect(w, r, "/progress/"+v.Node.ID+"/tutor")
+			return
+		}
+		// Nothing to work on: say why instead of sending the student elsewhere.
+		gate, err := t.Review.Gate()
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		reason := "Tout est maîtrisé pour l'instant : rien de nouveau à travailler."
+		for _, v := range views {
+			if v.Status == study.Locked {
+				reason = "Aucune leçon n'est ouverte : les prérequis ne sont pas encore maîtrisés."
+				break
+			}
+		}
+		if !gate.Open() {
+			reason = "Avant d'avancer, fais les révisions dues et le paquet de vocabulaire en cours."
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusForbidden)
+		if err := blocked(reason, gate.Todo).Render(r.Context(), w); err != nil {
+			log.Printf("tutor: render: %v", err)
+		}
+	})
+	mux.HandleFunc("GET /progress/{node}/tutor", func(w http.ResponseWriter, r *http.Request) {
+		node, ok := t.Progress.Graph.Node(r.PathValue("node"))
+		if !ok {
+			web.NotFound(w, r)
+			return
+		}
+		v, err := t.Progress.Show(node.ID)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		reason, todo, err := t.refusal(v)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		var widget templ.Component
+		status := http.StatusForbidden
+		if reason == "" {
+			widget, status = chats.Widget(Agent, node.ID), http.StatusOK
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(status)
+		if err := page(node, widget, reason, todo).Render(r.Context(), w); err != nil {
+			log.Printf("tutor: render: %v", err)
+		}
+	})
+}
+
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	web.Fail(w, r, fmt.Errorf("tutor: %w", err))
+}

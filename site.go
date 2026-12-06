@@ -1,0 +1,331 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/paulchambaz/flash"
+
+	"digital-aristotle/account"
+	"digital-aristotle/builder"
+	"digital-aristotle/claude"
+	"digital-aristotle/study"
+	"digital-aristotle/tutor"
+	"digital-aristotle/web"
+)
+
+type config struct {
+	data, courses, exe       string
+	typst, scanimage, notify string
+	claude                   claude.Client
+	grader                   flash.Grader
+}
+
+// site is every course and every account. What one account does in one course
+// is a space: its own directory, services and pages.
+type site struct {
+	config
+	accounts *account.Web
+	builder  *builder.Service
+
+	mu     sync.Mutex
+	spaces map[string]*space // by "account/course"
+}
+
+type space struct {
+	handler http.Handler
+	close   func()
+}
+
+func newSite(c config) (*site, error) {
+	if err := os.MkdirAll(c.courses, 0o755); err != nil {
+		return nil, err
+	}
+	store, err := account.Open(filepath.Join(c.data, "accounts.db"))
+	if err != nil {
+		return nil, err
+	}
+	s := &site{config: c, spaces: map[string]*space{}}
+	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt}
+	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
+	if err != nil {
+		return nil, err
+	}
+	s.builder, err = builder.New(builder.Config{Claude: c.claude, Courses: c.courses,
+		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
+		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget})
+	return s, err
+}
+
+// list is every course that can be studied.
+func (s *site) list() ([]account.Course, error) {
+	entries, err := os.ReadDir(s.courses)
+	if err != nil {
+		return nil, err
+	}
+	var out []account.Course
+	for _, e := range entries {
+		dir := filepath.Join(s.courses, e.Name())
+		if _, err := os.Stat(filepath.Join(dir, "graph.json")); errors.Is(err, fs.ErrNotExist) || !e.IsDir() {
+			continue
+		}
+		info, err := study.LoadInfo(dir)
+		if err != nil {
+			return nil, fmt.Errorf("course %s: %w", e.Name(), err)
+		}
+		out = append(out, account.Course{Name: e.Name(), Title: info.Title})
+	}
+	return out, nil
+}
+
+func (s *site) dir(user, course string) string {
+	return filepath.Join(s.data, "users", user, course)
+}
+
+// space opens, once, what user does in course.
+func (s *site) space(user, course string) (*space, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := user + "/" + course
+	if sp := s.spaces[key]; sp != nil {
+		return sp, nil
+	}
+	sp, err := s.open(s.dir(user, course), filepath.Join(s.courses, course))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", key, err)
+	}
+	s.spaces[key] = sp
+	return sp, nil
+}
+
+// forget drops the spaces of a course that changed, to read it again. They are
+// not closed: requests and Claude may still be using them.
+func (s *site) forget(course string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key := range s.spaces {
+		if strings.HasSuffix(key, "/"+course) {
+			delete(s.spaces, key)
+		}
+	}
+}
+
+func (s *site) open(data, course string) (_ *space, err error) {
+	work := filepath.Join(data, "workspace")
+	// The author works from its prompt alone, in an empty directory.
+	authorDir := filepath.Join(data, "admin")
+	for _, dir := range []string{work, authorDir} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return nil, err
+		}
+	}
+	review, progress, closeState, err := openState(data, course, s.grader)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			closeState()
+		}
+	}()
+	command, err := tutor.WriteCommand(s.exe, data, course)
+	if err != nil {
+		return nil, err
+	}
+	t := tutor.Tutor{Review: review, Progress: progress, Command: command}
+	chats, err := newChats(s.claude, data, work, t)
+	if err != nil {
+		return nil, err
+	}
+	progress.Typst = s.typst
+	exams, err := openExams(progress, review, s.claude, data)
+	if err != nil {
+		return nil, err
+	}
+	exams.Notify, exams.Scanner = s.notify, s.scanimage
+	if err := exams.StartTimers(); err != nil {
+		return nil, errors.Join(err, exams.Close())
+	}
+	deckAuthor, err := instructions(course, "agents/admin/AGENTS.md")
+	if err != nil {
+		return nil, errors.Join(err, exams.Close())
+	}
+	sheetAuthor, err := instructions(course, "agents/admin/SHEET.md")
+	if err != nil {
+		return nil, errors.Join(err, exams.Close())
+	}
+	// A sheet already in the course is the model.
+	for _, n := range progress.Graph.Nodes {
+		example, err := os.ReadFile(filepath.Join(course, "cours", n.ID+".typ"))
+		if err == nil {
+			sheetAuthor += "\n## Modèle\n\n" + strings.Replace(string(example), "../typ/", "/typ/", 1)
+			break
+		}
+	}
+	writer := study.NewWriter(progress, s.claude, deckAuthor, sheetAuthor, authorDir, filepath.Join(data, "drafts"))
+	return &space{handler: routes(chats, t, writer, exams), close: func() { _ = exams.Close(); closeState() }}, nil
+}
+
+// resume opens the spaces already used, so that the clocks of the exams run.
+func (s *site) resume() error {
+	files, err := filepath.Glob(filepath.Join(s.data, "users", "*", "*", "progress.db"))
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		dir := filepath.Dir(f)
+		user, course := filepath.Base(filepath.Dir(dir)), filepath.Base(dir)
+		if _, err := s.space(user, course); err != nil {
+			log.Print(err) // one broken course does not stop the site
+		}
+	}
+	return nil
+}
+
+// close releases every space.
+func (s *site) close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, sp := range s.spaces {
+		sp.close()
+	}
+	_ = s.accounts.Store.Close()
+}
+
+// course serves /c/{course}/..., to who may open it.
+func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
+	name := r.PathValue("course")
+	courses, err := s.accounts.Open(u)
+	if err != nil {
+		log.Print(err)
+		http.Error(w, "erreur interne, voir le journal", http.StatusInternalServerError)
+		return
+	}
+	if !slices.ContainsFunc(courses, func(c account.Course) bool { return c.Name == name }) {
+		web.NotFound(w, r)
+		return
+	}
+	sp, err := s.space(u.Name, name)
+	if err != nil {
+		log.Print(err)
+		http.Error(w, "matière illisible, voir le journal", http.StatusInternalServerError)
+		return
+	}
+	base := "/c/" + name
+	r = r.WithContext(web.At(web.With(r.Context(), base, name, u.Name, u.Admin), r.URL.Path))
+	http.StripPrefix(base, sp.handler).ServeHTTP(w, r)
+}
+
+func (s *site) handler() http.Handler {
+	mux := http.NewServeMux()
+	s.accounts.Mount(mux)
+	s.builder.Mount(mux, s.accounts)
+	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
+	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(web.Assets())))
+	return http.NewCrossOriginProtection().Handler(mux)
+}
+
+// legacy is what the site kept at the root of data before the accounts.
+var legacy = []string{"decks", "progress.db", "progress.db-wal", "progress.db-shm", "chats", "exams", "drafts"}
+
+// adopt gives the first admin what was done before there were accounts, as the
+// course latin. Claude's sessions stay behind: they belong to another directory.
+func (s *site) adopt(u account.User) error {
+	if !u.Admin {
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(s.data, "progress.db")); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	to := s.dir(u.Name, "latin")
+	if err := os.MkdirAll(to, 0o700); err != nil {
+		return err
+	}
+	// A copy first: nothing of it can be rebuilt.
+	backup := filepath.Join(s.data, "backup-before-accounts")
+	for _, name := range legacy {
+		if err := copyAll(filepath.Join(s.data, name), filepath.Join(backup, name)); err != nil {
+			return fmt.Errorf("backup: %w", err)
+		}
+	}
+	for _, name := range legacy {
+		from := filepath.Join(s.data, name)
+		if _, err := os.Stat(from); errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err := os.Rename(from, filepath.Join(to, name)); err != nil {
+			return err
+		}
+	}
+	log.Printf("data of before the accounts moved to %s", to)
+	return nil
+}
+
+// copyAll copies a file or a directory, nothing if it does not exist.
+func copyAll(from, to string) error {
+	st, err := os.Stat(from)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
+		return err
+	}
+	if st.IsDir() {
+		return os.CopyFS(to, os.DirFS(from))
+	}
+	data, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(to, data, 0o600)
+}
+
+// inviteCommand prints a code to sign up with.
+func inviteCommand(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("invite", flag.ContinueOnError)
+	data := flags.String("data", "data", "directory of the accounts")
+	admin := flags.Bool("admin", false, "the account will be an administrator")
+	courses := flags.String("courses", "", "courses it may open, comma separated")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	store, err := account.Open(filepath.Join(*data, "accounts.db"))
+	if err != nil {
+		return err
+	}
+	var list []string
+	if *courses != "" {
+		list = strings.Split(*courses, ",")
+	}
+	code, err := store.Invite(*admin, list)
+	if err == nil {
+		_, err = fmt.Fprintln(out, code)
+	}
+	return errors.Join(err, store.Close())
+}
+
+// courseCommand checks a course, as the builder does before publishing it.
+func courseCommand(args []string, out io.Writer) error {
+	if len(args) != 2 || args[0] != "check" {
+		return errors.New("usage: digital-aristotle course check <dir>")
+	}
+	report := builder.Check(args[1], "typst")
+	fmt.Fprint(out, report)
+	if len(report.Problems) > 0 {
+		return errors.New("the course is not ready")
+	}
+	return nil
+}

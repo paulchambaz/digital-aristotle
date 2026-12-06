@@ -1,0 +1,201 @@
+// Package chat puts a Claude Code conversation anywhere in a web interface.
+//
+// Build a Service with the agents it may run, Mount it on a mux, then place
+// Widget(agent, id) in any page. The page must load htmx, its ws extension and
+// the stylesheet and script of package web.
+package chat
+
+import (
+	"bytes"
+	"context"
+	"digital-aristotle/web"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+
+	"github.com/a-h/templ"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
+
+	"digital-aristotle/claude"
+)
+
+// Asker runs one turn; claude.Client is the real one.
+type Asker interface {
+	Ask(ctx context.Context, req claude.Request, onText func(string)) (claude.Reply, error)
+}
+
+// Service holds the conversations, one JSON file each in <dir>/<agent>/<id>.json.
+type Service struct {
+	claude Asker
+	dir    string
+	prefix string
+	agents map[string]Agent
+
+	mu            sync.Mutex
+	conversations map[string]*conversation
+}
+
+// New serves the given agents under prefix, such as "/chat".
+func New(c Asker, dir, prefix string, agents ...Agent) (*Service, error) {
+	s := &Service{claude: c, dir: dir, prefix: strings.TrimSuffix(prefix, "/"),
+		agents: map[string]Agent{}, conversations: map[string]*conversation{}}
+	for _, a := range agents {
+		if !validName.MatchString(a.Name) {
+			return nil, fmt.Errorf("chat: invalid agent name %q", a.Name)
+		}
+		if a.Dir == "" {
+			return nil, fmt.Errorf("chat: agent %s has no working directory", a.Name)
+		}
+		s.agents[a.Name] = a
+	}
+	return s, nil
+}
+
+// Mount adds the routes of the service to mux.
+func (s *Service) Mount(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+s.prefix+"/{agent}/{id}/ws", s.socket)
+	mux.Handle("POST "+s.prefix+"/{agent}/{id}/reset",
+		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.reset)))
+}
+
+// Widget is the whole conversation id with an agent: history, input and reset.
+// A page may hold several widgets, but each conversation only once.
+func (s *Service) Widget(agent, id string) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		c, err := s.conversation(agent, id)
+		if err != nil {
+			return err
+		}
+		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.history(), c.busy()).Render(ctx, w)
+	})
+}
+
+var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`) // also safe as file and DOM names
+
+var errUnknown = errors.New("chat: unknown agent or invalid conversation id")
+
+func (s *Service) conversation(agent, id string) (*conversation, error) {
+	a, ok := s.agents[agent]
+	if !ok || !validName.MatchString(id) {
+		return nil, errUnknown
+	}
+	if a.Allow != nil {
+		if err := a.Allow(id); err != nil {
+			return nil, fmt.Errorf("%w: %w", errUnknown, err)
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := agent + "/" + id
+	if c := s.conversations[key]; c != nil {
+		return c, nil
+	}
+	c := &conversation{agent: a, id: id, dom: "chat-" + agent + "-" + id, file: filepath.Join(s.dir, agent, id+".json")}
+	data, err := os.ReadFile(c.file)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return nil, err
+	default:
+		if err := json.Unmarshal(data, c); err != nil {
+			return nil, fmt.Errorf("chat: %s: %w", c.file, err)
+		}
+	}
+	s.conversations[key] = c
+	return c, nil
+}
+
+func (s *Service) request(w http.ResponseWriter, r *http.Request) *conversation {
+	c, err := s.conversation(r.PathValue("agent"), r.PathValue("id"))
+	switch {
+	case errors.Is(err, errUnknown):
+		web.NotFound(w, r)
+	case err != nil:
+		log.Print(err)
+		http.Error(w, "conversation unreadable", http.StatusInternalServerError)
+	}
+	return c
+}
+
+type conversation struct {
+	agent Agent
+	id    string
+	dom   string // prefix of the element ids
+	file  string
+
+	turn sync.Mutex // one turn at a time
+	mu   sync.Mutex // guards the fields below
+
+	SessionID string    `json:"session_id"`
+	Messages  []message `json:"messages"`
+}
+
+func (c *conversation) save() error {
+	data, err := json.Marshal(c)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(c.file), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(c.file+".tmp", data, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(c.file+".tmp", c.file)
+}
+
+const (
+	roleUser      = "user"
+	roleAssistant = "assistant"
+	roleError     = "error"
+)
+
+type message struct {
+	Role string `json:"role"`
+	Text string `json:"text"`
+	HTML string `json:"-"` // rendered markdown of an assistant message
+}
+
+var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM)) // raw HTML stays disabled
+
+func view(m message) message {
+	if m.Role == roleAssistant {
+		var buf bytes.Buffer
+		if markdown.Convert([]byte(m.Text), &buf) == nil {
+			m.HTML = buf.String()
+		}
+	}
+	return m
+}
+
+// busy reports whether a question is still waiting for its answer.
+func (c *conversation) busy() bool {
+	if c.turn.TryLock() {
+		c.turn.Unlock()
+		return false
+	}
+	return true
+}
+
+func (c *conversation) history() []message {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	views := make([]message, len(c.Messages))
+	for i, m := range c.Messages {
+		views[i] = view(m)
+	}
+	return views
+}
+
+// Idle is the widget without a conversation, to show greyed out when none may start.
+func Idle() templ.Component { return idle() }

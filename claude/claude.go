@@ -1,0 +1,152 @@
+// Package claude drives the Claude Code CLI headlessly and keeps only the answer text.
+package claude
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"slices"
+	"strings"
+)
+
+// Client runs one `claude --print` process per message.
+type Client struct {
+	Bin   string // executable, found in PATH
+	Model string // empty for the CLI default
+}
+
+// Request is one message of a conversation.
+type Request struct {
+	Prompt    string
+	SessionID string // empty to start a conversation
+	Dir       string // working directory: sessions are resumed from the same one
+	System    string // added to Claude Code's system prompt, recorded when the session starts
+}
+
+// Reply is the final answer of one turn.
+type Reply struct {
+	Text      string
+	SessionID string
+}
+
+// The interface only shows answers, so there is nothing to narrate.
+const systemPrompt = "Your tool calls are invisible to the user. Never announce or narrate them: " +
+	"call tools without any text, then write only the answer. Never write a tool call as text."
+
+// Ask sends the prompt on stdin. onText is called with the whole text of the
+// answer so far each time it changes; it gets an empty string when what was
+// streamed turns out not to be the answer.
+func (c Client) Ask(ctx context.Context, req Request, onText func(string)) (Reply, error) {
+	// Every tool, without permission prompts: whoever reaches the server controls
+	// this account. The user's own settings and customizations stay out.
+	args := []string{"--print", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+		"--safe-mode", "--setting-sources", "", "--strict-mcp-config",
+		"--dangerously-skip-permissions",
+		"--append-system-prompt", strings.TrimSpace(systemPrompt + "\n\n" + req.System)}
+	if c.Model != "" {
+		args = append(args, "--model", c.Model)
+	}
+	if req.SessionID != "" {
+		args = append(args, "--resume", req.SessionID)
+	}
+	cmd := exec.CommandContext(ctx, c.Bin, args...)
+	cmd.Dir = req.Dir
+	cmd.Env = environ(os.Environ())
+	cmd.Stdin = strings.NewReader(req.Prompt)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return Reply{}, err
+	}
+	if err := cmd.Start(); err != nil {
+		return Reply{}, err
+	}
+	reply, parseErr := parse(out, onText)
+	_, _ = io.Copy(io.Discard, out)
+	waitErr := cmd.Wait()
+	if errors.Is(parseErr, errNoResult) {
+		// The process died before answering: stderr says why.
+		return reply, errors.Join(parseErr, waitErr, errors.New(strings.TrimSpace(stderr.String())))
+	}
+	return reply, parseErr
+}
+
+var errNoResult = errors.New("claude: no result")
+
+// environ drops the variables that would take precedence over the subscription
+// login, and the marker of an enclosing Claude Code session.
+func environ(env []string) []string {
+	return slices.DeleteFunc(env, func(kv string) bool {
+		name, _, _ := strings.Cut(kv, "=")
+		return name == "OLLAMA_PASSWORD" || name == "ANTHROPIC_API_KEY" || name == "ANTHROPIC_AUTH_TOKEN" || name == "CLAUDECODE"
+	})
+}
+
+type event struct {
+	Type      string `json:"type"`
+	Result    string `json:"result"`
+	IsError   bool   `json:"is_error"`
+	Subtype   string `json:"subtype"`
+	SessionID string `json:"session_id"`
+	Parent    string `json:"parent_tool_use_id"`
+	Event     struct {
+		Type         string `json:"type"`
+		ContentBlock struct {
+			Type string `json:"type"`
+		} `json:"content_block"`
+		Delta struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"delta"`
+	} `json:"event"`
+}
+
+// parse reads the JSONL events, streams the text blocks and returns the final
+// "result". Thinking and tool events are ignored; the text of a message that
+// calls a tool is withdrawn.
+func parse(r io.Reader, onText func(string)) (Reply, error) {
+	br := bufio.NewReader(r)
+	var text strings.Builder
+	clear := func() {
+		if text.Len() > 0 {
+			text.Reset()
+			onText("")
+		}
+	}
+	for {
+		line, err := br.ReadBytes('\n')
+		var e event
+		if json.Unmarshal(line, &e) == nil {
+			switch {
+			case e.Type == "stream_event" && e.Parent == "":
+				switch {
+				case e.Event.Type == "message_start":
+					clear()
+				case e.Event.Type == "content_block_start" && e.Event.ContentBlock.Type == "tool_use":
+					clear()
+				case e.Event.Type == "content_block_delta" && e.Event.Delta.Type == "text_delta":
+					text.WriteString(e.Event.Delta.Text)
+					onText(text.String())
+				}
+			case e.Type == "result":
+				if e.IsError || e.Subtype != "success" {
+					msg := e.Result
+					if msg == "" {
+						msg = e.Subtype
+					}
+					return Reply{}, fmt.Errorf("claude: %s", msg)
+				}
+				return Reply{Text: e.Result, SessionID: e.SessionID}, nil
+			}
+		}
+		if err != nil {
+			return Reply{}, fmt.Errorf("%w: %w", errNoResult, err)
+		}
+	}
+}

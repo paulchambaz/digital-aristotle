@@ -1,29 +1,201 @@
 package web
 
-import "digital-aristotle/web/components/button"
+import (
+	"cmp"
+	"strconv"
+)
 
-templ layout(title string) {
+func statusText(status int) string {
+	if status == 0 {
+		return ""
+	}
+	return strconv.Itoa(status)
+}
+
+// Layout is the page shell, with everything a chat widget needs.
+templ Layout(title string) {
 	<!DOCTYPE html>
 	<html lang="fr">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'/>
-			<title>{ title }</title>
+			<title>{ title } · Digital Aristotle</title>
+			<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23f2c46d%27 d=%27m12 2.5 2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.8 6.1 20.5l1.6-6.6L2.5 9.4l6.8-.6z%27/%3E%3C/svg%3E"/>
+			<meta name="theme-color" content="#0a0e1f"/>
 			<link rel="stylesheet" href="/assets/app.css"/>
 			<script src="/assets/htmx.min.js" defer></script>
+			<script src="/assets/htmx-ext-ws.min.js" defer></script>
+			<script src="/assets/htmx-ext-preload.min.js" defer></script>
+			<script src="/assets/app.js" defer></script>
 		</head>
-		<body class="mx-auto max-w-2xl p-4 font-sans">
+		<body class="min-h-dvh font-sans" hx-ext="preload">
 			{ children... }
 		</body>
 	</html>
 }
 
-templ Home() {
-	@layout("Digital Aristotle") {
-		<h1 class="mb-4 text-2xl font-semibold">Digital Aristotle</h1>
-		@button.Button() {
-			Commencer
+templ item(href, label, icon string) {
+	<a
+		class="navlink"
+		title={ label }
+		href={ templ.SafeURL(href) }
+		if current(ctx, href) {
+			aria-current="page"
 		}
+	>
+		@Icon(icon)
+		<span>{ label }</span>
+	</a>
+}
+
+templ tab(href, label, icon string) {
+	<a
+		class="tab"
+		href={ templ.SafeURL(href) }
+		if current(ctx, href) {
+			aria-current="page"
+		}
+	>
+		@Icon(icon)
+		<span class="max-w-full truncate">{ label }</span>
+	</a>
+}
+
+templ skip() {
+	<a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2" href="#contenu">Aller au contenu</a>
+}
+
+// Brand is the name of the site with its star.
+templ Brand() {
+	<a class="brand" href="/">
+		@Icon("star")
+		<span class="hidden sm:inline">Digital Aristotle</span>
+	</a>
+}
+
+// Nav is the bar of a course: on top on a large screen, under the thumb on a phone.
+templ Nav() {
+	@skip()
+	<header class="topbar">
+		<div class="topbar-in compact">
+			@Brand()
+			<nav class="ml-2 hidden items-center gap-1 md:flex" aria-label="Matière">
+				@item(URL(ctx, "/"), "Accueil", "home")
+				@item(URL(ctx, "/map"), "Carte", "map")
+				@item(URL(ctx, "/cards"), "Cartes", "cards")
+				@item(URL(ctx, "/tutor"), "Tuteur", "chat")
+				@item(URL(ctx, "/progress"), "Progrès", "chart")
+				@item(URL(ctx, "/exams"), "Examens", "award")
+			</nav>
+			<nav class="ml-auto flex items-center gap-1" aria-label="Compte">
+				@item("/", "Matières", "grid")
+				@item("/account", cmp.Or(of(ctx).user, "Compte"), "user")
+			</nav>
+		</div>
+	</header>
+	<nav class="tabbar" aria-label="Matière">
+		@tab(URL(ctx, "/"), "Accueil", "home")
+		@tab(URL(ctx, "/map"), "Carte", "map")
+		@tab(URL(ctx, "/cards"), "Cartes", "cards")
+		@tab(URL(ctx, "/tutor"), "Tuteur", "chat")
+		@tab(URL(ctx, "/progress"), "Progrès", "chart")
+		@tab(URL(ctx, "/exams"), "Examens", "award")
+	</nav>
+}
+
+// TopNav is the bar of what is outside the courses.
+templ TopNav() {
+	@skip()
+	<header class="topbar">
+		<div class="topbar-in">
+			@Brand()
+			<nav class="ml-auto flex items-center gap-1">
+				@item("/", "Matières", "grid")
+				if of(ctx).admin {
+					@item("/admin", "Administration", "shield")
+				}
+				@item("/account", cmp.Or(of(ctx).user, "Compte"), "user")
+			</nav>
+		</div>
+	</header>
+}
+
+// Icon draws a small line icon.
+templ Icon(name string) {
+	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		switch name {
+			case "home":
+				<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+			case "map":
+				<circle cx="12" cy="12" r="2"></circle>
+				<circle cx="5" cy="6" r="1.5"></circle>
+				<circle cx="19" cy="7" r="1.5"></circle>
+				<circle cx="17" cy="19" r="1.5"></circle>
+				<path d="m10.5 10.8-4.3-3.5M13.9 11l3.8-3M12.9 13.9l3 3.8"></path>
+			case "cards":
+				<rect x="3" y="7" width="14" height="13" rx="2"></rect>
+				<path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path>
+			case "chat":
+				<path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path>
+			case "chart":
+				<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>
+			case "award":
+				<circle cx="12" cy="9" r="6"></circle>
+				<path d="m8.5 14.5-1.5 6.5 5-3 5 3-1.5-6.5"></path>
+			case "grid":
+				<rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+				<rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+				<rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+				<rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+			case "user":
+				<circle cx="12" cy="8" r="4"></circle>
+				<path d="M4 21a8 8 0 0 1 16 0"></path>
+			case "shield":
+				<path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z"></path>
+			case "flame":
+				<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 2 2 2 0-3-.5-5 1-8z"></path>
+			case "book":
+				<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5zM4 21.5V4.5"></path>
+			case "arrow":
+				<path d="M5 12h14M13 6l6 6-6 6"></path>
+			case "check":
+				<path d="m5 12.5 4.5 4.5L19 7.5"></path>
+			case "lock":
+				<rect x="5" y="11" width="14" height="10" rx="2"></rect>
+				<path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+			case "star":
+				<path d="m12 2.5 2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.8 6.1 20.5l1.6-6.6L2.5 9.4l6.8-.6z" fill="currentColor" stroke="none"></path>
+			case "clock":
+				<circle cx="12" cy="12" r="9"></circle>
+				<path d="M12 7v5l3 2"></path>
+			case "pen":
+				<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"></path>
+		}
+	</svg>
+}
+
+templ errorPage(status int, message string) {
+	@Layout("Erreur") {
+		if of(ctx).base != "" {
+			@Nav()
+		} else {
+			@TopNav()
+		}
+		<main id="contenu" class="page narrow text-center">
+			<p class="font-serif text-7xl font-semibold text-gold-ink tnum" aria-hidden="true">{ cmp.Or(statusText(status), "!") }</p>
+			<h1 class="title mt-4">
+				if status == 404 {
+					Cette page n'existe pas
+				} else {
+					Quelque chose s'est mal passé
+				}
+			</h1>
+			<p class="lede mx-auto" role="alert">{ message }</p>
+			<p class="mt-8 flex flex-wrap justify-center gap-3">
+				<a class="cta" href={ Link(ctx, "/") }>Retour à l'accueil</a>
+				<button type="button" class="ghost" data-back>Page précédente</button>
+			</p>
+		</main>
 	}
 }

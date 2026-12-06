@@ -1,0 +1,39 @@
+package claude
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestParse(t *testing.T) {
+	delta := func(kind, text string) string {
+		return `{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"` + kind + `","text":"` + text + `"}}}` + "\n"
+	}
+	ok := `{"type":"system","subtype":"init"}
+` + delta("thinking_delta", "hmm") + delta("text_delta", "je cherche") +
+		`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use"}}}
+` + delta("input_json_delta", "ls") + delta("text_delta", "sal") + delta("text_delta", "ve") + `{"type":"assistant","message":{}}
+{"type":"result","subtype":"success","result":"salve","session_id":"abc"}
+`
+	var seen []string
+	got, err := parse(strings.NewReader(ok), func(s string) { seen = append(seen, s) })
+	if err != nil || got != (Reply{Text: "salve", SessionID: "abc"}) {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	if want := []string{"je cherche", "", "sal", "salve"}; !slices.Equal(seen, want) {
+		t.Errorf("streamed %q, want %q", seen, want)
+	}
+	for _, bad := range []string{"", "noise\n", `{"type":"result","subtype":"success","is_error":true,"result":"Not logged in"}`} {
+		if _, err := parse(strings.NewReader(bad), func(string) {}); err == nil {
+			t.Errorf("%q: no error", bad)
+		}
+	}
+}
+
+func TestEnviron(t *testing.T) {
+	got := environ([]string{"HOME=/h", "ANTHROPIC_API_KEY=x", "CLAUDECODE=1", "ANTHROPIC_AUTH_TOKEN=y"})
+	if len(got) != 1 || got[0] != "HOME=/h" {
+		t.Fatal(got)
+	}
+}

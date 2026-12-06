@@ -1,0 +1,7978 @@
+[
+{
+"head": "et",
+"en": "and",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "1",
+"n": 1
+},
+{
+"head": "sum esse fuī futūrum",
+"en": "be, exist; fut. infin. often = fore, impf. subj. often = forem for essem",
+"pos": "Verb: Irregular",
+"group": "Life and Being",
+"rank": "2",
+"n": 2
+},
+{
+"head": "quī quae quod",
+"en": "who, which, what",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "3",
+"n": 3
+},
+{
+"head": "que",
+"en": "and (postpositive enclitic)",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "4",
+"n": 4
+},
+{
+"head": "in",
+"en": "in, on (+ abl.); into, onto (+ acc)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "5",
+"n": 5
+},
+{
+"head": "nōn",
+"en": "not",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "6",
+"n": 6
+},
+{
+"head": "hic haec hoc",
+"en": "this, these",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "7",
+"n": 7
+},
+{
+"head": "ille illa illud",
+"en": "that",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "8",
+"n": 8
+},
+{
+"head": "tū tuī tibi tē",
+"en": "you (sing.)",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "9",
+"n": 9
+},
+{
+"head": "cum",
+"en": "with (prep. + abl.); when, since, although (conjunction + subj.)",
+"pos": "Preposition",
+"group": "Conjunctions/Adverbs",
+"rank": "10",
+"n": 10
+},
+{
+"head": "ego meī mihi mē",
+"en": "I, me",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "11",
+"n": 11
+},
+{
+"head": "is ea id",
+"en": "he, she, it",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "13",
+"n": 12
+},
+{
+"head": "ad",
+"en": "to, up to, towards (+acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "14",
+"n": 13
+},
+{
+"head": "ut, utī",
+"en": "as (+ indic.); so that, with the result that (+ subj.); (in questions) in what manner, how; (exclam.) to what an extent! how!",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "15",
+"n": 14
+},
+{
+"head": "sī",
+"en": "if",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "16",
+"n": 15
+},
+{
+"head": "sui sibi sē/sēsē",
+"en": "him- her- itself, themselves",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "17",
+"n": 16
+},
+{
+"head": "omnis -e",
+"en": "all, every, as a whole",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "18",
+"n": 17
+},
+{
+"head": "nec",
+"en": "and not, nor; nec ... nec, neither ... nor; → neque",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "19",
+"n": 18
+},
+{
+"head": "sed",
+"en": "but",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "20",
+"n": 19
+},
+{
+"head": "ā ab abs",
+"en": "from, by (+abl.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "21",
+"n": 20
+},
+{
+"head": "ipse ipsa ipsum",
+"en": "him- her- itself",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "22",
+"n": 21
+},
+{
+"head": "possum posse potuī",
+"en": "be able",
+"pos": "Verb: Irregular",
+"group": "Making/Doing",
+"rank": "23",
+"n": 22
+},
+{
+"head": "aut",
+"en": "or",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "24",
+"n": 23
+},
+{
+"head": "māgnus -a -um",
+"en": "great",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "25",
+"n": 24
+},
+{
+"head": "ex, ē",
+"en": "out of, from (+ abl.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "26",
+"n": 25
+},
+{
+"head": "suus -a -um",
+"en": "his own, her own, its own",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "27",
+"n": 26
+},
+{
+"head": "dō dare dedī datum",
+"en": "give",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "28",
+"n": 27
+},
+{
+"head": "quam",
+"en": "how?; (after comparative) than",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "29",
+"n": 28
+},
+{
+"head": "per",
+"en": "through (+acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "30",
+"n": 29
+},
+{
+"head": "videō vidēre vīdī vīsum",
+"en": "see",
+"pos": "Verb: 2nd Conjugation",
+"group": "Vision",
+"rank": "31",
+"n": 30
+},
+{
+"head": "faciō facere fēcī factum",
+"en": "do, make",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Making/Doing",
+"rank": "32",
+"n": 31
+},
+{
+"head": "dīcō dīcere dīxī dictum",
+"en": "say; causam dīcere, plead a case; diem dīcere, appoint a day",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Speech/Oratory",
+"rank": "33",
+"n": 32
+},
+{
+"head": "iam",
+"en": "now; already",
+"pos": "Adverb",
+"group": "Time",
+"rank": "34",
+"n": 33
+},
+{
+"head": "atque",
+"en": "and in addition, and also, and; (after comparatives) than; simul atque, as soon as; → ac",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "35",
+"n": 34
+},
+{
+"head": "ac",
+"en": "and in addition, and also, and; (after comparatives) than; simul ac, as soon as; → atque",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "36",
+"n": 35
+},
+{
+"head": "alius -a -ud",
+"en": "other, another; ālias: at another time",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "37",
+"n": 36
+},
+{
+"head": "rēs reī f.",
+"en": "thing (rēs pūblica, commonwealth; rēs familiāris, family property, estate; rēs mīlitāris, art of war; rēs novae, revolution)",
+"pos": "Noun: 5th Declension",
+"group": "Life and Being",
+"rank": "38",
+"n": 37
+},
+{
+"head": "habeō habēre habuī habitum",
+"en": "have, hold",
+"pos": "Verb: 2nd Conjugation",
+"group": "Other Senses",
+"rank": "39",
+"n": 38
+},
+{
+"head": "animus -ī m.",
+"en": "spirit, mind",
+"pos": "Noun: 2nd Declension",
+"group": "Life and Being",
+"rank": "40",
+"n": 39
+},
+{
+"head": "meus -a -um",
+"en": "my",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "41",
+"n": 40
+},
+{
+"head": "deus -ī m.; dea -ae f.",
+"en": "god; goddess",
+"pos": "Noun: 2nd Declension",
+"group": "Religion",
+"rank": "42",
+"n": 41
+},
+{
+"head": "multus -a -um",
+"en": "much, many; multō, by far",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "43",
+"n": 42
+},
+{
+"head": "tuus -a -um",
+"en": "your",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "44",
+"n": 43
+},
+{
+"head": "ferō ferre tulī lātum",
+"en": "bear, carry, endure",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "45",
+"n": 44
+},
+{
+"head": "dē",
+"en": "down from, about, concerning (+ abl.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "46",
+"n": 45
+},
+{
+"head": "nē",
+"en": "lest, that not",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "47",
+"n": 46
+},
+{
+"head": "manus -ūs f.",
+"en": "hand; band of men",
+"pos": "Noun: 4th Declension",
+"group": "The Body",
+"rank": "48",
+"n": 47
+},
+{
+"head": "nūllus -a -um",
+"en": "not any, no one",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "49",
+"n": 48
+},
+{
+"head": "nunc",
+"en": "now",
+"pos": "Adverb",
+"group": "Time",
+"rank": "50",
+"n": 49
+},
+{
+"head": "nōs nostrum/nostrī nōbīs nōs",
+"en": "we",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "51",
+"n": 50
+},
+{
+"head": "noster nostra nostrum",
+"en": "our",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "52",
+"n": 51
+},
+{
+"head": "ūnus -a -um",
+"en": "one",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "53",
+"n": 52
+},
+{
+"head": "diēs diēī m./f.",
+"en": "day",
+"pos": "Noun: 5th Declension",
+"group": "Lengths of Time",
+"rank": "54",
+"n": 53
+},
+{
+"head": "nihil, nīl",
+"en": "nothing; not at all",
+"pos": "Noun: Indeclinable",
+"group": "Measurement",
+"rank": "55",
+"n": 54
+},
+{
+"head": "tum or tunc",
+"en": "then",
+"pos": "Adverb",
+"group": "Time",
+"rank": "56",
+"n": 55
+},
+{
+"head": "enim",
+"en": "for, indeed",
+"pos": "Conjunction",
+"group": "Pronouns/Interrogatives",
+"rank": "57",
+"n": 56
+},
+{
+"head": "tamen",
+"en": "nevertheless, still",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "58",
+"n": 57
+},
+{
+"head": "īdem eadem idem",
+"en": "the same",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "59",
+"n": 58
+},
+{
+"head": "rēx rēgis m.",
+"en": "king",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "60",
+"n": 59
+},
+{
+"head": "nam or namque",
+"en": "for, indeed, really",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "61",
+"n": 60
+},
+{
+"head": "locus -ī m.",
+"en": "place; loca (n. pl.) region",
+"pos": "Noun: 2nd Declension",
+"group": "Geography",
+"rank": "62",
+"n": 61
+},
+{
+"head": "veniō venīre vēnī ventum",
+"en": "come",
+"pos": "Verb: 4th Conjugation",
+"group": "Motion",
+"rank": "63",
+"n": 62
+},
+{
+"head": "inter",
+"en": "between, among; during (+ acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "64",
+"n": 63
+},
+{
+"head": "pars partis f.",
+"en": "part",
+"pos": "Noun: 3rd Declension",
+"group": "Measurement",
+"rank": "65",
+"n": 64
+},
+{
+"head": "volō velle voluī",
+"en": "wish, be willing",
+"pos": "Verb: Irregular",
+"group": "Emotions",
+"rank": "66",
+"n": 65
+},
+{
+"head": "etiam",
+"en": "also, even",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "67",
+"n": 66
+},
+{
+"head": "bonus -a -um",
+"en": "good",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "68",
+"n": 67
+},
+{
+"head": "agō agere ēgī āctum",
+"en": "drive, do, act",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "69",
+"n": 68
+},
+{
+"head": "terra -ae f.",
+"en": "land",
+"pos": "Noun: 1st Declension",
+"group": "Earth and Water",
+"rank": "70",
+"n": 69
+},
+{
+"head": "pater patris m.",
+"en": "father, ancestor",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "71",
+"n": 70
+},
+{
+"head": "neque",
+"en": "and not, nor; neque ... neque, neither ... nor; → nec",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "72",
+"n": 71
+},
+{
+"head": "domus -ūs f.",
+"en": "house, home",
+"pos": "Noun: 4th Declension",
+"group": "The House",
+"rank": "73",
+"n": 72
+},
+{
+"head": "at",
+"en": "but, but yet",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "74",
+"n": 73
+},
+{
+"head": "corpus corporis n.",
+"en": "body",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "75",
+"n": 74
+},
+{
+"head": "quoque",
+"en": "also, too",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "76",
+"n": 75
+},
+{
+"head": "aliquis -quae -quod",
+"en": "some, any; si quis, si quid: anyone who, anything that",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "77",
+"n": 76
+},
+{
+"head": "tōtus -a -um",
+"en": "whole, entire",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "78",
+"n": 77
+},
+{
+"head": "sīc",
+"en": "in this manner, thus; sīc ... ut: in the same way as",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "79",
+"n": 78
+},
+{
+"head": "hīc",
+"en": "here; hinc: from here",
+"pos": "Adverb",
+"group": "Place",
+"rank": "80",
+"n": 79
+},
+{
+"head": "iste ista istud",
+"en": "that, that of yours; adv. istīc or istūc: over there; istinc: from over there",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "81",
+"n": 80
+},
+{
+"head": "urbs urbis f.",
+"en": "city",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "82",
+"n": 81
+},
+{
+"head": "petō petere petīvī petītum",
+"en": "seek, aim at",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "83",
+"n": 82
+},
+{
+"head": "iubeō iubēre iussī iussum",
+"en": "bid, order",
+"pos": "Verb: 2nd Conjugation",
+"group": "Justice",
+"rank": "84",
+"n": 83
+},
+{
+"head": "vir virī m.",
+"en": "man",
+"pos": "Noun: 2nd Declension",
+"group": "People",
+"rank": "85",
+"n": 84
+},
+{
+"head": "bellum -ī n.",
+"en": "war",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "86",
+"n": 85
+},
+{
+"head": "vīta -ae f.",
+"en": "life",
+"pos": "Noun: 1st Declension",
+"group": "Life and Being",
+"rank": "87",
+"n": 86
+},
+{
+"head": "homō hominis m.",
+"en": "human being",
+"pos": "Noun: 3rd Declension",
+"group": "People",
+"rank": "88",
+"n": 87
+},
+{
+"head": "tempus -oris n.",
+"en": "time",
+"pos": "Noun: 3rd Declension",
+"group": "Time",
+"rank": "89",
+"n": 88
+},
+{
+"head": "magis",
+"en": "more",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "90",
+"n": 89
+},
+{
+"head": "prīmus -a -um",
+"en": "first",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Time",
+"rank": "91",
+"n": 90
+},
+{
+"head": "ubi",
+"en": "where, when",
+"pos": "Adverb",
+"group": "Place",
+"rank": "92",
+"n": 91
+},
+{
+"head": "hostis -is m./f.",
+"en": "stranger, enemy",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "93",
+"n": 92
+},
+{
+"head": "an",
+"en": "or (in questions); utrum ... an: whether ... or",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "94",
+"n": 93
+},
+{
+"head": "mors mortis f.",
+"en": "death",
+"pos": "Noun: 3rd Declension",
+"group": "Life and Being",
+"rank": "95",
+"n": 94
+},
+{
+"head": "tam",
+"en": "so, so much",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "96",
+"n": 95
+},
+{
+"head": "eō īre iī/īvī itum",
+"en": "go",
+"pos": "Verb: Irregular",
+"group": "Motion",
+"rank": "97",
+"n": 96
+},
+{
+"head": "arma -ōrum n. pl.",
+"en": "arms, weapons",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "98",
+"n": 97
+},
+{
+"head": "superus -a -um",
+"en": "situated above, upper",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Religion",
+"rank": "99",
+"n": 98
+},
+{
+"head": "nisi, nī",
+"en": "if not, unless",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "100",
+"n": 99
+},
+{
+"head": "vincō vincere vīcī victum",
+"en": "conquer",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "101",
+"n": 100
+},
+{
+"head": "pōnō pōnere posuī positum",
+"en": "put, place; put aside",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Transport",
+"rank": "102",
+"n": 101
+},
+{
+"head": "dum",
+"en": "while (+ indic.); until (+ subj.); provided that (+ subj.)",
+"pos": "Conjunction",
+"group": "Time",
+"rank": "103",
+"n": 102
+},
+{
+"head": "sine",
+"en": "without (+ abl.)",
+"pos": "Preposition",
+"group": "Non-Directional Prepositions",
+"rank": "104",
+"n": 103
+},
+{
+"head": "tantus -a -um",
+"en": "so great, so much; (as pronoun) such a quantity, so much; tantī, at such a price, of such worth",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "105",
+"n": 104
+},
+{
+"head": "teneō -ēre -uī tentum",
+"en": "hold, keep",
+"pos": "Verb: 2nd Conjugation",
+"group": "Other Senses",
+"rank": "106",
+"n": 105
+},
+{
+"head": "causa -ae f.",
+"en": "cause, reason; causā + preceding genitive, for the sake of",
+"pos": "Noun: 1st Declension",
+"group": "Speech/Oratory",
+"rank": "107",
+"n": 106
+},
+{
+"head": "sequor sequī secūtus sum",
+"en": "follow",
+"pos": "Verb: Deponent",
+"group": "Motion",
+"rank": "108",
+"n": 107
+},
+{
+"head": "crēdō crēdere crēdidī crēditum",
+"en": "believe",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "109",
+"n": 108
+},
+{
+"head": "accipiō -cipere -cēpī -ceptum",
+"en": "receive",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Social Life",
+"rank": "110",
+"n": 109
+},
+{
+"head": "virtūs -ūtis f.",
+"en": "valor, manliness, virtue",
+"pos": "Noun: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "111",
+"n": 110
+},
+{
+"head": "ante",
+"en": "before, in front of (adv. and prep. + acc.)",
+"pos": "Preposition",
+"group": "Time",
+"rank": "112",
+"n": 111
+},
+{
+"head": "quaerō -rere -sīvī -sītum",
+"en": "seek, inquire",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "113",
+"n": 112
+},
+{
+"head": "mittō mittere mīsī missum",
+"en": "send, let go",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "114",
+"n": 113
+},
+{
+"head": "vīs f.",
+"en": "force; (acc.) vim, (abl.) vī; (pl.) vīrēs, strength",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "115",
+"n": 114
+},
+{
+"head": "amor -ōris m.",
+"en": "love",
+"pos": "Noun: 3rd Declension",
+"group": "Love",
+"rank": "116",
+"n": 115
+},
+{
+"head": "caelum -ī n.",
+"en": "sky, heavens",
+"pos": "Noun: 2nd Declension",
+"group": "Air and Fire",
+"rank": "117",
+"n": 116
+},
+{
+"head": "sub",
+"en": "under, close to (+acc. or abl.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "118",
+"n": 117
+},
+{
+"head": "nox noctis f.",
+"en": "night",
+"pos": "Noun: 3rd Declension",
+"group": "Lengths of Time",
+"rank": "119",
+"n": 118
+},
+{
+"head": "ita",
+"en": "thus, so",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "120",
+"n": 119
+},
+{
+"head": "rēgnum -ī n.",
+"en": "kingship, kingdom",
+"pos": "Noun: 2nd Declension",
+"group": "Geography",
+"rank": "121",
+"n": 120
+},
+{
+"head": "populus -ī m.",
+"en": "people",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "122",
+"n": 121
+},
+{
+"head": "autem",
+"en": "moreover, but, however",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "123",
+"n": 122
+},
+{
+"head": "caput capitis n.",
+"en": "head",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "124",
+"n": 123
+},
+{
+"head": "mare -is n.",
+"en": "sea",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "125",
+"n": 124
+},
+{
+"head": "quīdam quaedam quoddam",
+"en": "a certain one, someone",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "126",
+"n": 125
+},
+{
+"head": "māter mātris f.",
+"en": "mother",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "127",
+"n": 126
+},
+{
+"head": "prō",
+"en": "for, on behalf of, in proportion to (+abl.)",
+"pos": "Preposition",
+"group": "Non-Directional Prepositions",
+"rank": "128",
+"n": 127
+},
+{
+"head": "quisquis quidquid",
+"en": "whoever, whichever",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "129",
+"n": 128
+},
+{
+"head": "vōs",
+"en": "you (pl.); (gen.) vestrum/vestrī, (dat./abl.) vōbīs, (acc.) vōs",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "130",
+"n": 129
+},
+{
+"head": "capiō capere cēpī captum",
+"en": "seize",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "War and Peace",
+"rank": "131",
+"n": 130
+},
+{
+"head": "quia",
+"en": "because",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "132",
+"n": 131
+},
+{
+"head": "dūcō dūcere dūxī ductum",
+"en": "lead; uxōrem dūcere, marry",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "133",
+"n": 132
+},
+{
+"head": "ergō",
+"en": "therefore",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "134",
+"n": 133
+},
+{
+"head": "nōmen -inis n.",
+"en": "name",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "135",
+"n": 134
+},
+{
+"head": "quidem",
+"en": "certainly, at least",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "136",
+"n": 135
+},
+{
+"head": "miser misera miserum",
+"en": "wretched, pitiable",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Emotions",
+"rank": "137",
+"n": 136
+},
+{
+"head": "fortūna -ae f.",
+"en": "fortune",
+"pos": "Noun: 1st Declension",
+"group": "Religion",
+"rank": "138",
+"n": 137
+},
+{
+"head": "novus -a -um",
+"en": "new",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Time",
+"rank": "139",
+"n": 138
+},
+{
+"head": "gravis -e",
+"en": "heavy, serious",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "140",
+"n": 139
+},
+{
+"head": "vel",
+"en": "or else, or; even; vel ... vel: either … or",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "141",
+"n": 140
+},
+{
+"head": "longus -a -um",
+"en": "long, far",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "142",
+"n": 141
+},
+{
+"head": "parvus -a -um",
+"en": "small",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "143",
+"n": 142
+},
+{
+"head": "relinquō -linquere -līquī -lictum",
+"en": "abandon",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "144",
+"n": 143
+},
+{
+"head": "saepe",
+"en": "often",
+"pos": "Adverb",
+"group": "Time",
+"rank": "145",
+"n": 144
+},
+{
+"head": "fīō fierī factus sum",
+"en": "become, happen, be done",
+"pos": "Verb: Irregular",
+"group": "Life and Being",
+"rank": "146",
+"n": 145
+},
+{
+"head": "ōs ōris n.",
+"en": "mouth, face",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "147",
+"n": 146
+},
+{
+"head": "alter altera alterum",
+"en": "other of two",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "148",
+"n": 147
+},
+{
+"head": "semper",
+"en": "always, ever",
+"pos": "Adverb",
+"group": "Time",
+"rank": "149",
+"n": 148
+},
+{
+"head": "deinde/dein",
+"en": "then, next",
+"pos": "Adverb",
+"group": "Time",
+"rank": "150",
+"n": 149
+},
+{
+"head": "ignis -is m.",
+"en": "fire",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "151",
+"n": 150
+},
+{
+"head": "modo",
+"en": "just, just now; modo ... modo: now ... now, at one moment ... at another, sometimes ... sometimes",
+"pos": "Adverb",
+"group": "Time",
+"rank": "152",
+"n": 151
+},
+{
+"head": "timeō -ēre -uī",
+"en": "to fear, to dread",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "153",
+"n": 152
+},
+{
+"head": "scelus -eris n.",
+"en": "crime, sin",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "154",
+"n": 153
+},
+{
+"head": "dēbeō dēbēre dēbuī dēbitum",
+"en": "owe, be obliged",
+"pos": "Verb: 2nd Conjugation",
+"group": "Business/Money",
+"rank": "155",
+"n": 154
+},
+{
+"head": "vīvō vīvere vīxī vīctum",
+"en": "live",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Life and Being",
+"rank": "156",
+"n": 155
+},
+{
+"head": "fātum -ī n.",
+"en": "fate; death",
+"pos": "Noun: 2nd Declension",
+"group": "Religion",
+"rank": "157",
+"n": 156
+},
+{
+"head": "vocō -āre",
+"en": "call",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "158",
+"n": 157
+},
+{
+"head": "altus -a -um",
+"en": "high, lofty; deep",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Geography",
+"rank": "159",
+"n": 158
+},
+{
+"head": "parō -āre",
+"en": "prepare, acquire; parātus -a -um, ready",
+"pos": "Verb: 1st Conjugation",
+"group": "Making/Doing",
+"rank": "160",
+"n": 159
+},
+{
+"head": "mīles -itis m.",
+"en": "soldier",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "161",
+"n": 160
+},
+{
+"head": "medius -a -um",
+"en": "middle, central",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Place",
+"rank": "162",
+"n": 161
+},
+{
+"head": "inquam, inquis, inquit, inquiunt:",
+"en": "say (used with direct speech)",
+"pos": "Verb: Irregular",
+"group": "Speech/Oratory",
+"rank": "163",
+"n": 162
+},
+{
+"head": "post",
+"en": "after (adv. and prep. +acc.)",
+"pos": "Preposition",
+"group": "Time",
+"rank": "164",
+"n": 163
+},
+{
+"head": "audiō -īre -īvī/-iī -ītum",
+"en": "hear, listen to",
+"pos": "Verb: 4th Conjugation",
+"group": "Other Senses",
+"rank": "165",
+"n": 164
+},
+{
+"head": "putō -āre",
+"en": "think, suppose",
+"pos": "Verb: 1st Conjugation",
+"group": "Education/Knowledge",
+"rank": "166",
+"n": 165
+},
+{
+"head": "annus -ī m.",
+"en": "year",
+"pos": "Noun: 2nd Declension",
+"group": "Lengths of Time",
+"rank": "167",
+"n": 166
+},
+{
+"head": "stō stāre stetī statum",
+"en": "stand",
+"pos": "Verb: 1st Conjugation",
+"group": "Life and Being",
+"rank": "168",
+"n": 167
+},
+{
+"head": "vōx vōcis f.",
+"en": "voice, utterance",
+"pos": "Noun: 3rd Declension",
+"group": "Speech/Oratory",
+"rank": "169",
+"n": 168
+},
+{
+"head": "genus generis n.",
+"en": "origin, lineage, kind",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "170",
+"n": 169
+},
+{
+"head": "referō referre rettulī relātum",
+"en": "bring back; report",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "171",
+"n": 170
+},
+{
+"head": "sciō -īre -īvī/-iī -ītum",
+"en": "know",
+"pos": "Verb: 4th Conjugation",
+"group": "Education/Knowledge",
+"rank": "172",
+"n": 171
+},
+{
+"head": "mēns mentis f.",
+"en": "mind",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "173",
+"n": 172
+},
+{
+"head": "reddō -dere -didī -ditum",
+"en": "return, give back",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Transport",
+"rank": "174",
+"n": 173
+},
+{
+"head": "licet licēre licuit licitum est",
+"en": "it is permitted (+ dat. + infin.)",
+"pos": "Verb: Impersonal",
+"group": "Justice",
+"rank": "175",
+"n": 174
+},
+{
+"head": "sōlus -a -um",
+"en": "only, alone",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "176",
+"n": 175
+},
+{
+"head": "fugiō fugere fūgī fugitum",
+"en": "flee, escape",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Travel",
+"rank": "177",
+"n": 176
+},
+{
+"head": "ūllus -a -um",
+"en": "any, anyone",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "178",
+"n": 177
+},
+{
+"head": "nēmō",
+"en": "no one (gen. nūllīus, dat. nūllī, abl. nūllō or nūllā → nūllus -a -um)",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "179",
+"n": 178
+},
+{
+"head": "nātūra -ae f.",
+"en": "nature",
+"pos": "Noun: 1st Declension",
+"group": "Life and Being",
+"rank": "180",
+"n": 179
+},
+{
+"head": "mōs mōris m.",
+"en": "custom, habit; (pl.) character",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "181",
+"n": 180
+},
+{
+"head": "beneficium -ī n.",
+"en": "service, kindness",
+"pos": "Noun: 2nd Declension",
+"group": "Social Life",
+"rank": "182",
+"n": 181
+},
+{
+"head": "pectus -oris n.",
+"en": "chest, breast",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "183",
+"n": 182
+},
+{
+"head": "fidēs -eī f.",
+"en": "trust, faith",
+"pos": "Noun: 5th Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "184",
+"n": 183
+},
+{
+"head": "patior patī passus sum",
+"en": "permit, endure",
+"pos": "Verb: Deponent",
+"group": "Verbs of Compelling/Directing",
+"rank": "185",
+"n": 184
+},
+{
+"head": "cūra -ae f.",
+"en": "care, concern",
+"pos": "Noun: 1st Declension",
+"group": "Love",
+"rank": "186",
+"n": 185
+},
+{
+"head": "īra irae f.",
+"en": "wrath, anger",
+"pos": "Noun: 1st Declension",
+"group": "Emotions",
+"rank": "187",
+"n": 186
+},
+{
+"head": "verbum -ī n.",
+"en": "word",
+"pos": "Noun: 2nd Declension",
+"group": "Writing/Poetry",
+"rank": "188",
+"n": 187
+},
+{
+"head": "prope",
+"en": "near, next; (comp.) propior, (superl.) proximus; (adv.) prope, nearly, almost",
+"pos": "Preposition",
+"group": "Place",
+"rank": "189",
+"n": 188
+},
+{
+"head": "parēns -ntis m./f.",
+"en": "parent",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "190",
+"n": 189
+},
+{
+"head": "puer puerī m.",
+"en": "boy; slave",
+"pos": "Noun: 2nd Declension",
+"group": "People",
+"rank": "191",
+"n": 190
+},
+{
+"head": "moveō -ēre mōvī mōtum",
+"en": "move",
+"pos": "Verb: 2nd Conjugation",
+"group": "Motion",
+"rank": "192",
+"n": 191
+},
+{
+"head": "dolor -ōris m.",
+"en": "pain, grief",
+"pos": "Noun: 3rd Declension",
+"group": "Emotions",
+"rank": "193",
+"n": 192
+},
+{
+"head": "gēns gentis f.",
+"en": "family, clan",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "194",
+"n": 193
+},
+{
+"head": "modus -ī m.",
+"en": "measure, manner, kind",
+"pos": "Noun: 2nd Declension",
+"group": "Measurement",
+"rank": "195",
+"n": 194
+},
+{
+"head": "via -ae f.",
+"en": "way, street",
+"pos": "Noun: 1st Declension",
+"group": "Travel",
+"rank": "196",
+"n": 195
+},
+{
+"head": "quisque quaeque quidque",
+"en": "each one, everyone",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "197",
+"n": 196
+},
+{
+"head": "amīcus -a -um",
+"en": "friendly; (as subst.) friend",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "198",
+"n": 197
+},
+{
+"head": "pēs pedis m.",
+"en": "foot",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "199",
+"n": 198
+},
+{
+"head": "imperium -ī n.",
+"en": "command, power",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "200",
+"n": 199
+},
+{
+"head": "labor -ōris m.",
+"en": "toil, exertion",
+"pos": "Noun: 3rd Declension",
+"group": "Business/Money",
+"rank": "201",
+"n": 200
+},
+{
+"head": "ingēns ingentis",
+"en": "huge, enormous",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "202",
+"n": 201
+},
+{
+"head": "tālis tāle",
+"en": "such",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "203",
+"n": 202
+},
+{
+"head": "parum",
+"en": "too little",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "204",
+"n": 203
+},
+{
+"head": "apud",
+"en": "near, in the presence of (+acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "205",
+"n": 204
+},
+{
+"head": "oculus -ī m.",
+"en": "eye",
+"pos": "Noun: 2nd Declension",
+"group": "The Body",
+"rank": "206",
+"n": 205
+},
+{
+"head": "unda -ae f.",
+"en": "wave, flowing water, water",
+"pos": "Noun: 1st Declension",
+"group": "Earth and Water",
+"rank": "207",
+"n": 206
+},
+{
+"head": "itaque",
+"en": "and so, therefore",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "208",
+"n": 207
+},
+{
+"head": "vultus -ūs m.",
+"en": "look, expression, face",
+"pos": "Noun: 4th Declension",
+"group": "The Body",
+"rank": "209",
+"n": 208
+},
+{
+"head": "cadō cadere cecidī cāsum",
+"en": "fall, be killed",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "210",
+"n": 209
+},
+{
+"head": "nātus -ī m.",
+"en": "son",
+"pos": "Noun: 2nd Declension",
+"group": "The Household",
+"rank": "211",
+"n": 210
+},
+{
+"head": "quis quid",
+"en": "who? what? which?",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "212",
+"n": 211
+},
+{
+"head": "trahō trahere trāxī trāctum",
+"en": "drag, draw",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "213",
+"n": 212
+},
+{
+"head": "sanguis -inis m.",
+"en": "blood",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "214",
+"n": 213
+},
+{
+"head": "metus -ūs m.",
+"en": "fear, dread",
+"pos": "Noun: 4th Declension",
+"group": "Emotions",
+"rank": "215",
+"n": 214
+},
+{
+"head": "tantum, tantummodo",
+"en": "only",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "216",
+"n": 215
+},
+{
+"head": "cōnsilium -ī n.",
+"en": "plan; council, group of advisors",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "217",
+"n": 216
+},
+{
+"head": "coniunx coniugis m./f.",
+"en": "spouse, husband, wife",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "218",
+"n": 217
+},
+{
+"head": "amō -āre",
+"en": "to love; amāns -ntis m./f.: lover",
+"pos": "Verb: 1st Conjugation",
+"group": "Love",
+"rank": "219",
+"n": 218
+},
+{
+"head": "levis -e",
+"en": "light, trivial",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "220",
+"n": 219
+},
+{
+"head": "duo duae duo",
+"en": "two",
+"pos": "Adjective: Numeral",
+"group": "Measurement",
+"rank": "221",
+"n": 220
+},
+{
+"head": "ferus -a -um",
+"en": "wild, fierce; fera -ae f.: wild animal",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Animals/Plants",
+"rank": "222",
+"n": 221
+},
+{
+"head": "poena -ae f.",
+"en": "penalty, punishment",
+"pos": "Noun: 1st Declension",
+"group": "Justice",
+"rank": "223",
+"n": 222
+},
+{
+"head": "castrum -ī n.",
+"en": "fortress, (regularly plural, castra camp)",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "224",
+"n": 223
+},
+{
+"head": "frāter frātris m.",
+"en": "brother",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "225",
+"n": 224
+},
+{
+"head": "haud",
+"en": "not",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "226",
+"n": 225
+},
+{
+"head": "malus -a -um",
+"en": "bad, evil",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "227",
+"n": 226
+},
+{
+"head": "iaceō iacēre iacuī",
+"en": "lie",
+"pos": "Verb: 2nd Conjugation",
+"group": "The House",
+"rank": "228",
+"n": 227
+},
+{
+"head": "līber lībera līberum",
+"en": "free; līberī (m. pl.): freeborn children",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Justice",
+"rank": "229",
+"n": 228
+},
+{
+"head": "iter itineris n.",
+"en": "journey, route",
+"pos": "Noun: 3rd Declension",
+"group": "Travel",
+"rank": "230",
+"n": 229
+},
+{
+"head": "ferrum -ī n.",
+"en": "iron, iron weapon or implement",
+"pos": "Noun: 2nd Declension",
+"group": "Violence",
+"rank": "231",
+"n": 230
+},
+{
+"head": "spēs speī f.",
+"en": "hope",
+"pos": "Noun: 5th Declension",
+"group": "Emotions",
+"rank": "232",
+"n": 231
+},
+{
+"head": "puella -ae f.",
+"en": "girl; girl-friend",
+"pos": "Noun: 1st Declension",
+"group": "People",
+"rank": "233",
+"n": 232
+},
+{
+"head": "silva -ae f.",
+"en": "forest, grove",
+"pos": "Noun: 1st Declension",
+"group": "Animals/Plants",
+"rank": "234",
+"n": 233
+},
+{
+"head": "bene",
+"en": "well",
+"pos": "Adverb",
+"group": "Personality Traits/Characteristics",
+"rank": "235",
+"n": 234
+},
+{
+"head": "fīnis -is m.",
+"en": "end, boundary",
+"pos": "Noun: 3rd Declension",
+"group": "Geography",
+"rank": "236",
+"n": 235
+},
+{
+"head": "gerō gerere gessī gestum",
+"en": "bear, manage; bellum gerere, wage war",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "237",
+"n": 236
+},
+{
+"head": "ne (enclitic)",
+"en": "interrogative particle attached to the emphatic word in a question",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "238",
+"n": 237
+},
+{
+"head": "dux ducis m./f.",
+"en": "leader, general",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "239",
+"n": 238
+},
+{
+"head": "premō premere pressī pressum",
+"en": "press, pursue, overwhelm",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "240",
+"n": 239
+},
+{
+"head": "dominus -ī m.; domina -ae f.",
+"en": "household master, lord; mistress",
+"pos": "Noun: 2nd Declension",
+"group": "The Household",
+"rank": "241",
+"n": 240
+},
+{
+"head": "mōns montis m.",
+"en": "mountain",
+"pos": "Noun: 3rd Declension",
+"group": "Geography",
+"rank": "242",
+"n": 241
+},
+{
+"head": "uterque utraque utrumque",
+"en": "each of two",
+"pos": "Conjunction",
+"group": "Measurement",
+"rank": "243",
+"n": 242
+},
+{
+"head": "saevus -a -um",
+"en": "fierce, raging, wrathful",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "244",
+"n": 243
+},
+{
+"head": "lītus -oris n.",
+"en": "shore",
+"pos": "Noun: 3rd Declension",
+"group": "Geography",
+"rank": "245",
+"n": 244
+},
+{
+"head": "soleō -ēre -uī -itum",
+"en": "be accustomed",
+"pos": "Verb: 2nd Conjugation",
+"group": "Personality Traits/Characteristics",
+"rank": "246",
+"n": 245
+},
+{
+"head": "mīlle (pl.) mīlia",
+"en": "thousand",
+"pos": "Adjective: Numeral",
+"group": "Measurement",
+"rank": "247",
+"n": 246
+},
+{
+"head": "equus -ī m.",
+"en": "horse",
+"pos": "Noun: 2nd Declension",
+"group": "Animals/Plants",
+"rank": "248",
+"n": 247
+},
+{
+"head": "dūrus -a -um",
+"en": "hard, tough, harsh",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Other Senses",
+"rank": "249",
+"n": 248
+},
+{
+"head": "cōgō cōgere coēgī coāctum",
+"en": "drive together; compel",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "250",
+"n": 249
+},
+{
+"head": "numquam",
+"en": "never",
+"pos": "Adverb",
+"group": "Time",
+"rank": "251",
+"n": 250
+},
+{
+"head": "prīmum",
+"en": "at first, firstly",
+"pos": "Adverb",
+"group": "Time",
+"rank": "252",
+"n": 251
+},
+{
+"head": "morior morī mortuus sum",
+"en": "die",
+"pos": "Verb: Deponent",
+"group": "Life and Being",
+"rank": "253",
+"n": 252
+},
+{
+"head": "carmen -inis n.",
+"en": "song",
+"pos": "Noun: 3rd Declension",
+"group": "Writing/Poetry",
+"rank": "254",
+"n": 253
+},
+{
+"head": "tēlum -ī n.",
+"en": "missile, weapon, spear",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "255",
+"n": 254
+},
+{
+"head": "ratiō -ōnis f.",
+"en": "method, plan, reason",
+"pos": "Noun: 3rd Declension",
+"group": "Education/Knowledge",
+"rank": "256",
+"n": 255
+},
+{
+"head": "umbra -ae f.",
+"en": "shade, shadow",
+"pos": "Noun: 1st Declension",
+"group": "Vision",
+"rank": "257",
+"n": 256
+},
+{
+"head": "ars artis f.",
+"en": "skill",
+"pos": "Noun: 3rd Declension",
+"group": "Education/Knowledge",
+"rank": "258",
+"n": 257
+},
+{
+"head": "tot",
+"en": "so many",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "259",
+"n": 258
+},
+{
+"head": "dexter -tra -trum",
+"en": "right; dextera -ae f.: right hand",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Place",
+"rank": "260",
+"n": 259
+},
+{
+"head": "sīgnum -ī n.",
+"en": "sign, standard, mark",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "261",
+"n": 260
+},
+{
+"head": "laetus -a -um",
+"en": "glad, joyful",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Emotions",
+"rank": "262",
+"n": 261
+},
+{
+"head": "quālis -e",
+"en": "of what kind? what?",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "263",
+"n": 262
+},
+{
+"head": "lēx lēgis f.",
+"en": "law",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "264",
+"n": 263
+},
+{
+"head": "perīculum -ī n.",
+"en": "danger",
+"pos": "Noun: 2nd Declension",
+"group": "Violence",
+"rank": "265",
+"n": 264
+},
+{
+"head": "nāscor nāscī nātus sum",
+"en": "be born",
+"pos": "Verb: Deponent",
+"group": "Life and Being",
+"rank": "266",
+"n": 265
+},
+{
+"head": "exercitus -ūs m.",
+"en": "army",
+"pos": "Noun: 4th Declension",
+"group": "War and Peace",
+"rank": "267",
+"n": 266
+},
+{
+"head": "pereō -īre -iī -itum",
+"en": "perish, be lost",
+"pos": "Verb: Irregular",
+"group": "Violence",
+"rank": "268",
+"n": 267
+},
+{
+"head": "ventus -ī m.",
+"en": "wind",
+"pos": "Noun: 2nd Declension",
+"group": "Air and Fire",
+"rank": "269",
+"n": 268
+},
+{
+"head": "audeō audēre ausus sum",
+"en": "dare, be eager",
+"pos": "Verb: 2nd Conjugation",
+"group": "Personality Traits/Characteristics",
+"rank": "270",
+"n": 269
+},
+{
+"head": "contrā",
+"en": "against, opposite (adv. and prep. +acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "271",
+"n": 270
+},
+{
+"head": "aqua -ae f.",
+"en": "water",
+"pos": "Noun: 1st Declension",
+"group": "Earth and Water",
+"rank": "272",
+"n": 271
+},
+{
+"head": "rapiō rapere rapuī raptum",
+"en": "seize, tear away",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Violence",
+"rank": "273",
+"n": 272
+},
+{
+"head": "simul",
+"en": "at the same time",
+"pos": "Adverb",
+"group": "Time",
+"rank": "274",
+"n": 273
+},
+{
+"head": "trīstis -e",
+"en": "sad, solemn, grim",
+"pos": "Adjective: 3rd Declension",
+"group": "Emotions",
+"rank": "275",
+"n": 274
+},
+{
+"head": "mūnus mūneris n.",
+"en": "gift, offering; duty, obligation; (pl.) gladiatorial show",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "276",
+"n": 275
+},
+{
+"head": "iuvenis -is m.",
+"en": "youth",
+"pos": "Noun: 3rd Declension",
+"group": "People",
+"rank": "277",
+"n": 276
+},
+{
+"head": "fāma -ae f.",
+"en": "rumor, fame",
+"pos": "Noun: 1st Declension",
+"group": "Speech/Oratory",
+"rank": "278",
+"n": 277
+},
+{
+"head": "adsum adesse affuī",
+"en": "be present",
+"pos": "Verb: Irregular",
+"group": "Place",
+"rank": "279",
+"n": 278
+},
+{
+"head": "quisquam quicquam/quidquam",
+"en": "any (single) person, anyone at all",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "280",
+"n": 279
+},
+{
+"head": "vērō",
+"en": "in fact, certainly, without doubt",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "280",
+"n": 280
+},
+{
+"head": "pār paris",
+"en": "equal",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "281",
+"n": 281
+},
+{
+"head": "vester vestra vestrum",
+"en": "your",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "282",
+"n": 282
+},
+{
+"head": "flūmen -inis n.",
+"en": "stream, river",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "283",
+"n": 283
+},
+{
+"head": "quīcumque quaecumque quodcumque",
+"en": "who-, whatever",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "284",
+"n": 284
+},
+{
+"head": "certus -a -um",
+"en": "sure, fixed",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "285",
+"n": 285
+},
+{
+"head": "fortis -e",
+"en": "brave",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "286",
+"n": 286
+},
+{
+"head": "placeō placēre placuī placitum",
+"en": "please",
+"pos": "Verb: 2nd Conjugation",
+"group": "Social Life",
+"rank": "287",
+"n": 287
+},
+{
+"head": "vertō vertere vertī versum",
+"en": "turn",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "288",
+"n": 288
+},
+{
+"head": "servō -āre",
+"en": "save, watch over",
+"pos": "Verb: 1st Conjugation",
+"group": "The Household",
+"rank": "289",
+"n": 289
+},
+{
+"head": "honor -ōris m.",
+"en": "honor, glory; office, post",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "290",
+"n": 290
+},
+{
+"head": "dīgnus -a -um",
+"en": "worthy",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "291",
+"n": 291
+},
+{
+"head": "cūnctus -a -um",
+"en": "entire all together",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "292",
+"n": 292
+},
+{
+"head": "tollō tollere sustulī sublātum",
+"en": "raise up, destroy",
+"pos": "Verb: Irregular",
+"group": "Violence",
+"rank": "293",
+"n": 293
+},
+{
+"head": "negō -āre",
+"en": "deny, refuse",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "294",
+"n": 294
+},
+{
+"head": "vetus veteris",
+"en": "old",
+"pos": "Adjective: 3rd Declension",
+"group": "Time",
+"rank": "295",
+"n": 295
+},
+{
+"head": "eques equitis m.",
+"en": "horseman, knight",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "296",
+"n": 296
+},
+{
+"head": "trādō -dere -didī -ditum",
+"en": "hand over, yield",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Business/Money",
+"rank": "297",
+"n": 297
+},
+{
+"head": "flamma -ae f.",
+"en": "flame, fire",
+"pos": "Noun: 1st Declension",
+"group": "Air and Fire",
+"rank": "298",
+"n": 298
+},
+{
+"head": "lūx lūcis f.",
+"en": "light of day",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "299",
+"n": 299
+},
+{
+"head": "unde",
+"en": "from where",
+"pos": "Adverb",
+"group": "Place",
+"rank": "300",
+"n": 300
+},
+{
+"head": "redeō -īre -iī -itum",
+"en": "go back, return",
+"pos": "Verb: Irregular",
+"group": "Motion",
+"rank": "301",
+"n": 301
+},
+{
+"head": "sentiō sentīre sēnsī sēnsum",
+"en": "perceive, feel, hear, see",
+"pos": "Verb: 4th Conjugation",
+"group": "Other Senses",
+"rank": "302",
+"n": 302
+},
+{
+"head": "aurum -ī n.",
+"en": "gold",
+"pos": "Noun: 2nd Declension",
+"group": "Business/Money",
+"rank": "303",
+"n": 303
+},
+{
+"head": "cēdō cēdere cessī cessum",
+"en": "go, move; yield",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "304",
+"n": 304
+},
+{
+"head": "quō",
+"en": "for which reason; to or in what place; to what end, for what purpose?",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "305",
+"n": 305
+},
+{
+"head": "saxum -ī n.",
+"en": "rock, cliff, crag",
+"pos": "Noun: 2nd Declension",
+"group": "Earth and Water",
+"rank": "306",
+"n": 306
+},
+{
+"head": "ve",
+"en": "or (postpositive enclitic)",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "307",
+"n": 307
+},
+{
+"head": "aetās -tātis f.",
+"en": "age, time of life",
+"pos": "Noun: 3rd Declension",
+"group": "Lengths of Time",
+"rank": "308",
+"n": 308
+},
+{
+"head": "fēlīx -īcis",
+"en": "lucky",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "309",
+"n": 309
+},
+{
+"head": "loquor loquī locūtus sum",
+"en": "speak, talk",
+"pos": "Verb: Deponent",
+"group": "Speech/Oratory",
+"rank": "310",
+"n": 310
+},
+{
+"head": "quantus -a -um",
+"en": "(interr.) how great? (rel.) of what size, amount, etc. (as subst.) what amount? (rel.) which amount; quantī, at what price? (rel.) at which price",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "311",
+"n": 311
+},
+{
+"head": "coepī coepisse coeptus",
+"en": "begin",
+"pos": "Verb: Irregular",
+"group": "Time",
+"rank": "312",
+"n": 312
+},
+{
+"head": "igitur",
+"en": "therefore",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "313",
+"n": 313
+},
+{
+"head": "iūs iūris n.",
+"en": "right, justice, law",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "314",
+"n": 314
+},
+{
+"head": "mūtō -āre",
+"en": "change",
+"pos": "Verb: 1st Conjugation",
+"group": "Making/Doing",
+"rank": "315",
+"n": 315
+},
+{
+"head": "inveniō -venīre -vēnī -ventum",
+"en": "find; discover",
+"pos": "Verb: 4th Conjugation",
+"group": "Travel",
+"rank": "316",
+"n": 316
+},
+{
+"head": "prīnceps -cipis",
+"en": "first, chief; (as subst.) leader, person in charge",
+"pos": "Adjective: 3rd Declension",
+"group": "The City",
+"rank": "317",
+"n": 317
+},
+{
+"head": "ops opis f.",
+"en": "assistance, resources",
+"pos": "Noun: 3rd Declension",
+"group": "Business/Money",
+"rank": "318",
+"n": 318
+},
+{
+"head": "recipiō -cipere -cēpī -ceptum",
+"en": "take back, receive; sē recipere, betake oneself, go",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Verbs of Transport",
+"rank": "319",
+"n": 319
+},
+{
+"head": "sōl sōlis m.",
+"en": "sun",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "320",
+"n": 320
+},
+{
+"head": "cōnsul -ulis m.",
+"en": "consul",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "321",
+"n": 321
+},
+{
+"head": "orbis -is m.",
+"en": "circle; orbis terrārum: world",
+"pos": "Noun: 3rd Declension",
+"group": "Geography",
+"rank": "322",
+"n": 322
+},
+{
+"head": "turba -ae f.",
+"en": "crowd, uproar",
+"pos": "Noun: 1st Declension",
+"group": "The City",
+"rank": "323",
+"n": 323
+},
+{
+"head": "ager agrī m.",
+"en": "field",
+"pos": "Noun: 2nd Declension",
+"group": "Animals/Plants",
+"rank": "324",
+"n": 324
+},
+{
+"head": "solvō solvere solvī solūtum",
+"en": "release, set sail",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "325",
+"n": 325
+},
+{
+"head": "vitium -ī n.",
+"en": "flaw, fault, crime",
+"pos": "Noun: 2nd Declension",
+"group": "Justice",
+"rank": "326",
+"n": 326
+},
+{
+"head": "vulnus -eris n.",
+"en": "wound",
+"pos": "Noun: 3rd Declension",
+"group": "Violence",
+"rank": "327",
+"n": 327
+},
+{
+"head": "inde",
+"en": "from there, from then",
+"pos": "Adverb",
+"group": "Place",
+"rank": "328",
+"n": 328
+},
+{
+"head": "senātus -ūs m.",
+"en": "senate",
+"pos": "Noun: 4th Declension",
+"group": "The City",
+"rank": "329",
+"n": 329
+},
+{
+"head": "ūtor ūtī ūsus sum",
+"en": "use, consume, employ (+ abl.)",
+"pos": "Verb: Deponent",
+"group": "Making/Doing",
+"rank": "330",
+"n": 330
+},
+{
+"head": "cōpia -ae f.",
+"en": "abundance; (pl.) troops",
+"pos": "Noun: 1st Declension",
+"group": "War and Peace",
+"rank": "331",
+"n": 331
+},
+{
+"head": "opus operis n.",
+"en": "work",
+"pos": "Noun: 3rd Declension",
+"group": "Business/Money",
+"rank": "332",
+"n": 332
+},
+{
+"head": "colō colere coluī cultum",
+"en": "inhabit, cultivate",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Animals/Plants",
+"rank": "333",
+"n": 333
+},
+{
+"head": "vōtum -ī n.",
+"en": "solemn promise, vow; hope",
+"pos": "Noun: 2nd Declension",
+"group": "Religion",
+"rank": "334",
+"n": 334
+},
+{
+"head": "iugum -ī n.",
+"en": "yoke; ridge, chain of hills",
+"pos": "Noun: 2nd Declension",
+"group": "Animals/Plants",
+"rank": "335",
+"n": 335
+},
+{
+"head": "quā",
+"en": "where, how",
+"pos": "Pronoun",
+"group": "Pronouns/Interrogatives",
+"rank": "336",
+"n": 336
+},
+{
+"head": "tellus tellūris f.",
+"en": "earth",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "337",
+"n": 337
+},
+{
+"head": "numerus -ī m.",
+"en": "number, amount",
+"pos": "Noun: 2nd Declension",
+"group": "Measurement",
+"rank": "338",
+"n": 338
+},
+{
+"head": "cōgnōscō -gnōscere -gnōvī -gnitum",
+"en": "learn, understand",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "339",
+"n": 339
+},
+{
+"head": "victor -ōris m.",
+"en": "conqueror",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "340",
+"n": 340
+},
+{
+"head": "satis, sat",
+"en": "enough, sufficient, sufficiently",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "341",
+"n": 341
+},
+{
+"head": "patria -ae f.",
+"en": "fatherland, country",
+"pos": "Noun: 1st Declension",
+"group": "Geography",
+"rank": "342",
+"n": 342
+},
+{
+"head": "seu",
+"en": "whether; seu ... seu: whether ... or → sīve",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "343",
+"n": 343
+},
+{
+"head": "cāsus -ūs m.",
+"en": "a fall; chance, accident",
+"pos": "Noun: 4th Declension",
+"group": "Violence",
+"rank": "344",
+"n": 344
+},
+{
+"head": "frangō frangere frēgī frāctum",
+"en": "break, shatter",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "345",
+"n": 345
+},
+{
+"head": "cīvitās -ātis f.",
+"en": "citizenship, state",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "346",
+"n": 346
+},
+{
+"head": "nōscō nōscere nōvī nōtum",
+"en": "learn, know",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "347",
+"n": 347
+},
+{
+"head": "proelium -ī n.",
+"en": "battle",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "348",
+"n": 348
+},
+{
+"head": "ēripiō -ripere -ripuī -reptum",
+"en": "snatch away, rescue, save",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Verbs of Transport",
+"rank": "349",
+"n": 349
+},
+{
+"head": "mundus -ī m.",
+"en": "world, universe, heavens",
+"pos": "Noun: 2nd Declension",
+"group": "Earth and Water",
+"rank": "350",
+"n": 350
+},
+{
+"head": "cursus -ūs m.",
+"en": "course, advance",
+"pos": "Noun: 4th Declension",
+"group": "Athletics",
+"rank": "351",
+"n": 351
+},
+{
+"head": "vix",
+"en": "scarcely",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "352",
+"n": 352
+},
+{
+"head": "nāvis -is f.",
+"en": "ship",
+"pos": "Noun: 3rd Declension",
+"group": "Travel",
+"rank": "353",
+"n": 353
+},
+{
+"head": "lacrima -ae f.",
+"en": "tear",
+"pos": "Noun: 1st Declension",
+"group": "Emotions",
+"rank": "354",
+"n": 354
+},
+{
+"head": "hūmānus -a -um",
+"en": "human",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "People",
+"rank": "355",
+"n": 355
+},
+{
+"head": "mollis -e",
+"en": "soft, yielding, gentle",
+"pos": "Adjective: 3rd Declension",
+"group": "Other Senses",
+"rank": "356",
+"n": 356
+},
+{
+"head": "maneō manēre mānsī mānsum",
+"en": "remain",
+"pos": "Verb: 2nd Conjugation",
+"group": "Travel",
+"rank": "357",
+"n": 357
+},
+{
+"head": "āgmen -minis n.",
+"en": "line of march",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "358",
+"n": 358
+},
+{
+"head": "sīdus -eris n.",
+"en": "star, constellation",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "359",
+"n": 359
+},
+{
+"head": "glōria -ae f.",
+"en": "glory, fame",
+"pos": "Noun: 1st Declension",
+"group": "Social Life",
+"rank": "360",
+"n": 360
+},
+{
+"head": "diū:",
+"en": "for a long time",
+"pos": "Adverb",
+"group": "Time",
+"rank": "361",
+"n": 361
+},
+{
+"head": "sīve",
+"en": "whether; sīve ... sīve: whether ... or → seu",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "362",
+"n": 362
+},
+{
+"head": "tamquam",
+"en": "so as, just as",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "363",
+"n": 363
+},
+{
+"head": "fuga -ae f.",
+"en": "flight, route",
+"pos": "Noun: 1st Declension",
+"group": "Travel",
+"rank": "364",
+"n": 364
+},
+{
+"head": "tūtus -a -um",
+"en": "safe, protected",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "War and Peace",
+"rank": "365",
+"n": 365
+},
+{
+"head": "auris -is f.",
+"en": "ear",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "366",
+"n": 366
+},
+{
+"head": "aliēnus -a -um",
+"en": "foreign, strange",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Geography",
+"rank": "367",
+"n": 367
+},
+{
+"head": "hūc",
+"en": "to this place",
+"pos": "Adverb",
+"group": "Place",
+"rank": "368",
+"n": 368
+},
+{
+"head": "taceō -ēre -uī -itum",
+"en": "be silent; tacitus -a -um, silent",
+"pos": "Verb: 2nd Conjugation",
+"group": "Other Senses",
+"rank": "369",
+"n": 369
+},
+{
+"head": "legiō -ōnis f.",
+"en": "legion",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "370",
+"n": 370
+},
+{
+"head": "ostendō ostendere ostendī ostentum",
+"en": "show, hold out",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Other Senses",
+"rank": "371",
+"n": 371
+},
+{
+"head": "socius -a -um",
+"en": "friendly, allied; socius -ī m.: partner, comrade",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Social Life",
+"rank": "372",
+"n": 372
+},
+{
+"head": "prōsum prodesse profuī",
+"en": "be of use, do good, help (+ dat.)",
+"pos": "Verb: Irregular",
+"group": "Social Life",
+"rank": "373",
+"n": 373
+},
+{
+"head": "āra -ae f.",
+"en": "altar",
+"pos": "Noun: 1st Declension",
+"group": "Religion",
+"rank": "374",
+"n": 374
+},
+{
+"head": "lūmen luminis n.",
+"en": "light",
+"pos": "Noun: 3rd Declension",
+"group": "Vision",
+"rank": "375",
+"n": 375
+},
+{
+"head": "tegō tegere tēxī tēctum",
+"en": "cover, conceal",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Deception",
+"rank": "376",
+"n": 376
+},
+{
+"head": "turpis -e",
+"en": "ugly, unsightly; disgraceful",
+"pos": "Adjective: 3rd Declension",
+"group": "Other Senses",
+"rank": "377",
+"n": 377
+},
+{
+"head": "voluptās -ātis f.",
+"en": "pleasure, enjoyment",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "378",
+"n": 378
+},
+{
+"head": "adhūc",
+"en": "thus far, to this point",
+"pos": "Adverb",
+"group": "Place",
+"rank": "379",
+"n": 379
+},
+{
+"head": "grātia -ae f.",
+"en": "favor, influence, gratitude",
+"pos": "Noun: 1st Declension",
+"group": "Social Life",
+"rank": "380",
+"n": 380
+},
+{
+"head": "iniūria -ae f.:",
+"en": "injustice, wrong, affront",
+"pos": "Noun: 1st Declension",
+"group": "Justice",
+"rank": "381",
+"n": 381
+},
+{
+"head": "latus -eris n.",
+"en": "side, flank",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "382",
+"n": 382
+},
+{
+"head": "dulcis -e",
+"en": "sweet",
+"pos": "Adjective: 3rd Declension",
+"group": "Other Senses",
+"rank": "383",
+"n": 383
+},
+{
+"head": "postquam",
+"en": "after",
+"pos": "Conjunction",
+"group": "Time",
+"rank": "384",
+"n": 384
+},
+{
+"head": "extrēmus -a -um",
+"en": "farthest, situated at the end or tip, extreme",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Geography",
+"rank": "385",
+"n": 385
+},
+{
+"head": "tēctum -ī n.",
+"en": "roof; building, house",
+"pos": "Noun: 2nd Declension",
+"group": "The House",
+"rank": "386",
+"n": 386
+},
+{
+"head": "ingenium -ī n.",
+"en": "disposition, ability, talent",
+"pos": "Noun: 2nd Declension",
+"group": "Education/Knowledge",
+"rank": "387",
+"n": 387
+},
+{
+"head": "pāx pācis f.",
+"en": "peace",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "388",
+"n": 388
+},
+{
+"head": "canō canere cecinī cantum",
+"en": "sing",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Writing/Poetry",
+"rank": "389",
+"n": 389
+},
+{
+"head": "iuvō iuvāre iūvī iūtum",
+"en": "help, assist; please, delight",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "390",
+"n": 390
+},
+{
+"head": "campus -ī m.",
+"en": "plain, field",
+"pos": "Noun: 2nd Declension",
+"group": "Earth and Water",
+"rank": "391",
+"n": 391
+},
+{
+"head": "claudō claudere clausī clausum",
+"en": "close, shut",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "The House",
+"rank": "392",
+"n": 392
+},
+{
+"head": "doceō -ēre -uī doctum",
+"en": "teach",
+"pos": "Verb: 2nd Conjugation",
+"group": "Education/Knowledge",
+"rank": "393",
+"n": 393
+},
+{
+"head": "excipiō -cipere -cēpī -ceptum",
+"en": "take out",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Verbs of Transport",
+"rank": "394",
+"n": 394
+},
+{
+"head": "clārus -a -um",
+"en": "clear, distinguished",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "395",
+"n": 395
+},
+{
+"head": "illīc",
+"en": "at that place, there; illinc: from that place",
+"pos": "Adverb",
+"group": "Place",
+"rank": "396",
+"n": 396
+},
+{
+"head": "procul",
+"en": "at a distance",
+"pos": "Adverb",
+"group": "Place",
+"rank": "397",
+"n": 397
+},
+{
+"head": "sacer sacra sacrum",
+"en": "holy, sacred",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Religion",
+"rank": "398",
+"n": 398
+},
+{
+"head": "mora -ae f.",
+"en": "delay, hindrance",
+"pos": "Noun: 1st Declension",
+"group": "Time",
+"rank": "399",
+"n": 399
+},
+{
+"head": "longē",
+"en": "far, far off",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "400",
+"n": 400
+},
+{
+"head": "super",
+"en": "over (adv. and prep. +acc.)",
+"pos": "Adverb",
+"group": "Place",
+"rank": "401",
+"n": 401
+},
+{
+"head": "errō -āre",
+"en": "go astray, wander",
+"pos": "Verb: 1st Conjugation",
+"group": "Travel",
+"rank": "402",
+"n": 402
+},
+{
+"head": "sēdēs -is f.",
+"en": "seat, abode, habitation",
+"pos": "Noun: 3rd Declension",
+"group": "The House",
+"rank": "403",
+"n": 403
+},
+{
+"head": "cūr",
+"en": "why?",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "404",
+"n": 404
+},
+{
+"head": "coma -ae f.",
+"en": "hair, tresses",
+"pos": "Noun: 1st Declension",
+"group": "The Body",
+"rank": "405",
+"n": 405
+},
+{
+"head": "aiō",
+"en": "say, affirm, say yes; ut āiunt: as they say",
+"pos": "Verb: Irregular",
+"group": "Speech/Oratory",
+"rank": "406",
+"n": 406
+},
+{
+"head": "gaudeō gaudēre gāvīsus sum",
+"en": "rejoice",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "407",
+"n": 407
+},
+{
+"head": "beātus -a -um",
+"en": "happy, blessed, prosperous, fortunate",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "408",
+"n": 408
+},
+{
+"head": "perveniō -venīre -vēnī -ventum",
+"en": "arrive, reach",
+"pos": "Verb: 4th Conjugation",
+"group": "Travel",
+"rank": "409",
+"n": 409
+},
+{
+"head": "vērus -a -um",
+"en": "true",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Speech/Oratory",
+"rank": "410",
+"n": 410
+},
+{
+"head": "incipiō -cipere -cēpī -ceptum",
+"en": "begin",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Time",
+"rank": "411",
+"n": 411
+},
+{
+"head": "parcō parcere pepercī parsum",
+"en": "spare, be sparing of (+ dat.)",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "412",
+"n": 412
+},
+{
+"head": "vestis -is f.",
+"en": "garment, robe, clothing",
+"pos": "Noun: 3rd Declension",
+"group": "Life and Being",
+"rank": "413",
+"n": 413
+},
+{
+"head": "similis -e",
+"en": "like, similar",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "414",
+"n": 414
+},
+{
+"head": "caedēs -is f.",
+"en": "killing, slaughter",
+"pos": "Noun: 3rd Declension",
+"group": "Violence",
+"rank": "415",
+"n": 415
+},
+{
+"head": "ōrdō -īnis m.",
+"en": "order, rank",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "416",
+"n": 416
+},
+{
+"head": "optō -āre",
+"en": "choose, select",
+"pos": "Verb: 1st Conjugation",
+"group": "Personality Traits/Characteristics",
+"rank": "417",
+"n": 417
+},
+{
+"head": "virgō -inis f.",
+"en": "maiden, virgin, girl",
+"pos": "Noun: 3rd Declension",
+"group": "People",
+"rank": "418",
+"n": 418
+},
+{
+"head": "legō legere lēgī lēctum",
+"en": "gather, choose, read",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Writing/Poetry",
+"rank": "419",
+"n": 419
+},
+{
+"head": "aura -ae f.",
+"en": "breeze",
+"pos": "Noun: 1st Declension",
+"group": "Air and Fire",
+"rank": "420",
+"n": 420
+},
+{
+"head": "impetus -ūs m.",
+"en": "attack",
+"pos": "Noun: 4th Declension",
+"group": "Violence",
+"rank": "421",
+"n": 421
+},
+{
+"head": "fōrma -ae f.",
+"en": "shape; beauty",
+"pos": "Noun: 1st Declension",
+"group": "Other Senses",
+"rank": "422",
+"n": 422
+},
+{
+"head": "praestō -stāre -stitī -stitum",
+"en": "excel, exhibit",
+"pos": "Verb: 1st Conjugation",
+"group": "Other Senses",
+"rank": "423",
+"n": 423
+},
+{
+"head": "aequor aequoris n.",
+"en": "level surface, sea, plain",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "424",
+"n": 424
+},
+{
+"head": "misceō miscēre miscuī mixtum",
+"en": "mix",
+"pos": "Verb: 2nd Conjugation",
+"group": "Earth and Water",
+"rank": "425",
+"n": 425
+},
+{
+"head": "spatium -ī n.",
+"en": "space",
+"pos": "Noun: 2nd Declension",
+"group": "Air and Fire",
+"rank": "426",
+"n": 426
+},
+{
+"head": "tandem",
+"en": "finally",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "427",
+"n": 427
+},
+{
+"head": "īnferus -a -um",
+"en": "low; īnferior: lower; īnfimus or īmus: lowest",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Geography",
+"rank": "428",
+"n": 428
+},
+{
+"head": "metuō metuere metuī",
+"en": "to fear, to dread",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Emotions",
+"rank": "429",
+"n": 429
+},
+{
+"head": "temptō -āre",
+"en": "try, test",
+"pos": "Verb: 1st Conjugation",
+"group": "Making/Doing",
+"rank": "430",
+"n": 430
+},
+{
+"head": "trānseō -īre -iī -itum",
+"en": "go across",
+"pos": "Verb: Irregular",
+"group": "Travel",
+"rank": "431",
+"n": 431
+},
+{
+"head": "ultimus -a -um",
+"en": "farthest, final, last, ultimate",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Geography",
+"rank": "432",
+"n": 432
+},
+{
+"head": "addō -dere -didī -ditum",
+"en": "give to",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Social Life",
+"rank": "433",
+"n": 433
+},
+{
+"head": "grātus -a -um",
+"en": "pleasant; grateful",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "434",
+"n": 434
+},
+{
+"head": "laudō -āre",
+"en": "praise",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "435",
+"n": 435
+},
+{
+"head": "nōndum",
+"en": "not yet",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "436",
+"n": 436
+},
+{
+"head": "impōnō -ere -posuī -positum",
+"en": "put in, put on, impose, levy upon",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Measurement",
+"rank": "437",
+"n": 437
+},
+{
+"head": "somnus -ī m.",
+"en": "sleep, slumber; (pl.) dreams",
+"pos": "Noun: 2nd Declension",
+"group": "Life and Being",
+"rank": "438",
+"n": 438
+},
+{
+"head": "aciēs -ēī f.",
+"en": "edge; line of battle",
+"pos": "Noun: 5th Declension",
+"group": "War and Peace",
+"rank": "439",
+"n": 439
+},
+{
+"head": "rūrsus",
+"en": "back, again",
+"pos": "Adverb",
+"group": "Place",
+"rank": "440",
+"n": 440
+},
+{
+"head": "cupiō -ere -īvī -ītum",
+"en": "desire",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Love",
+"rank": "441",
+"n": 441
+},
+{
+"head": "exspectō -āre",
+"en": "watch, wait, expect",
+"pos": "Verb: 1st Conjugation",
+"group": "Vision",
+"rank": "442",
+"n": 442
+},
+{
+"head": "compōnō -pōnere posuī positum",
+"en": "build, construct, arrange",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Making/Doing",
+"rank": "443",
+"n": 443
+},
+{
+"head": "laus laudis f.",
+"en": "praise, glory",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "444",
+"n": 444
+},
+{
+"head": "absum abesse āfuī",
+"en": "be away, absent",
+"pos": "Verb: Irregular",
+"group": "Travel",
+"rank": "445",
+"n": 445
+},
+{
+"head": "ūsus -ūs m.",
+"en": "use, experience",
+"pos": "Noun: 4th Declension",
+"group": "Education/Knowledge",
+"rank": "446",
+"n": 446
+},
+{
+"head": "velut",
+"en": "even as, just as",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "447",
+"n": 447
+},
+{
+"head": "comes comitis m./f.",
+"en": "companion, comrade; attendant, follower",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "448",
+"n": 448
+},
+{
+"head": "ob",
+"en": "against, on account of (+acc)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "449",
+"n": 449
+},
+{
+"head": "studium -ī n.",
+"en": "eagerness, zeal",
+"pos": "Noun: 2nd Declension",
+"group": "Emotions",
+"rank": "450",
+"n": 450
+},
+{
+"head": "facilis -e",
+"en": "easy",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "451",
+"n": 451
+},
+{
+"head": "nūmen -inis n.",
+"en": "divine will, deity",
+"pos": "Noun: 3rd Declension",
+"group": "Religion",
+"rank": "452",
+"n": 452
+},
+{
+"head": "sapiēns -ntis",
+"en": "wise; (as subst.) wise man, sage, philosopher",
+"pos": "Adjective: 3rd Declension",
+"group": "Education/Knowledge",
+"rank": "453",
+"n": 453
+},
+{
+"head": "sūmō sūmere sūmpsī sūmptum",
+"en": "take up",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "454",
+"n": 454
+},
+{
+"head": "nōbilis -e",
+"en": "distinguished, noble; (as subst.) a nobleman or woman",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "455",
+"n": 455
+},
+{
+"head": "quīn",
+"en": "(adv.) indeed, in fact; (conjunction) so that ... not (+ subj.)",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "456",
+"n": 456
+},
+{
+"head": "fleō flēre flēvī flētum",
+"en": "weep",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "457",
+"n": 457
+},
+{
+"head": "nōlō nōlle nōluī",
+"en": "be unwilling",
+"pos": "Verb: Irregular",
+"group": "Emotions",
+"rank": "458",
+"n": 458
+},
+{
+"head": "plēnus -a -um",
+"en": "full",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "459",
+"n": 459
+},
+{
+"head": "adversus (-um)",
+"en": "(adv. and prep.) facing, opposite, against, opposed (to)",
+"pos": "Adverb",
+"group": "War and Peace",
+"rank": "460",
+"n": 460
+},
+{
+"head": "nemus nemoris n.",
+"en": "grove, forest",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "461",
+"n": 461
+},
+{
+"head": "cārus -a -um",
+"en": "dear",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "462",
+"n": 462
+},
+{
+"head": "dēsum -esse -fuī",
+"en": "be lacking",
+"pos": "Verb: Irregular",
+"group": "Business/Money",
+"rank": "463",
+"n": 463
+},
+{
+"head": "lēgātus -ī m.",
+"en": "lieutenant, envoy",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "464",
+"n": 464
+},
+{
+"head": "discō -ere didicī",
+"en": "learn",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "465",
+"n": 465
+},
+{
+"head": "furor -ōris m.",
+"en": "rage, fury",
+"pos": "Noun: 3rd Declension",
+"group": "Emotions",
+"rank": "466",
+"n": 466
+},
+{
+"head": "amnis -is m.",
+"en": "river, torrent",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "467",
+"n": 467
+},
+{
+"head": "arbor arboris f.",
+"en": "tree",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "468",
+"n": 468
+},
+{
+"head": "mox",
+"en": "soon",
+"pos": "Adverb",
+"group": "Time",
+"rank": "469",
+"n": 469
+},
+{
+"head": "eō",
+"en": "(adv.) there, to that place",
+"pos": "Adverb",
+"group": "Place",
+"rank": "470",
+"n": 470
+},
+{
+"head": "cīvis -is m./f.",
+"en": "citizen",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "471",
+"n": 471
+},
+{
+"head": "occupō -āre",
+"en": "seize, occupy; anticipate, do a thing first (+ infin.)",
+"pos": "Verb: 1st Conjugation",
+"group": "War and Peace",
+"rank": "472",
+"n": 472
+},
+{
+"head": "spectō -āre",
+"en": "look at, consider",
+"pos": "Verb: 1st Conjugation",
+"group": "Vision",
+"rank": "473",
+"n": 473
+},
+{
+"head": "tergum -ī n.",
+"en": "back, rear; ā tergō: from the rear",
+"pos": "Noun: 2nd Declension",
+"group": "The Body",
+"rank": "474",
+"n": 474
+},
+{
+"head": "crīmen -inis n.",
+"en": "verdict, accusation",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "475",
+"n": 475
+},
+{
+"head": "dōnum -ī n.",
+"en": "gift, present",
+"pos": "Noun: 2nd Declension",
+"group": "Social Life",
+"rank": "476",
+"n": 476
+},
+{
+"head": "nōtus -a -um",
+"en": "well-known",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "477",
+"n": 477
+},
+{
+"head": "sinus -ūs m.",
+"en": "fold of a garment; lap, bay, gulf",
+"pos": "Noun: 4th Declension",
+"group": "Earth and Water",
+"rank": "478",
+"n": 478
+},
+{
+"head": "faciēs -ēī f.",
+"en": "form, appearance",
+"pos": "Noun: 5th Declension",
+"group": "Vision",
+"rank": "479",
+"n": 479
+},
+{
+"head": "rumpō rumpere rūpī ruptum",
+"en": "break, rupture",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "480",
+"n": 480
+},
+{
+"head": "membrum -ī n.",
+"en": "limb, member of the body",
+"pos": "Noun: 2nd Declension",
+"group": "The Body",
+"rank": "481",
+"n": 481
+},
+{
+"head": "umquam",
+"en": "ever",
+"pos": "Adverb",
+"group": "Time",
+"rank": "482",
+"n": 482
+},
+{
+"head": "aspiciō -ere -spēxī -spectum",
+"en": "look to or at, behold",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Vision",
+"rank": "483",
+"n": 483
+},
+{
+"head": "prius or priusquam",
+"en": "before",
+"pos": "Adverb",
+"group": "Time",
+"rank": "484",
+"n": 484
+},
+{
+"head": "templum -ī n.",
+"en": "consecrated ground; temple",
+"pos": "Noun: 2nd Declension",
+"group": "Religion",
+"rank": "485",
+"n": 485
+},
+{
+"head": "āmittō -mittere -mīsī -missum",
+"en": "let go, send away",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "486",
+"n": 486
+},
+{
+"head": "pōscō pōscere popōscī",
+"en": "demand, claim; inquire into",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Speech/Oratory",
+"rank": "487",
+"n": 487
+},
+{
+"head": "perdō -dere -didī -ditum",
+"en": "destroy",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "488",
+"n": 488
+},
+{
+"head": "quamvīs",
+"en": "however you like; although",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "489",
+"n": 489
+},
+{
+"head": "tener -era -erum",
+"en": "tender",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Other Senses",
+"rank": "490",
+"n": 490
+},
+{
+"head": "currus -ūs m.",
+"en": "chariot",
+"pos": "Noun: 4th Declension",
+"group": "Athletics",
+"rank": "491",
+"n": 491
+},
+{
+"head": "precor -ārī",
+"en": "pray, invoke",
+"pos": "Verb: Deponent",
+"group": "Religion",
+"rank": "492",
+"n": 492
+},
+{
+"head": "anima -ae f.",
+"en": "breath, spirit",
+"pos": "Noun: 1st Declension",
+"group": "Life and Being",
+"rank": "493",
+"n": 493
+},
+{
+"head": "contingō -tingere -tigī -tactum",
+"en": "touch, be contiguous to",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Place",
+"rank": "494",
+"n": 494
+},
+{
+"head": "lībertās -ātis f.",
+"en": "freedom",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "495",
+"n": 495
+},
+{
+"head": "servus -ī m.",
+"en": "slave",
+"pos": "Noun: 2nd Declension",
+"group": "The Household",
+"rank": "496",
+"n": 496
+},
+{
+"head": "soror -ōris f.",
+"en": "sister",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "497",
+"n": 497
+},
+{
+"head": "fluctus -ūs m",
+"en": "flood, billow, surf",
+"pos": "Noun: 4th Declension",
+"group": "Earth and Water",
+"rank": "498",
+"n": 498
+},
+{
+"head": "quīppe",
+"en": "(adv.) indeed, surely",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "499",
+"n": 499
+},
+{
+"head": "exigō -igere -ēgī -āctum",
+"en": "drive out; collect",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "500",
+"n": 500
+},
+{
+"head": "fēmina -ae f.",
+"en": "woman",
+"pos": "Noun: 1st Declension",
+"group": "People",
+"rank": "501",
+"n": 501
+},
+{
+"head": "nimius -a -um",
+"en": "too much, excessive",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "502",
+"n": 502
+},
+{
+"head": "fallō fallere fefellī falsum",
+"en": "deceive",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Deception",
+"rank": "503",
+"n": 503
+},
+{
+"head": "mīror mīrārī mīrātus sum",
+"en": "wonder at, marvel at (+ acc.)",
+"pos": "Verb: Deponent",
+"group": "Emotions",
+"rank": "504",
+"n": 504
+},
+{
+"head": "classis -is f.",
+"en": "class, division, fleet",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "505",
+"n": 505
+},
+{
+"head": "sedeō sedēre sēdī sessum",
+"en": "sit",
+"pos": "Verb: 2nd Conjugation",
+"group": "The House",
+"rank": "506",
+"n": 506
+},
+{
+"head": "singulī -ae -a",
+"en": "one each",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "507",
+"n": 507
+},
+{
+"head": "mūrus -ī m.",
+"en": "wall",
+"pos": "Noun: 2nd Declension",
+"group": "The House",
+"rank": "508",
+"n": 508
+},
+{
+"head": "noceō nocēre nocuī",
+"en": "harm",
+"pos": "Verb: 2nd Conjugation",
+"group": "Violence",
+"rank": "509",
+"n": 509
+},
+{
+"head": "quoniam",
+"en": "since, seeing that",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "510",
+"n": 510
+},
+{
+"head": "fax facis f.",
+"en": "torch",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "511",
+"n": 511
+},
+{
+"head": "intellegō -legere -lēxī -lēctum:",
+"en": "understand",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "512",
+"n": 512
+},
+{
+"head": "iungō iungere iūnxī iūnctum",
+"en": "join",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Making/Doing",
+"rank": "513",
+"n": 513
+},
+{
+"head": "afferō afferre attulī allātum",
+"en": "bring to",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "514",
+"n": 514
+},
+{
+"head": "cōgitō -āre",
+"en": "think, reflect",
+"pos": "Verb: 1st Conjugation",
+"group": "Education/Knowledge",
+"rank": "515",
+"n": 515
+},
+{
+"head": "līmen līminis n.",
+"en": "threshold",
+"pos": "Noun: 3rd Declension",
+"group": "The House",
+"rank": "516",
+"n": 516
+},
+{
+"head": "pūblicus -a -um",
+"en": "public, belonging to the state",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "The City",
+"rank": "517",
+"n": 517
+},
+{
+"head": "queror querī questus sum",
+"en": "complain of, lament",
+"pos": "Verb: Deponent",
+"group": "Emotions",
+"rank": "518",
+"n": 518
+},
+{
+"head": "exemplum -ī n.",
+"en": "example, sample, copy",
+"pos": "Noun: 2nd Declension",
+"group": "Speech/Oratory",
+"rank": "519",
+"n": 519
+},
+{
+"head": "prex precis f.",
+"en": "prayers, entreaties",
+"pos": "Noun: 3rd Declension",
+"group": "Religion",
+"rank": "520",
+"n": 520
+},
+{
+"head": "dubitō -āre",
+"en": "hesitate, doubt",
+"pos": "Verb: 1st Conjugation",
+"group": "Education/Knowledge",
+"rank": "521",
+"n": 521
+},
+{
+"head": "odium -ī n.",
+"en": "hatred",
+"pos": "Noun: 2nd Declension",
+"group": "Emotions",
+"rank": "522",
+"n": 522
+},
+{
+"head": "fundō fundere fūdī fūsum",
+"en": "pour, scatter",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Earth and Water",
+"rank": "523",
+"n": 523
+},
+{
+"head": "fūnus fūneris n.",
+"en": "funeral; death; dead body",
+"pos": "Noun: 3rd Declension",
+"group": "Religion",
+"rank": "524",
+"n": 524
+},
+{
+"head": "nesciō -scīre",
+"en": "not know, be ignorant",
+"pos": "Verb: 4th Conjugation",
+"group": "Education/Knowledge",
+"rank": "525",
+"n": 525
+},
+{
+"head": "prior prius",
+"en": "earlier, preceding",
+"pos": "Adjective: 3rd Declension",
+"group": "Time",
+"rank": "526",
+"n": 526
+},
+{
+"head": "ūsque",
+"en": "up to; continuously",
+"pos": "Adverb",
+"group": "Time",
+"rank": "527",
+"n": 527
+},
+{
+"head": "dubius -a -um",
+"en": "doubtful; (as subst.) a doubt; sine dubiō, without a doubt, certainly",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Deception",
+"rank": "528",
+"n": 528
+},
+{
+"head": "tendō tendere tetendī tentum",
+"en": "stretch, extend, direct (one’s steps or course)",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "529",
+"n": 529
+},
+{
+"head": "pecūnia -ae f.",
+"en": "money",
+"pos": "Noun: 1st Declension",
+"group": "Business/Money",
+"rank": "530",
+"n": 530
+},
+{
+"head": "quemadmodum",
+"en": "in what manner, how",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "531",
+"n": 531
+},
+{
+"head": "spargō spargere sparsī sparsum",
+"en": "scatter",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Earth and Water",
+"rank": "532",
+"n": 532
+},
+{
+"head": "trēs tria",
+"en": "three",
+"pos": "Adjective: Numeral",
+"group": "Measurement",
+"rank": "533",
+"n": 533
+},
+{
+"head": "tangō tangere tetigī tāctum",
+"en": "touch",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Other Senses",
+"rank": "534",
+"n": 534
+},
+{
+"head": "respondeō -spondēre -spondī -spōnsum",
+"en": "answer",
+"pos": "Verb: 2nd Conjugation",
+"group": "Speech/Oratory",
+"rank": "535",
+"n": 535
+},
+{
+"head": "timor -ōris m.",
+"en": "fear",
+"pos": "Noun: 3rd Declension",
+"group": "Emotions",
+"rank": "536",
+"n": 536
+},
+{
+"head": "properō -āre",
+"en": "hasten, speed",
+"pos": "Verb: 1st Conjugation",
+"group": "Motion",
+"rank": "537",
+"n": 537
+},
+{
+"head": "subeō -īre -iī -itum",
+"en": "go under; endure",
+"pos": "Verb: Irregular",
+"group": "Motion",
+"rank": "538",
+"n": 538
+},
+{
+"head": "valeō valēre valuī",
+"en": "be strong, excel, be valid, prevail; valē: farewell!",
+"pos": "Verb: 2nd Conjugation",
+"group": "Social Life",
+"rank": "539",
+"n": 539
+},
+{
+"head": "condō -dere -didī -ditum",
+"en": "build, found; store up; hide, conceal",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "The City",
+"rank": "540",
+"n": 540
+},
+{
+"head": "nefās n. indecl.",
+"en": "impiety, wickedness",
+"pos": "Noun: Indeclinable",
+"group": "Justice",
+"rank": "541",
+"n": 541
+},
+{
+"head": "quondam",
+"en": "formerly, once",
+"pos": "Adverb",
+"group": "Time",
+"rank": "542",
+"n": 542
+},
+{
+"head": "auxilium -ī n.",
+"en": "support, assistance; (pl.) auxiliary forces",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "543",
+"n": 543
+},
+{
+"head": "dēserō -ere dēseruī dēsertum",
+"en": "leave, desert, abandon",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "544",
+"n": 544
+},
+{
+"head": "nūdus -a -um",
+"en": "naked, bare",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "The Body",
+"rank": "545",
+"n": 545
+},
+{
+"head": "auctor -ōris m.",
+"en": "originator, founder",
+"pos": "Noun: 3rd Declension",
+"group": "Writing/Poetry",
+"rank": "546",
+"n": 546
+},
+{
+"head": "animal -ālis n.",
+"en": "a living being, an animal",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "547",
+"n": 547
+},
+{
+"head": "decus decoris n.",
+"en": "beauty, grace; ornament, glory, honor",
+"pos": "Noun: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "548",
+"n": 548
+},
+{
+"head": "salūs -ūtis f.",
+"en": "health, safety",
+"pos": "Noun: 3rd Declension",
+"group": "Life and Being",
+"rank": "549",
+"n": 549
+},
+{
+"head": "pateō patēre patuī",
+"en": "lie open, extend; be evident or obvious",
+"pos": "Verb: 2nd Conjugation",
+"group": "Geography",
+"rank": "550",
+"n": 550
+},
+{
+"head": "rogō -āre",
+"en": "ask",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "551",
+"n": 551
+},
+{
+"head": "uxor uxōris f.",
+"en": "wife",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "552",
+"n": 552
+},
+{
+"head": "abeō -īre -iī -itum",
+"en": "go away",
+"pos": "Verb: Irregular",
+"group": "Motion",
+"rank": "553",
+"n": 553
+},
+{
+"head": "regō regere rēxī rēctum",
+"en": "guide, rule",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "The City",
+"rank": "554",
+"n": 554
+},
+{
+"head": "adeō",
+"en": "(adv.) to such a degree, so",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "555",
+"n": 555
+},
+{
+"head": "auferō auferre abstulī ablātum",
+"en": "take away",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "556",
+"n": 556
+},
+{
+"head": "quantum",
+"en": "(adv.) how much? how greatly? how much! how greatly! as much as",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "557",
+"n": 557
+},
+{
+"head": "senex -is m.",
+"en": "old man, elder; senior, older",
+"pos": "Noun: 3rd Declension",
+"group": "People",
+"rank": "558",
+"n": 558
+},
+{
+"head": "frōns frontis f.",
+"en": "forehead, brow; front",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "559",
+"n": 559
+},
+{
+"head": "propter",
+"en": "because of (+ acc.)",
+"pos": "Preposition",
+"group": "Non-Directional Prepositions",
+"rank": "560",
+"n": 560
+},
+{
+"head": "rēgius -a -um",
+"en": "kingly, royal",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "561",
+"n": 561
+},
+{
+"head": "currō currere cucurrī cursum",
+"en": "run",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Athletics",
+"rank": "562",
+"n": 562
+},
+{
+"head": "pellō pellere pepulī pulsum",
+"en": "strike, beat, push, drive",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "563",
+"n": 563
+},
+{
+"head": "dīves dīvitis",
+"en": "rich (poet. dīs, dītis)",
+"pos": "Adjective: 3rd Declension",
+"group": "Business/Money",
+"rank": "564",
+"n": 564
+},
+{
+"head": "iūdicō -āre",
+"en": "judge, decide",
+"pos": "Verb: 1st Conjugation",
+"group": "Justice",
+"rank": "565",
+"n": 565
+},
+{
+"head": "pecus -oris n.",
+"en": "cattle, sheep",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "566",
+"n": 566
+},
+{
+"head": "potēns potentis",
+"en": "able, powerful",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "567",
+"n": 567
+},
+{
+"head": "scrībō scrībere scrīpsī scrīptum",
+"en": "write",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Writing/Poetry",
+"rank": "568",
+"n": 568
+},
+{
+"head": "pulcher -chra -chrum",
+"en": "beautiful",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Vision",
+"rank": "569",
+"n": 569
+},
+{
+"head": "surgō surgere surrēxī surrēctum",
+"en": "rise",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Earth and Water",
+"rank": "570",
+"n": 570
+},
+{
+"head": "cēterum",
+"en": "for the rest, in addition, however that may be",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "571",
+"n": 571
+},
+{
+"head": "careō -ēre -uī",
+"en": "lack (+ abl.)",
+"pos": "Verb: 2nd Conjugation",
+"group": "Business/Money",
+"rank": "572",
+"n": 572
+},
+{
+"head": "efficiō -ficere -fēcī -fectum",
+"en": "bring about, complete; render (+ ut + subj.)",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Making/Doing",
+"rank": "573",
+"n": 573
+},
+{
+"head": "ōlim",
+"en": "formerly, at that time",
+"pos": "Adverb",
+"group": "Time",
+"rank": "574",
+"n": 574
+},
+{
+"head": "sermō -ōnis m.",
+"en": "conversation, discourse",
+"pos": "Noun: 3rd Declension",
+"group": "Speech/Oratory",
+"rank": "575",
+"n": 575
+},
+{
+"head": "exerceō -ercēre -ercuī -ercitum",
+"en": "train, exercise, carry on",
+"pos": "Verb: 2nd Conjugation",
+"group": "Athletics",
+"rank": "576",
+"n": 576
+},
+{
+"head": "gradus -ūs m.",
+"en": "step, pace; grade, rank",
+"pos": "Noun: 4th Declension",
+"group": "War and Peace",
+"rank": "577",
+"n": 577
+},
+{
+"head": "agitō -āre",
+"en": "drive",
+"pos": "Verb: 1st Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "578",
+"n": 578
+},
+{
+"head": "forte",
+"en": "by chance",
+"pos": "Adverb",
+"group": "Religion",
+"rank": "579",
+"n": 579
+},
+{
+"head": "honestus -a -um",
+"en": "honorable",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "580",
+"n": 580
+},
+{
+"head": "moror morārī morātus sum",
+"en": "delay",
+"pos": "Verb: Deponent",
+"group": "Time",
+"rank": "581",
+"n": 581
+},
+{
+"head": "praesidium -ī n.",
+"en": "garrison, protection",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "582",
+"n": 582
+},
+{
+"head": "sonō sonāre sonuī sonitum",
+"en": "sound, resound",
+"pos": "Verb: 1st Conjugation",
+"group": "Other Senses",
+"rank": "583",
+"n": 583
+},
+{
+"head": "praebeō -ēre -uī -itum",
+"en": "furnish, supply, render",
+"pos": "Verb: 2nd Conjugation",
+"group": "Verbs of Transport",
+"rank": "584",
+"n": 584
+},
+{
+"head": "regiō -ōnis f.",
+"en": "boundary, region",
+"pos": "Noun: 3rd Declension",
+"group": "Geography",
+"rank": "585",
+"n": 585
+},
+{
+"head": "sententia -ae f.",
+"en": "opinion, judgment",
+"pos": "Noun: 1st Declension",
+"group": "Education/Knowledge",
+"rank": "586",
+"n": 586
+},
+{
+"head": "ācer ācris ācre",
+"en": "sharp, piercing",
+"pos": "Adjective: 3rd Declension",
+"group": "Other Senses",
+"rank": "587",
+"n": 587
+},
+{
+"head": "suprā",
+"en": "above, beyond (adv. and prep. +acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "588",
+"n": 588
+},
+{
+"head": "brevis -e",
+"en": "short, shallow, brief",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "589",
+"n": 589
+},
+{
+"head": "citus -a -um",
+"en": "swift; citō swiftly",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Time",
+"rank": "590",
+"n": 590
+},
+{
+"head": "cornu -ūs n.",
+"en": "horn",
+"pos": "Noun: 4th Declension",
+"group": "Animals/Plants",
+"rank": "591",
+"n": 591
+},
+{
+"head": "ingrātus -a -um:",
+"en": "unpleasant, disagreeable",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "592",
+"n": 592
+},
+{
+"head": "moenia -ium n. pl.",
+"en": "walls, fortifications",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "593",
+"n": 593
+},
+{
+"head": "vinculum -ī n.",
+"en": "bond, fetter, tie",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "594",
+"n": 594
+},
+{
+"head": "adeō -īre -iī -itum",
+"en": "go to",
+"pos": "Verb: Irregular",
+"group": "Motion",
+"rank": "595",
+"n": 595
+},
+{
+"head": "cēterus -a -um",
+"en": "the other, the others, the rest",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "596",
+"n": 596
+},
+{
+"head": "exeō -īre -iī -itum",
+"en": "go forth",
+"pos": "Verb: Irregular",
+"group": "Motion",
+"rank": "597",
+"n": 597
+},
+{
+"head": "mālō mālle māluī",
+"en": "prefer",
+"pos": "Verb: Irregular",
+"group": "Emotions",
+"rank": "598",
+"n": 598
+},
+{
+"head": "speciēs -ēī f.",
+"en": "aspect, appearance",
+"pos": "Noun: 5th Declension",
+"group": "Vision",
+"rank": "599",
+"n": 599
+},
+{
+"head": "ultrā",
+"en": "beyond, further (adv. and prep. + acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "600",
+"n": 600
+},
+{
+"head": "certē",
+"en": "certainly, surely",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "601",
+"n": 601
+},
+{
+"head": "imperō -āre",
+"en": "command, control",
+"pos": "Verb: 1st Conjugation",
+"group": "War and Peace",
+"rank": "602",
+"n": 602
+},
+{
+"head": "male",
+"en": "(adv.) badly",
+"pos": "Adverb",
+"group": "Personality Traits/Characteristics",
+"rank": "603",
+"n": 603
+},
+{
+"head": "prohibeō -ēre -uī -itum",
+"en": "restrain, keep away",
+"pos": "Verb: 2nd Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "604",
+"n": 604
+},
+{
+"head": "clāmor -ōris m.",
+"en": "outcry, shout",
+"pos": "Noun: 3rd Declension",
+"group": "Speech/Oratory",
+"rank": "605",
+"n": 605
+},
+{
+"head": "dōnō -āre",
+"en": "present with a gift (+ acc. of person and abl. of thing)",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "606",
+"n": 606
+},
+{
+"head": "officium -ī n.",
+"en": "service, duty",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "607",
+"n": 607
+},
+{
+"head": "committō -mittere -mīsī -missum",
+"en": "join, entrust to (+ dat.); perform, do",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Social Life",
+"rank": "608",
+"n": 608
+},
+{
+"head": "crēscō crēscere crēvī crētum",
+"en": "grow, increase",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Animals/Plants",
+"rank": "609",
+"n": 609
+},
+{
+"head": "aequus -a -um",
+"en": "equal",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Justice",
+"rank": "610",
+"n": 610
+},
+{
+"head": "factum -ī n.",
+"en": "deed, accomplishment",
+"pos": "Noun: 2nd Declension",
+"group": "Making/Doing",
+"rank": "611",
+"n": 611
+},
+{
+"head": "caedō caedere cecīdī caesum",
+"en": "strike, kill, cut down",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "612",
+"n": 612
+},
+{
+"head": "exīstimō -āre",
+"en": "think, believe",
+"pos": "Verb: 1st Conjugation",
+"group": "Education/Knowledge",
+"rank": "613",
+"n": 613
+},
+{
+"head": "accēdō -cēdere -cessī -cessum",
+"en": "approach",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "614",
+"n": 614
+},
+{
+"head": "contemnō -temnere -tempsī -temptum",
+"en": "despise, scorn, disdain",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Emotions",
+"rank": "615",
+"n": 615
+},
+{
+"head": "pudor pudōris m.",
+"en": "sense of shame, modesty, propriety",
+"pos": "Noun: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "616",
+"n": 616
+},
+{
+"head": "antīquus -a -um",
+"en": "ancient, old-time, former",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Lengths of Time",
+"rank": "617",
+"n": 617
+},
+{
+"head": "ārdeō ārdēre ārsī ārsum",
+"en": "blaze, glow; be eager",
+"pos": "Verb: 2nd Conjugation",
+"group": "Air and Fire",
+"rank": "618",
+"n": 618
+},
+{
+"head": "ibi",
+"en": "there",
+"pos": "Adverb",
+"group": "Place",
+"rank": "619",
+"n": 619
+},
+{
+"head": "prōvincia -ae f.",
+"en": "province; official duty",
+"pos": "Noun: 1st Declension",
+"group": "The City",
+"rank": "620",
+"n": 620
+},
+{
+"head": "quandō",
+"en": "when?; since; sī quandō: if ever",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "621",
+"n": 621
+},
+{
+"head": "custōs custōdis m.",
+"en": "guardian",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "622",
+"n": 622
+},
+{
+"head": "supersum -esse -fuī",
+"en": "remain, survive; be superfluous (to)",
+"pos": "Verb: Irregular",
+"group": "Place",
+"rank": "623",
+"n": 623
+},
+{
+"head": "dēsinō -sinere -siī -situm",
+"en": "leave off, cease",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "624",
+"n": 624
+},
+{
+"head": "fessus -a -um",
+"en": "weary, tired",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Life and Being",
+"rank": "625",
+"n": 625
+},
+{
+"head": "praeda -ae f.",
+"en": "booty, prey",
+"pos": "Noun: 1st Declension",
+"group": "War and Peace",
+"rank": "626",
+"n": 626
+},
+{
+"head": "memoria -ae f.",
+"en": "recollection, memory",
+"pos": "Noun: 1st Declension",
+"group": "Education/Knowledge",
+"rank": "627",
+"n": 627
+},
+{
+"head": "dīvidō -ere dīvīsī dīvīsum",
+"en": "divide, separate",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Making/Doing",
+"rank": "628",
+"n": 628
+},
+{
+"head": "pretium -ī n.",
+"en": "price, worth, reward; pretium operae: a reward for trouble",
+"pos": "Noun: 2nd Declension",
+"group": "Business/Money",
+"rank": "629",
+"n": 629
+},
+{
+"head": "pontus -ī m.",
+"en": "the open sea, the deep",
+"pos": "Noun: 2nd Declension",
+"group": "Earth and Water",
+"rank": "630",
+"n": 630
+},
+{
+"head": "varius -a -um",
+"en": "changing, varied, various",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Other Senses",
+"rank": "631",
+"n": 631
+},
+{
+"head": "vehō vehere vēxī vectum",
+"en": "carry; vehor vehī vectus sum: travel, ride",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "632",
+"n": 632
+},
+{
+"head": "falsus -a -um",
+"en": "deceptive, false",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Deception",
+"rank": "633",
+"n": 633
+},
+{
+"head": "niger nigra nigrum",
+"en": "black",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Vision",
+"rank": "634",
+"n": 634
+},
+{
+"head": "oppidum -ī n.",
+"en": "town",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "635",
+"n": 635
+},
+{
+"head": "pondus ponderis n.",
+"en": "weight",
+"pos": "Noun: 3rd Declension",
+"group": "Measurement",
+"rank": "636",
+"n": 636
+},
+{
+"head": "arvum -ī n.",
+"en": "ploughed land, field",
+"pos": "Noun: 2nd Declension",
+"group": "Animals/Plants",
+"rank": "637",
+"n": 637
+},
+{
+"head": "arx arcis f.",
+"en": "citadel, castle; summit",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "638",
+"n": 638
+},
+{
+"head": "sors sortis f.",
+"en": "lot, fate, destiny; oracle",
+"pos": "Noun: 3rd Declension",
+"group": "Religion",
+"rank": "639",
+"n": 639
+},
+{
+"head": "vīnum -ī n.",
+"en": "vine, wine",
+"pos": "Noun: 2nd Declension",
+"group": "Animals/Plants",
+"rank": "640",
+"n": 640
+},
+{
+"head": "dīversus -a -um",
+"en": "different, diverse",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Other Senses",
+"rank": "641",
+"n": 641
+},
+{
+"head": "orior orīrī ortus sum",
+"en": "arise, begin",
+"pos": "Verb: Deponent",
+"group": "Time",
+"rank": "642",
+"n": 642
+},
+{
+"head": "ecce",
+"en": "behold!",
+"pos": "Adverb",
+"group": "Vision",
+"rank": "643",
+"n": 643
+},
+{
+"head": "quamquam",
+"en": "however, although",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "644",
+"n": 644
+},
+{
+"head": "cōnferō cōnferre contulī collātum",
+"en": "collect, bring to",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "645",
+"n": 645
+},
+{
+"head": "facinus facinoris n.",
+"en": "deed, crime",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "646",
+"n": 646
+},
+{
+"head": "retineō -tinēre -tinuī -tentum",
+"en": "hold back, keep",
+"pos": "Verb: 2nd Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "647",
+"n": 647
+},
+{
+"head": "spērō -āre",
+"en": "to hope",
+"pos": "Verb: 1st Conjugation",
+"group": "Emotions",
+"rank": "648",
+"n": 648
+},
+{
+"head": "plēbs plēbis f.",
+"en": "the common people",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "649",
+"n": 649
+},
+{
+"head": "pūgna -ae f.",
+"en": "fist-fight; battle",
+"pos": "Noun: 1st Declension",
+"group": "Violence",
+"rank": "650",
+"n": 650
+},
+{
+"head": "repetō -petere -petīvī -petītum",
+"en": "demand, exact; revisit; call to mind, recollect; repeat",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "651",
+"n": 651
+},
+{
+"head": "cōnstituō -stituere -stituī -stitūtum",
+"en": "establish, put together",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Making/Doing",
+"rank": "652",
+"n": 652
+},
+{
+"head": "dēfendō -fendere -fendī -fēnsum",
+"en": "defend, ward off",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "653",
+"n": 653
+},
+{
+"head": "marītus -ī m.",
+"en": "husband",
+"pos": "Noun: 2nd Declension",
+"group": "The Household",
+"rank": "654",
+"n": 654
+},
+{
+"head": "cernō cernere crēvī crētum",
+"en": "discern, separate",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "655",
+"n": 655
+},
+{
+"head": "superbus -a -um",
+"en": "overbearing, proud, haughty",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "656",
+"n": 656
+},
+{
+"head": "adversus -a -um",
+"en": "facing, opposed; unfavorable",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "War and Peace",
+"rank": "657",
+"n": 657
+},
+{
+"head": "morbus -ī m.",
+"en": "sickness, disease",
+"pos": "Noun: 2nd Declension",
+"group": "The Body",
+"rank": "658",
+"n": 658
+},
+{
+"head": "sānctus -a -um",
+"en": "sacred, inviolable",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Religion",
+"rank": "659",
+"n": 659
+},
+{
+"head": "commūnis -e",
+"en": "common, general",
+"pos": "Adjective: 3rd Declension",
+"group": "The City",
+"rank": "660",
+"n": 660
+},
+{
+"head": "dēdūcō -dūcere -dūxī -ductum",
+"en": "launch, lead away",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "661",
+"n": 661
+},
+{
+"head": "rīpa -ae f.",
+"en": "bank of a river",
+"pos": "Noun: 1st Declension",
+"group": "Earth and Water",
+"rank": "662",
+"n": 662
+},
+{
+"head": "concēdō -cēdere -cessī -cessum",
+"en": "yield, withdraw",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "663",
+"n": 663
+},
+{
+"head": "hōra -ae f.",
+"en": "hour",
+"pos": "Noun: 1st Declension",
+"group": "Lengths of Time",
+"rank": "664",
+"n": 664
+},
+{
+"head": "vetō -āre vetuī vetītum",
+"en": "forbid",
+"pos": "Verb: 1st Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "665",
+"n": 665
+},
+{
+"head": "cohors cohortis f.",
+"en": "cohort, band, troop",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "666",
+"n": 666
+},
+{
+"head": "gīgnō gīgnere genuī genitum",
+"en": "beget, bear, bring forth",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Life and Being",
+"rank": "667",
+"n": 667
+},
+{
+"head": "superō -āre",
+"en": "overcome, surpass, defeat",
+"pos": "Verb: 1st Conjugation",
+"group": "War and Peace",
+"rank": "668",
+"n": 668
+},
+{
+"head": "maestus -a -um",
+"en": "sad, sorrowful; depressing",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Emotions",
+"rank": "669",
+"n": 669
+},
+{
+"head": "meminī meminisse",
+"en": "remember, recollect",
+"pos": "Verb: Irregular",
+"group": "Education/Knowledge",
+"rank": "670",
+"n": 670
+},
+{
+"head": "impleō -ēre -plēvī -plētum",
+"en": "fill in, fill up",
+"pos": "Verb: 2nd Conjugation",
+"group": "Earth and Water",
+"rank": "671",
+"n": 671
+},
+{
+"head": "māgnitūdō -inis f.",
+"en": "greatness, size",
+"pos": "Noun: 3rd Declension",
+"group": "Measurement",
+"rank": "672",
+"n": 672
+},
+{
+"head": "vacuus -a -um",
+"en": "empty",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "673",
+"n": 673
+},
+{
+"head": "vagus -a -um",
+"en": "wandering, shifting",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Travel",
+"rank": "674",
+"n": 674
+},
+{
+"head": "vulgus -ī n. and m.",
+"en": "the common people",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "675",
+"n": 675
+},
+{
+"head": "deficiō -ficere -fēcī -fectum",
+"en": "fail, give out; revolt from",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "War and Peace",
+"rank": "676",
+"n": 676
+},
+{
+"head": "occurrō -currere -cucurrī -cursum",
+"en": "run to meet; come into one’s mind",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "677",
+"n": 677
+},
+{
+"head": "statuō -ere -uī -ūtum",
+"en": "set up, determine",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Justice",
+"rank": "678",
+"n": 678
+},
+{
+"head": "ideō",
+"en": "for this reason",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "679",
+"n": 679
+},
+{
+"head": "praemium -ī n.",
+"en": "bounty, reward",
+"pos": "Noun: 2nd Declension",
+"group": "Business/Money",
+"rank": "680",
+"n": 680
+},
+{
+"head": "praetereā",
+"en": "besides, moreover",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "681",
+"n": 681
+},
+{
+"head": "tertius -a -um",
+"en": "third",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "682",
+"n": 682
+},
+{
+"head": "supplicium -ī n.",
+"en": "punishment, penalty",
+"pos": "Noun: 2nd Declension",
+"group": "Justice",
+"rank": "683",
+"n": 683
+},
+{
+"head": "vātēs -is m.",
+"en": "poet, bard",
+"pos": "Noun: 3rd Declension",
+"group": "Writing/Poetry",
+"rank": "684",
+"n": 684
+},
+{
+"head": "astrum -ī n.",
+"en": "star; constellation",
+"pos": "Noun: 2nd Declension",
+"group": "Air and Fire",
+"rank": "685",
+"n": 685
+},
+{
+"head": "undique",
+"en": "from all sides, on all sides",
+"pos": "Adverb",
+"group": "Place",
+"rank": "686",
+"n": 686
+},
+{
+"head": "canis -is m./f.",
+"en": "dog",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "687",
+"n": 687
+},
+{
+"head": "ēdō ēdere ēdidī ēditum",
+"en": "put forth, state, explain",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Speech/Oratory",
+"rank": "688",
+"n": 688
+},
+{
+"head": "fateor fatērī fassus sum",
+"en": "admit, confess; profess, declare; assent, say yes",
+"pos": "Verb: Deponent",
+"group": "Justice",
+"rank": "689",
+"n": 689
+},
+{
+"head": "amīcitia -ae f.",
+"en": "friendship",
+"pos": "Noun: 1st Declension",
+"group": "Social Life",
+"rank": "690",
+"n": 690
+},
+{
+"head": "aureus -a -um",
+"en": "golden; splendid",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Business/Money",
+"rank": "691",
+"n": 691
+},
+{
+"head": "candidus -a -um",
+"en": "white, fair",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Vision",
+"rank": "692",
+"n": 692
+},
+{
+"head": "interim",
+"en": "meanwhile",
+"pos": "Adverb",
+"group": "Time",
+"rank": "693",
+"n": 693
+},
+{
+"head": "frūstrā",
+"en": "in vain",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "694",
+"n": 694
+},
+{
+"head": "lateō latēre latuī",
+"en": "lie hidden, be hidden",
+"pos": "Verb: 2nd Conjugation",
+"group": "Deception",
+"rank": "695",
+"n": 695
+},
+{
+"head": "os ossis n.",
+"en": "bone",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "696",
+"n": 696
+},
+{
+"head": "sēcūrus -a -um",
+"en": "free from care, tranquil; careless",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "697",
+"n": 697
+},
+{
+"head": "conveniō -venīre -vēnī -ventum",
+"en": "assemble, meet; agree",
+"pos": "Verb: 4th Conjugation",
+"group": "Social Life",
+"rank": "698",
+"n": 698
+},
+{
+"head": "interficiō -ficere -fēcī -fectum",
+"en": "kill",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Violence",
+"rank": "699",
+"n": 699
+},
+{
+"head": "appellō -pellāre",
+"en": "call, address, name",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "700",
+"n": 700
+},
+{
+"head": "dolus -ī m.",
+"en": "artifice, device, trick",
+"pos": "Noun: 2nd Declension",
+"group": "Deception",
+"rank": "701",
+"n": 701
+},
+{
+"head": "permittō -mittere -mīsī -missum",
+"en": "yield, allow, permit",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "702",
+"n": 702
+},
+{
+"head": "spīritus -ūs m.",
+"en": "breath, life, spirit",
+"pos": "Noun: 4th Declension",
+"group": "Life and Being",
+"rank": "703",
+"n": 703
+},
+{
+"head": "intrā",
+"en": "within (+ acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "704",
+"n": 704
+},
+{
+"head": "terreō terrēre terruī territum",
+"en": "terrify, frighten",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "705",
+"n": 705
+},
+{
+"head": "fōns fontis m.",
+"en": "spring, fountain",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "706",
+"n": 706
+},
+{
+"head": "invidia -ae f.",
+"en": "envy, jealousy, hatred",
+"pos": "Noun: 1st Declension",
+"group": "Emotions",
+"rank": "707",
+"n": 707
+},
+{
+"head": "pugnō -āre",
+"en": "fight",
+"pos": "Verb: 1st Conjugation",
+"group": "Violence",
+"rank": "708",
+"n": 708
+},
+{
+"head": "augeō augēre auxī auctum",
+"en": "increase",
+"pos": "Verb: 2nd Conjugation",
+"group": "Making/Doing",
+"rank": "709",
+"n": 709
+},
+{
+"head": "littera -ae f.",
+"en": "letter, (pl.) literature",
+"pos": "Noun: 1st Declension",
+"group": "Writing/Poetry",
+"rank": "710",
+"n": 710
+},
+{
+"head": "moneō monēre monuī monitum",
+"en": "warn, advise",
+"pos": "Verb: 2nd Conjugation",
+"group": "Speech/Oratory",
+"rank": "711",
+"n": 711
+},
+{
+"head": "dīvitiae -ārum f. pl.",
+"en": "riches, wealth",
+"pos": "Noun: 1st Declension",
+"group": "Business/Money",
+"rank": "712",
+"n": 712
+},
+{
+"head": "experior -perīrī -pertus sum",
+"en": "try thoroughly, test, experience",
+"pos": "Verb: Deponent",
+"group": "Education/Knowledge",
+"rank": "713",
+"n": 713
+},
+{
+"head": "superī -ōrum m. pl.",
+"en": "those above, i.e. the gods",
+"pos": "Noun: 2nd Declension",
+"group": "Religion",
+"rank": "714",
+"n": 714
+},
+{
+"head": "ōtium -ī n.",
+"en": "leisure",
+"pos": "Noun: 2nd Declension",
+"group": "Social Life",
+"rank": "715",
+"n": 715
+},
+{
+"head": "vestīgium -ī n.",
+"en": "footstep, footprint, track",
+"pos": "Noun: 2nd Declension",
+"group": "Travel",
+"rank": "716",
+"n": 716
+},
+{
+"head": "sinō sinere sīvī situm",
+"en": "allow, let go",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "717",
+"n": 717
+},
+{
+"head": "decet decēre decuīt",
+"en": "it is right, proper, fitting (+ acc. + infin.)",
+"pos": "Verb: Impersonal",
+"group": "Personality Traits/Characteristics",
+"rank": "718",
+"n": 718
+},
+{
+"head": "effundō -fundere -fūdī -fūsum",
+"en": "pour out",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Earth and Water",
+"rank": "719",
+"n": 719
+},
+{
+"head": "prōmittō -mittere -mīsī -missum",
+"en": "send forth, offer",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "720",
+"n": 720
+},
+{
+"head": "fingō fingere fīnxī fīctum",
+"en": "shape; invent",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Making/Doing",
+"rank": "721",
+"n": 721
+},
+{
+"head": "respicio -ere -spēxī -spectum",
+"en": "look back, regard, consider",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Vision",
+"rank": "722",
+"n": 722
+},
+{
+"head": "imperātor -ōris m.",
+"en": "commander",
+"pos": "Noun: 3rd Declension",
+"group": "War and Peace",
+"rank": "723",
+"n": 723
+},
+{
+"head": "vacō vacāre",
+"en": "be empty, open, unoccupied",
+"pos": "Verb: 1st Conjugation",
+"group": "Measurement",
+"rank": "724",
+"n": 724
+},
+{
+"head": "color -ōris m.",
+"en": "color",
+"pos": "Noun: 3rd Declension",
+"group": "Vision",
+"rank": "725",
+"n": 725
+},
+{
+"head": "discēdō -ere -cessī -cessum",
+"en": "go away, depart",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "726",
+"n": 726
+},
+{
+"head": "gaudium -ī n.",
+"en": "delight, joy, pleasure",
+"pos": "Noun: 2nd Declension",
+"group": "Emotions",
+"rank": "727",
+"n": 727
+},
+{
+"head": "caecus -a -um",
+"en": "blind, unseeing; dark, obscure",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Vision",
+"rank": "728",
+"n": 728
+},
+{
+"head": "libet libēre libuit or libitum est",
+"en": "it is pleasing (+ dat. + infin.)",
+"pos": "Verb: Impersonal",
+"group": "Social Life",
+"rank": "729",
+"n": 729
+},
+{
+"head": "centum",
+"en": "one hundred",
+"pos": "Adjective: Numeral",
+"group": "Measurement",
+"rank": "730",
+"n": 730
+},
+{
+"head": "cōnstō -stāre -stitī",
+"en": "agree; constat, it is established that (+ acc. and infin.)",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "731",
+"n": 731
+},
+{
+"head": "lingua -ae f.",
+"en": "tongue; language",
+"pos": "Noun: 1st Declension",
+"group": "The Body",
+"rank": "732",
+"n": 732
+},
+{
+"head": "multitūdō -inis f.",
+"en": "multitude, number",
+"pos": "Noun: 3rd Declension",
+"group": "Measurement",
+"rank": "733",
+"n": 733
+},
+{
+"head": "aeternus -a -um",
+"en": "everlasting, eternal",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Lengths of Time",
+"rank": "734",
+"n": 734
+},
+{
+"head": "circā",
+"en": "around (adv. and prep. +acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "735",
+"n": 735
+},
+{
+"head": "ōrātiō -ōnis f.",
+"en": "speech, address",
+"pos": "Noun: 3rd Declension",
+"group": "Speech/Oratory",
+"rank": "736",
+"n": 736
+},
+{
+"head": "potestās -ātis f.",
+"en": "power",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "737",
+"n": 737
+},
+{
+"head": "tardus -a -um",
+"en": "slow, sluggish, lingering",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Time",
+"rank": "738",
+"n": 738
+},
+{
+"head": "for fārī fātus sum",
+"en": "report, say",
+"pos": "Verb: Deponent",
+"group": "Speech/Oratory",
+"rank": "739",
+"n": 739
+},
+{
+"head": "humus -ī f.",
+"en": "ground; humī: on the ground",
+"pos": "Noun: 2nd Declension",
+"group": "Earth and Water",
+"rank": "740",
+"n": 740
+},
+{
+"head": "testis -is m.",
+"en": "witness",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "741",
+"n": 741
+},
+{
+"head": "īnferō īnferre intulī illātum",
+"en": "bring upon, against; bellum īnferre: make war on",
+"pos": "Verb: Irregular",
+"group": "War and Peace",
+"rank": "742",
+"n": 742
+},
+{
+"head": "cūrō -āre",
+"en": "watch over, look after, care for (+ acc.)",
+"pos": "Verb: 1st Conjugation",
+"group": "Love",
+"rank": "743",
+"n": 743
+},
+{
+"head": "aes aeris n.",
+"en": "copper, bronze",
+"pos": "Noun: 3rd Declension",
+"group": "Business/Money",
+"rank": "744",
+"n": 744
+},
+{
+"head": "celer -is -e",
+"en": "swift",
+"pos": "Adjective: 3rd Declension",
+"group": "Time",
+"rank": "745",
+"n": 745
+},
+{
+"head": "prōcēdō -cēdere -cessī -cessum",
+"en": "go forth, advance",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "746",
+"n": 746
+},
+{
+"head": "mēnsa -ae f.",
+"en": "table",
+"pos": "Noun: 1st Declension",
+"group": "The House",
+"rank": "747",
+"n": 747
+},
+{
+"head": "pius -a -um",
+"en": "dutiful, devoted, just, pious",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "748",
+"n": 748
+},
+{
+"head": "iūdicium -ī n.",
+"en": "judgment, decision, trial",
+"pos": "Noun: 2nd Declension",
+"group": "Justice",
+"rank": "749",
+"n": 749
+},
+{
+"head": "victōria -ae f.",
+"en": "victory",
+"pos": "Noun: 1st Declension",
+"group": "War and Peace",
+"rank": "750",
+"n": 750
+},
+{
+"head": "damnō -āre",
+"en": "condemn",
+"pos": "Verb: 1st Conjugation",
+"group": "Justice",
+"rank": "751",
+"n": 751
+},
+{
+"head": "rārus -a -um",
+"en": "wide apart, loose, thin; rare, seldom",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "752",
+"n": 752
+},
+{
+"head": "tempestas -tātis f.",
+"en": "period of time, season; bad weather, storm",
+"pos": "Noun: 3rd Declension",
+"group": "Lengths of Time",
+"rank": "753",
+"n": 753
+},
+{
+"head": "imāgō -inis f.",
+"en": "image, form, figure",
+"pos": "Noun: 3rd Declension",
+"group": "Vision",
+"rank": "754",
+"n": 754
+},
+{
+"head": "ōrō -āre",
+"en": "pray",
+"pos": "Verb: 1st Conjugation",
+"group": "Religion",
+"rank": "755",
+"n": 755
+},
+{
+"head": "praeter",
+"en": "by, along, past; besides, except (+ acc.)",
+"pos": "Preposition",
+"group": "Place",
+"rank": "756",
+"n": 756
+},
+{
+"head": "cōnsulō -sulere -suluī -sultum",
+"en": "consult, plan (+ acc.); consider the interests of (+dat)",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "The City",
+"rank": "757",
+"n": 757
+},
+{
+"head": "iterum",
+"en": "again",
+"pos": "Adverb",
+"group": "Time",
+"rank": "758",
+"n": 758
+},
+{
+"head": "porta -ae f.",
+"en": "gate",
+"pos": "Noun: 1st Declension",
+"group": "The City",
+"rank": "759",
+"n": 759
+},
+{
+"head": "intersum -esse -fuī",
+"en": "to be between; take part in, attend (+dat.); interest, it is in the interest of (+ gen.)",
+"pos": "Verb: Irregular",
+"group": "Place",
+"rank": "760",
+"n": 760
+},
+{
+"head": "libīdō -inis f.",
+"en": "passion, lust",
+"pos": "Noun: 3rd Declension",
+"group": "Love",
+"rank": "761",
+"n": 761
+},
+{
+"head": "sustineō sustinēre sustinuī sustentum",
+"en": "hold up, sustain",
+"pos": "Verb: 2nd Conjugation",
+"group": "Social Life",
+"rank": "762",
+"n": 762
+},
+{
+"head": "aliquandō",
+"en": "at some time, at length",
+"pos": "Adverb",
+"group": "Time",
+"rank": "763",
+"n": 763
+},
+{
+"head": "māiōrēs māiōrum m.",
+"en": "ancestors",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "764",
+"n": 764
+},
+{
+"head": "reperiō -perīre -pperī -pertum",
+"en": "find, find out",
+"pos": "Verb: 4th Conjugation",
+"group": "Education/Knowledge",
+"rank": "765",
+"n": 765
+},
+{
+"head": "intrō -āre",
+"en": "enter",
+"pos": "Verb: 1st Conjugation",
+"group": "Motion",
+"rank": "766",
+"n": 766
+},
+{
+"head": "pietās -tātis f.",
+"en": "sense of duty, devotion, esp. between parents and children",
+"pos": "Noun: 3rd Declension",
+"group": "The Household",
+"rank": "767",
+"n": 767
+},
+{
+"head": "barbarus -ī m.",
+"en": "foreigner, barbarian",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "768",
+"n": 768
+},
+{
+"head": "culpa -ae f.",
+"en": "guilt, fault, blame",
+"pos": "Noun: 1st Declension",
+"group": "Justice",
+"rank": "769",
+"n": 769
+},
+{
+"head": "iūstus -a -um",
+"en": "right, just, fair",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Justice",
+"rank": "770",
+"n": 770
+},
+{
+"head": "dōnec",
+"en": "until",
+"pos": "Conjunction",
+"group": "Time",
+"rank": "771",
+"n": 771
+},
+{
+"head": "fluō fluere fluxī fluxum",
+"en": "flow",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Earth and Water",
+"rank": "772",
+"n": 772
+},
+{
+"head": "necesse (indecl. adj.)",
+"en": "necessary",
+"pos": "Adjective: Indeclinable",
+"group": "Business/Money",
+"rank": "773",
+"n": 773
+},
+{
+"head": "reor rērī rātus sum",
+"en": "think, imagine, suppose, deem",
+"pos": "Verb: Deponent",
+"group": "Education/Knowledge",
+"rank": "774",
+"n": 774
+},
+{
+"head": "tenebrae -brārum f. pl.",
+"en": "darkness, the shadows",
+"pos": "Noun: 1st Declension",
+"group": "Vision",
+"rank": "775",
+"n": 775
+},
+{
+"head": "saeculum -ī n.",
+"en": "generation, age, century",
+"pos": "Noun: 2nd Declension",
+"group": "Lengths of Time",
+"rank": "776",
+"n": 776
+},
+{
+"head": "dīmittō -mittere -mīsī -missum",
+"en": "send away",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "777",
+"n": 777
+},
+{
+"head": "licet",
+"en": "even though",
+"pos": "Conjunction",
+"group": "Justice",
+"rank": "778",
+"n": 778
+},
+{
+"head": "cinis cineris m./f.",
+"en": "ashes, embers",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "779",
+"n": 779
+},
+{
+"head": "cōnsistō -sistere -stitī",
+"en": "take position; consist in, be composed of",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Speech/Oratory",
+"rank": "780",
+"n": 780
+},
+{
+"head": "recēns -ntis",
+"en": "fresh, new",
+"pos": "Adjective: 3rd Declension",
+"group": "Time",
+"rank": "781",
+"n": 781
+},
+{
+"head": "aliter",
+"en": "otherwise, differently",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "782",
+"n": 782
+},
+{
+"head": "laedō laedere laesī laesum",
+"en": "injure by striking, hurt",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "783",
+"n": 783
+},
+{
+"head": "probō -āre",
+"en": "approve, prove; convince one (dat.) of a thing (acc.)",
+"pos": "Verb: 1st Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "784",
+"n": 784
+},
+{
+"head": "doleō -ēre doluī",
+"en": "feel pain or grief, grieve",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "785",
+"n": 785
+},
+{
+"head": "quārē",
+"en": "how? why?",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "786",
+"n": 786
+},
+{
+"head": "antequam",
+"en": "before",
+"pos": "Conjunction",
+"group": "Time",
+"rank": "787",
+"n": 787
+},
+{
+"head": "reliquus -a -um",
+"en": "remaining, rest",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "788",
+"n": 788
+},
+{
+"head": "semel",
+"en": "once",
+"pos": "Adverb",
+"group": "Time",
+"rank": "789",
+"n": 789
+},
+{
+"head": "ōdī ōdisse",
+"en": "hate",
+"pos": "Verb: Irregular",
+"group": "Emotions",
+"rank": "790",
+"n": 790
+},
+{
+"head": "sīcut",
+"en": "just as",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "791",
+"n": 791
+},
+{
+"head": "peccō -āre",
+"en": "commit a wrong, injure",
+"pos": "Verb: 1st Conjugation",
+"group": "Justice",
+"rank": "792",
+"n": 792
+},
+{
+"head": "sēnsus -ūs m.",
+"en": "feeling, emotion, sense",
+"pos": "Noun: 4th Declension",
+"group": "Emotions",
+"rank": "793",
+"n": 793
+},
+{
+"head": "exsilium -ī n.",
+"en": "exile, banishment",
+"pos": "Noun: 2nd Declension",
+"group": "Travel",
+"rank": "794",
+"n": 794
+},
+{
+"head": "cor cordis n.",
+"en": "heart; cordī est, it is pleasing to (+ dat.)",
+"pos": "Noun: 3rd Declension",
+"group": "The Body",
+"rank": "795",
+"n": 795
+},
+{
+"head": "dēnique",
+"en": "finally",
+"pos": "Adverb",
+"group": "Time",
+"rank": "796",
+"n": 796
+},
+{
+"head": "sapientia -ae f.",
+"en": "wisdom",
+"pos": "Noun: 1st Declension",
+"group": "Education/Knowledge",
+"rank": "797",
+"n": 797
+},
+{
+"head": "statim",
+"en": "immediately",
+"pos": "Adverb",
+"group": "Time",
+"rank": "798",
+"n": 798
+},
+{
+"head": "accidō -cidere -cidī",
+"en": "fall; happen",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "799",
+"n": 799
+},
+{
+"head": "dēcernō -cernere -crēvī -crētum",
+"en": "determine, decide",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Education/Knowledge",
+"rank": "800",
+"n": 800
+},
+{
+"head": "occīdō -cīdere -cīdī -cīsum",
+"en": "kill, cut down",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "801",
+"n": 801
+},
+{
+"head": "dēscendō -scendere -scendī -scēnsum",
+"en": "climb down, descend",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "802",
+"n": 802
+},
+{
+"head": "hiems hiemis f.",
+"en": "winter",
+"pos": "Noun: 3rd Declension",
+"group": "Lengths of Time",
+"rank": "803",
+"n": 803
+},
+{
+"head": "contineō -tinēre -tinuī -tentum",
+"en": "contain, restrain",
+"pos": "Verb: 2nd Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "804",
+"n": 804
+},
+{
+"head": "dēferō -ferre -tulī -lātum",
+"en": "carry away, report",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "805",
+"n": 805
+},
+{
+"head": "oportet -ēre -uit",
+"en": "it is proper, right (+ acc. + infin.)",
+"pos": "Verb: Impersonal",
+"group": "Social Life",
+"rank": "806",
+"n": 806
+},
+{
+"head": "tribūnus -ī m.",
+"en": "tribune, title of various Roman officials, as mīlitum, plēbis, aerāriī",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "807",
+"n": 807
+},
+{
+"head": "bōs bovis m.",
+"en": "ox; gen. pl. boum",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "808",
+"n": 808
+},
+{
+"head": "īrāscor īrāscī īrātus sum",
+"en": "grow angry; īrātus -a -um: angry",
+"pos": "Verb: Deponent",
+"group": "Emotions",
+"rank": "809",
+"n": 809
+},
+{
+"head": "aeger aegra aegrum",
+"en": "sick",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Life and Being",
+"rank": "810",
+"n": 810
+},
+{
+"head": "forum -ī n.",
+"en": "market-place, forum",
+"pos": "Noun: 2nd Declension",
+"group": "The City",
+"rank": "811",
+"n": 811
+},
+{
+"head": "offerō offerre obtulī oblātum",
+"en": "present, offer, expose",
+"pos": "Verb: Irregular",
+"group": "Verbs of Transport",
+"rank": "812",
+"n": 812
+},
+{
+"head": "revocō -āre",
+"en": "call back, recall",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "813",
+"n": 813
+},
+{
+"head": "cingō cingere cīnxī cīnctum",
+"en": "encircle, surround, gird",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "War and Peace",
+"rank": "814",
+"n": 814
+},
+{
+"head": "integer -gra -grum:",
+"en": "untouched, fresh, complete, whole",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "815",
+"n": 815
+},
+{
+"head": "validus -a -um",
+"en": "strong",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "816",
+"n": 816
+},
+{
+"head": "alō alere aluī alitum",
+"en": "nourish",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Life and Being",
+"rank": "817",
+"n": 817
+},
+{
+"head": "flōs flōris m.",
+"en": "flower, bloom",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "818",
+"n": 818
+},
+{
+"head": "īctus -ūs m.",
+"en": "blow, stroke",
+"pos": "Noun: 4th Declension",
+"group": "Violence",
+"rank": "819",
+"n": 819
+},
+{
+"head": "colligō -ere -lēgī -lēctum",
+"en": "gather together, collect",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "820",
+"n": 820
+},
+{
+"head": "pergō pergere perrēxī perrēctum",
+"en": "continue, proceed; awaken",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "821",
+"n": 821
+},
+{
+"head": "praesēns -ntis",
+"en": "present, in person, ready",
+"pos": "Adjective: 3rd Declension",
+"group": "Place",
+"rank": "822",
+"n": 822
+},
+{
+"head": "rēctus -a -um",
+"en": "straight, direct",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "823",
+"n": 823
+},
+{
+"head": "lātus -a -um",
+"en": "broad, wide",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "824",
+"n": 824
+},
+{
+"head": "praeceptum -ī n.",
+"en": "rule, precept; command",
+"pos": "Noun: 2nd Declension",
+"group": "Justice",
+"rank": "825",
+"n": 825
+},
+{
+"head": "recēdō -cēdere -cessī -cessum",
+"en": "step back, recoil, recede, withdraw",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "826",
+"n": 826
+},
+{
+"head": "utrum",
+"en": "whether; utrum ... an: whether ... or",
+"pos": "Conjunction",
+"group": "Conjunctions/Adverbs",
+"rank": "827",
+"n": 827
+},
+{
+"head": "famēs -is f.",
+"en": "hunger, famine",
+"pos": "Noun: 3rd Declension",
+"group": "Life and Being",
+"rank": "828",
+"n": 828
+},
+{
+"head": "pariō parere peperī partum",
+"en": "bring forth, give birth to; accomplish",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Life and Being",
+"rank": "829",
+"n": 829
+},
+{
+"head": "appāreō -ēre -uī",
+"en": "appear, become visible",
+"pos": "Verb: 2nd Conjugation",
+"group": "Vision",
+"rank": "830",
+"n": 830
+},
+{
+"head": "quōmodo",
+"en": "in what way, how?",
+"pos": "Conjunction",
+"group": "Pronouns/Interrogatives",
+"rank": "831",
+"n": 831
+},
+{
+"head": "error -ōris m.",
+"en": "wandering; error, mistake",
+"pos": "Noun: 3rd Declension",
+"group": "Travel",
+"rank": "832",
+"n": 832
+},
+{
+"head": "forsitan, fortasse",
+"en": "perhaps, perchance",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "833",
+"n": 833
+},
+{
+"head": "convertō -vertere -vertī -versum",
+"en": "turn about, turn, change",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "834",
+"n": 834
+},
+{
+"head": "proficīscor -ficīscī -fectus sum",
+"en": "set forth, go",
+"pos": "Verb: Deponent",
+"group": "Travel",
+"rank": "835",
+"n": 835
+},
+{
+"head": "secundus -a -um",
+"en": "following; favorable; (as numeral) second",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "836",
+"n": 836
+},
+{
+"head": "aperiō aperīre aperuī apertum",
+"en": "open",
+"pos": "Verb: 4th Conjugation",
+"group": "The House",
+"rank": "837",
+"n": 837
+},
+{
+"head": "castus -a -um",
+"en": "pure, spotless, chaste",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "838",
+"n": 838
+},
+{
+"head": "iūdex iūdicis m.",
+"en": "judge, juror",
+"pos": "Noun: 3rd Declension",
+"group": "Justice",
+"rank": "839",
+"n": 839
+},
+{
+"head": "lapis lapidis m.",
+"en": "stone",
+"pos": "Noun: 3rd Declension",
+"group": "Earth and Water",
+"rank": "840",
+"n": 840
+},
+{
+"head": "nimis or nimium",
+"en": "excessively",
+"pos": "Adverb",
+"group": "Personality Traits/Characteristics",
+"rank": "841",
+"n": 841
+},
+{
+"head": "onus oneris n.",
+"en": "load, burden",
+"pos": "Noun: 3rd Declension",
+"group": "Measurement",
+"rank": "842",
+"n": 842
+},
+{
+"head": "opera -ae f.",
+"en": "labor, activity, work",
+"pos": "Noun: 1st Declension",
+"group": "Business/Money",
+"rank": "843",
+"n": 843
+},
+{
+"head": "pauper -eris",
+"en": "poor, lowly",
+"pos": "Adjective: 3rd Declension",
+"group": "Business/Money",
+"rank": "844",
+"n": 844
+},
+{
+"head": "āēr āeris m.",
+"en": "air",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "845",
+"n": 845
+},
+{
+"head": "negōtium -ī n.",
+"en": "business",
+"pos": "Noun: 2nd Declension",
+"group": "Business/Money",
+"rank": "846",
+"n": 846
+},
+{
+"head": "pāreō pārēre pāruī",
+"en": "obey",
+"pos": "Verb: 2nd Conjugation",
+"group": "Verbs of Compelling/Directing",
+"rank": "847",
+"n": 847
+},
+{
+"head": "subitō",
+"en": "suddenly, unexpectedly",
+"pos": "Adverb",
+"group": "Time",
+"rank": "848",
+"n": 848
+},
+{
+"head": "argentum -ī n.",
+"en": "silver, money",
+"pos": "Noun: 2nd Declension",
+"group": "Business/Money",
+"rank": "849",
+"n": 849
+},
+{
+"head": "ūtilis -e",
+"en": "useful",
+"pos": "Adjective: 3rd Declension",
+"group": "Making/Doing",
+"rank": "850",
+"n": 850
+},
+{
+"head": "aethēr aetheris n.",
+"en": "pure upper air, ether, heaven, sky",
+"pos": "Noun: 3rd Declension",
+"group": "Air and Fire",
+"rank": "851",
+"n": 851
+},
+{
+"head": "mereō merēre meruī meritum",
+"en": "deserve, merit; serve as a soldier",
+"pos": "Verb: 2nd Conjugation",
+"group": "Business/Money",
+"rank": "852",
+"n": 852
+},
+{
+"head": "portō -āre",
+"en": "carry a load",
+"pos": "Verb: 1st Conjugation",
+"group": "Measurement",
+"rank": "853",
+"n": 853
+},
+{
+"head": "proprius -a -um",
+"en": "one’s own, peculiar",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Pronouns/Interrogatives",
+"rank": "854",
+"n": 854
+},
+{
+"head": "avis -is f.",
+"en": "bird",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "855",
+"n": 855
+},
+{
+"head": "vanus -a -um",
+"en": "empty; false, deceitful",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Deception",
+"rank": "856",
+"n": 856
+},
+{
+"head": "māteria -ae f.",
+"en": "material, subject matter; timber, lumber",
+"pos": "Noun: 1st Declension",
+"group": "Speech/Oratory",
+"rank": "857",
+"n": 857
+},
+{
+"head": "paucī -ae -a",
+"en": "few, a few",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "858",
+"n": 858
+},
+{
+"head": "voluntās -ātis f.",
+"en": "wish, desire",
+"pos": "Noun: 3rd Declension",
+"group": "Emotions",
+"rank": "859",
+"n": 859
+},
+{
+"head": "ēgregius -a -um",
+"en": "distinguished, uncommon",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "860",
+"n": 860
+},
+{
+"head": "difficilis -e",
+"en": "not easy, hard, difficult",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "861",
+"n": 861
+},
+{
+"head": "gladius -ī m.",
+"en": "sword",
+"pos": "Noun: 2nd Declension",
+"group": "War and Peace",
+"rank": "862",
+"n": 862
+},
+{
+"head": "cibus -ī m.",
+"en": "food",
+"pos": "Noun: 2nd Declension",
+"group": "Life and Being",
+"rank": "863",
+"n": 863
+},
+{
+"head": "certō -āre",
+"en": "decide by contest; fight, compete, vie",
+"pos": "Verb: 1st Conjugation",
+"group": "Athletics",
+"rank": "864",
+"n": 864
+},
+{
+"head": "initium -ī n.:",
+"en": "beginning",
+"pos": "Noun: 2nd Declension",
+"group": "Time",
+"rank": "865",
+"n": 865
+},
+{
+"head": "pertineō -tinēre -tinuī",
+"en": "extend over, reach; refer to, pertain to, be the business of",
+"pos": "Verb: 2nd Conjugation",
+"group": "Education/Knowledge",
+"rank": "866",
+"n": 866
+},
+{
+"head": "quattuor",
+"en": "four",
+"pos": "Adjective: Numeral",
+"group": "Measurement",
+"rank": "867",
+"n": 867
+},
+{
+"head": "turbō -āre",
+"en": "disturb, confuse",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "868",
+"n": 868
+},
+{
+"head": "cōnsūmō -sūmere -sūmpsī -sūmptum",
+"en": "to use up, consume",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Life and Being",
+"rank": "869",
+"n": 869
+},
+{
+"head": "corrumpō -rumpere -rūpī -ruptum",
+"en": "break up, destroy, ruin",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Violence",
+"rank": "870",
+"n": 870
+},
+{
+"head": "incidō incidere incidī",
+"en": "fall upon, fall into; happen",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "871",
+"n": 871
+},
+{
+"head": "paulō, paulum",
+"en": "to only a small extent, slightly, a little",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "872",
+"n": 872
+},
+{
+"head": "hospes hospitis m.",
+"en": "guest, guest-friend; stranger; host",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "873",
+"n": 873
+},
+{
+"head": "rīdeō -ēre rīsī rīsum",
+"en": "laugh, laugh at",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "874",
+"n": 874
+},
+{
+"head": "aevum -ī n.",
+"en": "eternity; lifetime, age",
+"pos": "Noun: 2nd Declension",
+"group": "Lengths of Time",
+"rank": "875",
+"n": 875
+},
+{
+"head": "audāx audācis",
+"en": "bold, daring; reckless",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "876",
+"n": 876
+},
+{
+"head": "posterus -a -um",
+"en": "next, later",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Time",
+"rank": "877",
+"n": 877
+},
+{
+"head": "praetor -ōris m.",
+"en": "praetor, one of the chief Roman magistrates",
+"pos": "Noun: 3rd Declension",
+"group": "The City",
+"rank": "878",
+"n": 878
+},
+{
+"head": "rūs rūris n.",
+"en": "country",
+"pos": "Noun: 3rd Declension",
+"group": "Geography",
+"rank": "879",
+"n": 879
+},
+{
+"head": "differō differre distulī dīlātum",
+"en": "scatter; publish, divulge; differ; defer, postpone",
+"pos": "Verb: Irregular",
+"group": "Making/Doing",
+"rank": "880",
+"n": 880
+},
+{
+"head": "vītō -āre",
+"en": "avoid, shun",
+"pos": "Verb: 1st Conjugation",
+"group": "Social Life",
+"rank": "881",
+"n": 881
+},
+{
+"head": "prīvātus -a -um",
+"en": "personal, private",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Social Life",
+"rank": "882",
+"n": 882
+},
+{
+"head": "serviō -īre",
+"en": "be a slave, serve (+ dat.)",
+"pos": "Verb: 4th Conjugation",
+"group": "The Household",
+"rank": "883",
+"n": 883
+},
+{
+"head": "vereor verērī veritus sum",
+"en": "fear, stand in awe of",
+"pos": "Verb: Deponent",
+"group": "Emotions",
+"rank": "884",
+"n": 884
+},
+{
+"head": "ingredior -gredī -gressus sum:",
+"en": "step in, enter",
+"pos": "Verb: Deponent",
+"group": "Motion",
+"rank": "885",
+"n": 885
+},
+{
+"head": "addūcō -ere -dūxī -ductum",
+"en": "lead to, induce",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "886",
+"n": 886
+},
+{
+"head": "hortor hortārī hortātus sum",
+"en": "urge strongly, advise, exhort",
+"pos": "Verb: Deponent",
+"group": "Speech/Oratory",
+"rank": "887",
+"n": 887
+},
+{
+"head": "reus -ī m.",
+"en": "defendant",
+"pos": "Noun: 2nd Declension",
+"group": "Justice",
+"rank": "888",
+"n": 888
+},
+{
+"head": "scīlicet",
+"en": "certainly, of course",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "889",
+"n": 889
+},
+{
+"head": "comparō -āre",
+"en": "get ready, provide; compare",
+"pos": "Verb: 1st Conjugation",
+"group": "Business/Money",
+"rank": "890",
+"n": 890
+},
+{
+"head": "perpetuus -a -um",
+"en": "unbroken, perpetual",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Lengths of Time",
+"rank": "891",
+"n": 891
+},
+{
+"head": "dēsīderō -āre",
+"en": "long for, desire greatly",
+"pos": "Verb: 1st Conjugation",
+"group": "Love",
+"rank": "892",
+"n": 892
+},
+{
+"head": "celebrō -āre",
+"en": "frequent, throng, crowd",
+"pos": "Verb: 1st Conjugation",
+"group": "The City",
+"rank": "893",
+"n": 893
+},
+{
+"head": "cōnficiō -ficere -fēcī -fectum",
+"en": "complete, accomplish; destroy, kill, consume",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Violence",
+"rank": "894",
+"n": 894
+},
+{
+"head": "intendō -tendere -tendī -tentum:",
+"en": "stretch out, strain",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "895",
+"n": 895
+},
+{
+"head": "iūrō -āre",
+"en": "take an oath, swear; iūs iūrandum, oath",
+"pos": "Verb: 1st Conjugation",
+"group": "Justice",
+"rank": "896",
+"n": 896
+},
+{
+"head": "sōlum",
+"en": "only, merely",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "897",
+"n": 897
+},
+{
+"head": "auctōritās -ātis f.",
+"en": "influence, clout, authority",
+"pos": "Noun: 3rd Declension",
+"group": "Social Life",
+"rank": "898",
+"n": 898
+},
+{
+"head": "iaciō iacere iēcī iactum",
+"en": "throw, hurl",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Athletics",
+"rank": "899",
+"n": 899
+},
+{
+"head": "labōrō -āre",
+"en": "toil, work; be in trouble or distress",
+"pos": "Verb: 1st Conjugation",
+"group": "Business/Money",
+"rank": "900",
+"n": 900
+},
+{
+"head": "liber librī m.",
+"en": "book",
+"pos": "Noun: 2nd Declension",
+"group": "Writing/Poetry",
+"rank": "901",
+"n": 901
+},
+{
+"head": "lūna -ae f.",
+"en": "moon",
+"pos": "Noun: 1st Declension",
+"group": "Air and Fire",
+"rank": "902",
+"n": 902
+},
+{
+"head": "prōtinus",
+"en": "at once, forthwith",
+"pos": "Adverb",
+"group": "Time",
+"rank": "903",
+"n": 903
+},
+{
+"head": "aequē",
+"en": "equally",
+"pos": "Adverb",
+"group": "Justice",
+"rank": "904",
+"n": 904
+},
+{
+"head": "cōnor cōnārī cōnātus sum",
+"en": "try, attempt",
+"pos": "Verb: Deponent",
+"group": "Making/Doing",
+"rank": "905",
+"n": 905
+},
+{
+"head": "cupīdō -inis f.",
+"en": "desire, eagerness, craving",
+"pos": "Noun: 3rd Declension",
+"group": "Love",
+"rank": "906",
+"n": 906
+},
+{
+"head": "ferē",
+"en": "almost",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "907",
+"n": 907
+},
+{
+"head": "īnsula -ae f.:",
+"en": "island",
+"pos": "Noun: 1st Declension",
+"group": "Geography",
+"rank": "908",
+"n": 908
+},
+{
+"head": "fīlia -ae f.; fīlius -ī m.",
+"en": "daughter; son",
+"pos": "Noun: 1st Declension",
+"group": "The Household",
+"rank": "909",
+"n": 909
+},
+{
+"head": "narrō -āre",
+"en": "relate, recount",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "910",
+"n": 910
+},
+{
+"head": "necessitās -tātis f.",
+"en": "necessity, need",
+"pos": "Noun: 3rd Declension",
+"group": "Business/Money",
+"rank": "911",
+"n": 911
+},
+{
+"head": "ēgredior ēgredī ēgressus sum",
+"en": "stride out, depart, disembark from (+ abl.)",
+"pos": "Verb: Deponent",
+"group": "Travel",
+"rank": "912",
+"n": 912
+},
+{
+"head": "poēta -ae m.",
+"en": "poet",
+"pos": "Noun: 1st Declension",
+"group": "Writing/Poetry",
+"rank": "913",
+"n": 913
+},
+{
+"head": "decem",
+"en": "ten",
+"pos": "Adjective: Numeral",
+"group": "Measurement",
+"rank": "914",
+"n": 914
+},
+{
+"head": "amplus -a -um",
+"en": "large, spacious",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "915",
+"n": 915
+},
+{
+"head": "aptus -a -um",
+"en": "fit, suitable",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "916",
+"n": 916
+},
+{
+"head": "cōnsequor -sequī -secūtus sum",
+"en": "follow up, overtake, attain",
+"pos": "Verb: Deponent",
+"group": "Motion",
+"rank": "917",
+"n": 917
+},
+{
+"head": "frequēns -ntis",
+"en": "in large numbers, often",
+"pos": "Adjective: 3rd Declension",
+"group": "Measurement",
+"rank": "918",
+"n": 918
+},
+{
+"head": "nūntius -ī m.",
+"en": "messenger; news",
+"pos": "Noun: 2nd Declension",
+"group": "Travel",
+"rank": "919",
+"n": 919
+},
+{
+"head": "condīciō -ōnis f.",
+"en": "agreement, condition",
+"pos": "Noun: 3rd Declension",
+"group": "Business/Money",
+"rank": "920",
+"n": 920
+},
+{
+"head": "convīvium -iī n.",
+"en": "banquet, feast",
+"pos": "Noun: 2nd Declension",
+"group": "Social Life",
+"rank": "921",
+"n": 921
+},
+{
+"head": "foedus -a -um",
+"en": "foul",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Other Senses",
+"rank": "922",
+"n": 922
+},
+{
+"head": "fruor fruī frūctus sum",
+"en": "enjoy the produce of, profit by, use (+ abl.)",
+"pos": "Verb: Deponent",
+"group": "Emotions",
+"rank": "923",
+"n": 923
+},
+{
+"head": "num",
+"en": "interrogative particle implying negative answer",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "924",
+"n": 924
+},
+{
+"head": "albus -a -um",
+"en": "white",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Vision",
+"rank": "925",
+"n": 925
+},
+{
+"head": "damnum -ī n.",
+"en": "damage, injury",
+"pos": "Noun: 2nd Declension",
+"group": "Violence",
+"rank": "926",
+"n": 926
+},
+{
+"head": "frūctus -ūs m.",
+"en": "fruit, crops; enjoyment, delight",
+"pos": "Noun: 4th Declension",
+"group": "Animals/Plants",
+"rank": "927",
+"n": 927
+},
+{
+"head": "cēnseō cēnsēre cēnsuī cēnsum",
+"en": "assess, rate; think, decide",
+"pos": "Verb: 2nd Conjugation",
+"group": "Education/Knowledge",
+"rank": "928",
+"n": 928
+},
+{
+"head": "prōdō prōdere prōdidī prōditum",
+"en": "publish, hand down; give over, betray",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Transport",
+"rank": "929",
+"n": 929
+},
+{
+"head": "prōpōnō -pōnere -posuī -positum",
+"en": "put forth, propose, present",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Speech/Oratory",
+"rank": "930",
+"n": 930
+},
+{
+"head": "īnstituō -stituere -stituī -stitūtum:",
+"en": "undertake; equip",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Making/Doing",
+"rank": "931",
+"n": 931
+},
+{
+"head": "item",
+"en": "likewise",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "932",
+"n": 932
+},
+{
+"head": "magister magistrī m.",
+"en": "master, chief",
+"pos": "Noun: 2nd Declension",
+"group": "Education/Knowledge",
+"rank": "933",
+"n": 933
+},
+{
+"head": "stella -ae f.",
+"en": "star",
+"pos": "Noun: 1st Declension",
+"group": "Air and Fire",
+"rank": "934",
+"n": 934
+},
+{
+"head": "ēdūcō -dūcere -dūxī -ductum",
+"en": "lead forth",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Verbs of Compelling/Directing",
+"rank": "935",
+"n": 935
+},
+{
+"head": "frūmentum -ī n.",
+"en": "grain",
+"pos": "Noun: 2nd Declension",
+"group": "Animals/Plants",
+"rank": "936",
+"n": 936
+},
+{
+"head": "suscipiō -cipere -cēpī ceptum",
+"en": "take up",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Verbs of Transport",
+"rank": "937",
+"n": 937
+},
+{
+"head": "quasi",
+"en": "as if",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "938",
+"n": 938
+},
+{
+"head": "sacerdōs -dōtis m./f.",
+"en": "priest, priestess",
+"pos": "Noun: 3rd Declension",
+"group": "Religion",
+"rank": "939",
+"n": 939
+},
+{
+"head": "vīcīnus -a -um",
+"en": "neighboring, near",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Geography",
+"rank": "940",
+"n": 940
+},
+{
+"head": "caveō cavēre cāvī cautum",
+"en": "be on guard, beware",
+"pos": "Verb: 2nd Conjugation",
+"group": "Violence",
+"rank": "941",
+"n": 941
+},
+{
+"head": "ēligō ēligere ēlēgī ēlēctum",
+"en": "pick out, select",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "The City",
+"rank": "942",
+"n": 942
+},
+{
+"head": "familia -ae f.",
+"en": "household, family",
+"pos": "Noun: 1st Declension",
+"group": "The Household",
+"rank": "943",
+"n": 943
+},
+{
+"head": "paene",
+"en": "almost",
+"pos": "Adverb",
+"group": "Conjunctions/Adverbs",
+"rank": "944",
+"n": 944
+},
+{
+"head": "praecipiō -cipere -cēpī -ceptum",
+"en": "anticipate, advise, warn",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Speech/Oratory",
+"rank": "945",
+"n": 945
+},
+{
+"head": "sānus -a -um",
+"en": "sound, sane",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Life and Being",
+"rank": "946",
+"n": 946
+},
+{
+"head": "potis -e",
+"en": "powerful, able",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "947",
+"n": 947
+},
+{
+"head": "prīncipium -ī n.",
+"en": "beginning",
+"pos": "Noun: 2nd Declension",
+"group": "Time",
+"rank": "948",
+"n": 948
+},
+{
+"head": "sepulcrum -ī n.",
+"en": "place of burial, tomb, grave",
+"pos": "Noun: 2nd Declension",
+"group": "Life and Being",
+"rank": "949",
+"n": 949
+},
+{
+"head": "mortālis -e",
+"en": "liable to death, mortal; (as subst.) a mortal",
+"pos": "Adjective: 3rd Declension",
+"group": "Life and Being",
+"rank": "950",
+"n": 950
+},
+{
+"head": "epistula -ae f.",
+"en": "letter",
+"pos": "Noun: 1st Declension",
+"group": "Writing/Poetry",
+"rank": "951",
+"n": 951
+},
+{
+"head": "inimīcus -a -um:",
+"en": "unfriendly; (as subst.) enemy",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "952",
+"n": 952
+},
+{
+"head": "interrogō -āre",
+"en": "put a question to, ask (+ acc.)",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "953",
+"n": 953
+},
+{
+"head": "cōnsuētūdo -inis f.",
+"en": "custom, habit",
+"pos": "Noun: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "954",
+"n": 954
+},
+{
+"head": "illūc",
+"en": "to that place",
+"pos": "Adverb",
+"group": "Place",
+"rank": "955",
+"n": 955
+},
+{
+"head": "dīgnitās -ātis f.",
+"en": "worth, reputation, honor",
+"pos": "Noun: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "956",
+"n": 956
+},
+{
+"head": "fugō -āre",
+"en": "put to flight",
+"pos": "Verb: 1st Conjugation",
+"group": "Travel",
+"rank": "957",
+"n": 957
+},
+{
+"head": "afficiō -ficere -fēcī -fectum",
+"en": "affect, visit with (+ abl.)",
+"pos": "Verb: 3rd Conjugation -iō",
+"group": "Social Life",
+"rank": "958",
+"n": 958
+},
+{
+"head": "adhibeō -hibēre -hibuī -hibitum",
+"en": "apply",
+"pos": "Verb: 2nd Conjugation",
+"group": "Making/Doing",
+"rank": "959",
+"n": 959
+},
+{
+"head": "caelestis -e",
+"en": "from or of heaven; caelestēs, the gods",
+"pos": "Adjective: 3rd Declension",
+"group": "Air and Fire",
+"rank": "960",
+"n": 960
+},
+{
+"head": "mulier -eris f.",
+"en": "woman",
+"pos": "Noun: 3rd Declension",
+"group": "People",
+"rank": "961",
+"n": 961
+},
+{
+"head": "dīvus -a -um",
+"en": "divine, godlike; (as subst.) a god",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Religion",
+"rank": "962",
+"n": 962
+},
+{
+"head": "arbitror arbitrārī arbitrātus sum",
+"en": "consider, think",
+"pos": "Verb: Deponent",
+"group": "Education/Knowledge",
+"rank": "963",
+"n": 963
+},
+{
+"head": "posteā",
+"en": "afterwards",
+"pos": "Adverb",
+"group": "Time",
+"rank": "964",
+"n": 964
+},
+{
+"head": "aedēs -is f.",
+"en": "building; (pl.) house",
+"pos": "Noun: 3rd Declension",
+"group": "The House",
+"rank": "965",
+"n": 965
+},
+{
+"head": "fābula -ae f.",
+"en": "account, tale, story",
+"pos": "Noun: 1st Declension",
+"group": "Writing/Poetry",
+"rank": "966",
+"n": 966
+},
+{
+"head": "celeriter",
+"en": "quickly",
+"pos": "Adverb",
+"group": "Time",
+"rank": "967",
+"n": 967
+},
+{
+"head": "plērus- plēra- plērumque",
+"en": "the greater part, very many, most, the majority",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Measurement",
+"rank": "968",
+"n": 968
+},
+{
+"head": "quiēscō quiēscere quiēvī quiētum",
+"en": "keep quiet; sleep",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Life and Being",
+"rank": "969",
+"n": 969
+},
+{
+"head": "quotiēns",
+"en": "interr. how many times? how often? rel. as often as, whenever",
+"pos": "Adverb",
+"group": "Pronouns/Interrogatives",
+"rank": "970",
+"n": 970
+},
+{
+"head": "scientia -ae f.",
+"en": "knowledge",
+"pos": "Noun: 1st Declension",
+"group": "Education/Knowledge",
+"rank": "971",
+"n": 971
+},
+{
+"head": "cōnfiteor cōnfitērī cōnfessus sum",
+"en": "admit (a fact), confess (a crime); reveal, disclose",
+"pos": "Verb: Deponent",
+"group": "Justice",
+"rank": "972",
+"n": 972
+},
+{
+"head": "dīligō -ligere -lēxī -lēctum",
+"en": "choose, cherish, love",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Love",
+"rank": "973",
+"n": 973
+},
+{
+"head": "plērumque",
+"en": "generally",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "974",
+"n": 974
+},
+{
+"head": "dormiō -īre",
+"en": "sleep",
+"pos": "Verb: 4th Conjugation",
+"group": "Life and Being",
+"rank": "975",
+"n": 975
+},
+{
+"head": "volucris -is f./m.",
+"en": "bird",
+"pos": "Noun: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "976",
+"n": 976
+},
+{
+"head": "volucer -cris -cre",
+"en": "flying",
+"pos": "Adjective: 3rd Declension",
+"group": "Animals/Plants",
+"rank": "977",
+"n": 977
+},
+{
+"head": "creō -āre",
+"en": "produce, create; elect, choose",
+"pos": "Verb: 1st Conjugation",
+"group": "Making/Doing",
+"rank": "978",
+"n": 978
+},
+{
+"head": "fidēlis -e",
+"en": "faithful",
+"pos": "Adjective: 3rd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "979",
+"n": 979
+},
+{
+"head": "indicō -āre",
+"en": "point out, show, make known",
+"pos": "Verb: 1st Conjugation",
+"group": "Speech/Oratory",
+"rank": "980",
+"n": 980
+},
+{
+"head": "hodiē",
+"en": "today",
+"pos": "Adverb",
+"group": "Lengths of Time",
+"rank": "981",
+"n": 981
+},
+{
+"head": "disciplīna -ae f.",
+"en": "training, instruction; learning, discipline",
+"pos": "Noun: 1st Declension",
+"group": "Education/Knowledge",
+"rank": "982",
+"n": 982
+},
+{
+"head": "vērē",
+"en": "truly",
+"pos": "Adverb",
+"group": "Speech/Oratory",
+"rank": "983",
+"n": 983
+},
+{
+"head": "aegrē",
+"en": "with difficulty",
+"pos": "Adverb",
+"group": "Life and Being",
+"rank": "984",
+"n": 984
+},
+{
+"head": "fore",
+"en": "",
+"pos": "Verb: Irregular",
+"group": "Life and Being",
+"rank": "985",
+"n": 985
+},
+{
+"head": "advertō -vertere -vertī -versum",
+"en": "turn towards",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "986",
+"n": 986
+},
+{
+"head": "adveniō -īre -vēnī -ventum",
+"en": "come to, arrive at",
+"pos": "Verb: 4th Conjugation",
+"group": "Travel",
+"rank": "987",
+"n": 987
+},
+{
+"head": "pendō pendere pependī pēnsum",
+"en": "weigh, hang, suspend; pay",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Business/Money",
+"rank": "988",
+"n": 988
+},
+{
+"head": "studeō -ēre -uī",
+"en": "be eager, be zealous, care for (+ dat.)",
+"pos": "Verb: 2nd Conjugation",
+"group": "Emotions",
+"rank": "989",
+"n": 989
+},
+{
+"head": "ascendō -ere -scendī -scēnsum",
+"en": "climb up, ascend",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Travel",
+"rank": "990",
+"n": 990
+},
+{
+"head": "vulgō",
+"en": "commonly",
+"pos": "Adverb",
+"group": "The City",
+"rank": "991",
+"n": 991
+},
+{
+"head": "breviter",
+"en": "briefly",
+"pos": "Adverb",
+"group": "Measurement",
+"rank": "992",
+"n": 992
+},
+{
+"head": "fors fortis f.",
+"en": "chance",
+"pos": "Noun: 3rd Declension",
+"group": "Religion",
+"rank": "993",
+"n": 993
+},
+{
+"head": "fēlīciter",
+"en": "luckily",
+"pos": "Adverb",
+"group": "Personality Traits/Characteristics",
+"rank": "994",
+"n": 994
+},
+{
+"head": "revertō -vertere -vertī",
+"en": "turn back",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Motion",
+"rank": "995",
+"n": 995
+},
+{
+"head": "ēdīcō -dīcere -dīxī -dictum",
+"en": "declare",
+"pos": "Verb: 3rd Conjugation -ō",
+"group": "Speech/Oratory",
+"rank": "996",
+"n": 996
+},
+{
+"head": "mundus -a -um",
+"en": "clean, neat, elegant",
+"pos": "Adjective: 1st and 2nd Declension",
+"group": "Personality Traits/Characteristics",
+"rank": "997",
+"n": 997
+}
+]

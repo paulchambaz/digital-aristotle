@@ -1,0 +1,217 @@
+package viz
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+)
+
+// Rings are up to three concentric arcs with the main figure in the middle.
+templ Rings(rings []Ring, big, small string) {
+	<div class="flex items-center gap-5">
+		<svg class="size-40 shrink-0" viewBox="0 0 160 160" role="img" aria-label={ ringsLabel(rings) }>
+			for i, r := range rings {
+				{{ radius := float64(68 - i*16) }}
+				<circle class="ringtrack" cx="80" cy="80" r={ f(radius) } stroke-width="11"></circle>
+				if r.Value > 0 {
+					<circle class="ringval" cx="80" cy="80" r={ f(radius) } stroke-width="11" stroke={ r.Color } stroke-dasharray={ dash(radius, r.Value) }></circle>
+				}
+			}
+			<text x="80" y="82" text-anchor="middle" class="tnum" fill="currentColor" style="font-family:var(--font-serif);font-size:30px;font-weight:600">{ big }</text>
+			<text x="80" y="100" text-anchor="middle" class="axis">{ small }</text>
+		</svg>
+		<ul class="flex min-w-0 flex-col gap-2 text-sm">
+			for _, r := range rings {
+				<li class="flex items-center gap-2">
+					<span class="legend-dot" style={ "background:" + r.Color }></span>
+					<span class="text-ink-2">{ r.Label }</span>
+					<span class="font-semibold tnum">{ r.Text }</span>
+				</li>
+			}
+		</ul>
+	</div>
+}
+
+func ringsLabel(rings []Ring) string {
+	s := "Anneaux : "
+	for i, r := range rings {
+		if i > 0 {
+			s += ", "
+		}
+		s += r.Label + " " + r.Text
+	}
+	return s
+}
+
+var months = [...]string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."}
+
+// Heatmap is the work of each day, weeks in columns.
+templ Heatmap(weeks [][]Cell) {
+	{{ pitch, left, top := 15, 26, 16 }}
+	<svg class="heat mx-auto w-full" style={ fmt.Sprintf("max-width:%dpx", (left+len(weeks)*pitch)*18/10) } viewBox={ fmt.Sprintf("0 0 %d %d", left+len(weeks)*pitch, top+7*pitch) } role="img" aria-label="Activité des dernières semaines">
+		for d, name := range []string{"L", "M", "M", "J", "V", "S", "D"} {
+			if d%2 == 0 {
+				<text class="axis" x="0" y={ strconv.Itoa(top + d*pitch + 10) } style="font-size:10px">{ name }</text>
+			}
+		}
+		for w, week := range weeks {
+			if w == 0 || week[0].Date.Month() != weeks[w-1][0].Date.Month() {
+				<text class="axis" x={ strconv.Itoa(left + w*pitch) } y="10" style="font-size:10px">{ months[week[0].Date.Month()-1] }</text>
+			}
+			for d, c := range week {
+				if !c.Future {
+					<rect
+						class={ "cell", fmt.Sprintf("h%d", c.Level), templ.KV("today", c.Today) }
+						x={ strconv.Itoa(left + w*pitch) }
+						y={ strconv.Itoa(top + d*pitch) }
+						width="12"
+						height="12"
+						style={ fmt.Sprintf("animation-delay:%dms", w*12) }
+					>
+						<title>{ c.Title() }</title>
+					</rect>
+				}
+			}
+		}
+	</svg>
+	<p class="mx-auto mt-2 flex items-center justify-end gap-1.5 text-xs text-ink-3" style={ fmt.Sprintf("max-width:%dpx", (left+len(weeks)*pitch)*18/10) }>
+		moins
+		<svg class="heat" width="76" height="12" viewBox="0 0 76 12" aria-hidden="true">
+			for i := range 5 {
+				<rect class={ fmt.Sprintf("h%d", i) } x={ strconv.Itoa(i * 16) } y="0" width="12" height="12"></rect>
+			}
+		</svg>
+		plus
+	</p>
+}
+
+// Forecast is the cards to review, day after day.
+templ Forecast(bars []Bar) {
+	{{ top := 1 }}
+	for _, b := range bars {
+		{{ top = max(top, b.N) }}
+	}
+	{{ w, h, base := 28, 110, 90 }}
+	<svg class="bars w-full" viewBox={ fmt.Sprintf("0 0 %d %d", len(bars)*w, h) } role="img" aria-label="Cartes à revoir les jours à venir">
+		for i, b := range bars {
+			{{ bh := math.Max(2, float64(b.N)/float64(top)*float64(base-16)) }}
+			<rect class={ "b", templ.KV("today", b.Today) } x={ strconv.Itoa(i*w + 4) } y={ f(float64(base) - bh) } width={ strconv.Itoa(w - 8) } height={ f(bh) } rx="4" style={ fmt.Sprintf("animation-delay:%dms", i*30) }>
+				<title>{ fmt.Sprintf("%s : %d cartes", b.Label, b.N) }</title>
+			</rect>
+			if b.N > 0 {
+				<text class="axis" x={ strconv.Itoa(i*w + w/2) } y={ f(float64(base) - bh - 4) } text-anchor="middle" style="font-size:10px">{ strconv.Itoa(b.N) }</text>
+			}
+			<text class="axis" x={ strconv.Itoa(i*w + w/2) } y={ strconv.Itoa(base + 16) } text-anchor="middle" style="font-size:10px">{ b.Label }</text>
+		}
+	</svg>
+}
+
+// ForgetCurve is what would be left of the cards after some days without review.
+templ ForgetCurve(r Retention) {
+	{{ width, height, left, right, top, bottom := 460, 190, 40, 440, 14, 160 }}
+	{{ y := func(v float64) float64 { return float64(bottom) - (v-0.4)/0.6*float64(bottom-top) } }}
+	{{ line, area := forgetPath(r, left, right, bottom, y) }}
+	<svg class="chart w-full" viewBox={ fmt.Sprintf("0 0 %d %d", width, height) } role="img" aria-label={ fmt.Sprintf("Courbe d'oubli : %s dans 7 jours, %s dans 30 jours", pct(r.At(7)), pct(r.At(30))) }>
+		<defs>
+			<linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+				<stop offset="0" stop-color="var(--gold)" stop-opacity="0.35"></stop>
+				<stop offset="1" stop-color="var(--gold)" stop-opacity="0"></stop>
+			</linearGradient>
+		</defs>
+		for _, p := range []float64{0.5, 0.7, 0.9} {
+			<line class="grid" x1={ strconv.Itoa(left) } x2={ strconv.Itoa(right) } y1={ f(y(p)) } y2={ f(y(p)) } if p == 0.9 {
+				stroke-dasharray="4 4"
+			}></line>
+			<text class="axis" x={ strconv.Itoa(left - 6) } y={ f(y(p) + 4) } text-anchor="end">{ pct(p) }</text>
+		}
+		<path class="chart-area" d={ area }></path>
+		<polyline class="curve" points={ line }></polyline>
+		for _, d := range []int{0, 7, 14, 30} {
+			{{ x := float64(left) + float64(d)/30*float64(right-left) }}
+			<circle class="dot" cx={ f(x) } cy={ f(y(r.At(d))) } r="4"><title>{ fmt.Sprintf("Dans %d j : %s", d, pct(r.At(d))) }</title></circle>
+			<text class="axis" x={ f(x) } y={ strconv.Itoa(bottom + 18) } text-anchor="middle">
+				if d == 0 {
+					auj.
+				} else {
+					{ fmt.Sprintf("+%d j", d) }
+				}
+			</text>
+		}
+	</svg>
+}
+
+func forgetPath(r Retention, left, right, bottom int, y func(float64) float64) (line, area string) {
+	var pts []string
+	for d := 0; d <= 30; d++ {
+		pts = append(pts, f(float64(left)+float64(d)/30*float64(right-left))+","+f(y(r.At(d))))
+	}
+	line = ""
+	for i, p := range pts {
+		if i > 0 {
+			line += " "
+		}
+		line += p
+	}
+	area = "M" + pts[0]
+	for _, p := range pts[1:] {
+		area += " L" + p
+	}
+	area += fmt.Sprintf(" L%d,%d L%d,%d Z", right, bottom, left, bottom)
+	return line, area
+}
+
+// Radar compares the parts of a course.
+templ Radar(axes []Axis) {
+	{{ c, radius := 150.0, 100.0 }}
+	<svg class="radar mx-auto w-full" viewBox="-70 0 440 300" role="img" aria-label="Maîtrise par chapitre">
+		for _, k := range []float64{0.25, 0.5, 0.75, 1} {
+			<polygon class="web" points={ radarPoints(axes, c, radius*k, func(Axis) float64 { return 1 }) }></polygon>
+		}
+		for i := range axes {
+			{{ x, y := radarAt(i, len(axes), c, radius) }}
+			<line class="web" x1={ f(c) } y1={ f(c) } x2={ f(x) } y2={ f(y) }></line>
+		}
+		<polygon class="seen" points={ radarPoints(axes, c, radius, func(a Axis) float64 { return a.Seen }) }></polygon>
+		<polygon class="shape" points={ radarPoints(axes, c, radius, func(a Axis) float64 { return a.Done }) }></polygon>
+		for i, a := range axes {
+			{{ x, y := radarAt(i, len(axes), c, radius+18) }}
+			<text class="axis" x={ f(x) } y={ f(y + 4) } text-anchor={ radarAnchor(x, c) } style="font-size:12px"><title>{ a.Label + " : " + pct(a.Done) + " maîtrisé, " + pct(a.Seen) + " commencé" }</title>{ a.Label }</text>
+		}
+	</svg>
+}
+
+func radarAt(i, n int, c, r float64) (float64, float64) {
+	a := 2*math.Pi*float64(i)/float64(n) - math.Pi/2
+	return c + r*math.Cos(a), c + r*math.Sin(a)
+}
+
+func radarPoints(axes []Axis, c, r float64, value func(Axis) float64) string {
+	s := ""
+	for i, a := range axes {
+		x, y := radarAt(i, len(axes), c, r*max(value(a), 0.04))
+		if i > 0 {
+			s += " "
+		}
+		s += f(x) + "," + f(y)
+	}
+	return s
+}
+
+func radarAnchor(x, c float64) string {
+	switch {
+	case x > c+8:
+		return "start"
+	case x < c-8:
+		return "end"
+	}
+	return "middle"
+}
+
+// Segments is a level out of five; the fourth one is the goal.
+templ Segments(level int) {
+	<span class="seg" role="img" aria-label={ fmt.Sprintf("niveau %d sur 5", level) }>
+		for i := range 5 {
+			<i class={ templ.KV("on", i < level), templ.KV("ok", i < level && level >= 4), templ.KV("goal", i == 3) }></i>
+		}
+	</span>
+}

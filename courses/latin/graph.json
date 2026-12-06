@@ -1,0 +1,551 @@
+{
+ "nodes": [
+  {
+   "id": "prononciation-accent",
+   "title": "Prononciation, quantité et accent tonique",
+   "source": "00-notions-preliminaires:1-21",
+   "requires": []
+  },
+  {
+   "id": "construction-latine",
+   "title": "Ordre des mots : la phrase latine face à la phrase française",
+   "source": "00-notions-preliminaires#LA CONSTRUCTION LATINE",
+   "requires": []
+  },
+  {
+   "id": "cas-et-declinaisons",
+   "title": "Les six cas et les cinq déclinaisons",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "prononciation-accent"
+   ]
+  },
+  {
+   "id": "declinaison-1",
+   "title": "Première déclinaison (rosa)",
+   "source": "01-declinaisons:26-34",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "declinaison-2",
+   "title": "Deuxième déclinaison (dominus, puer, bellum)",
+   "source": "01-declinaisons:35-52",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "declinaison-3-ium",
+   "title": "Troisième déclinaison : génitif pluriel en -ium (parisyllabiques, neutres en -e)",
+   "source": "01-declinaisons:53-75",
+   "requires": [
+    "declinaison-1",
+    "declinaison-2"
+   ]
+  },
+  {
+   "id": "declinaison-3-um",
+   "title": "Troisième déclinaison : génitif pluriel en -um (rex, nomen)",
+   "source": "01-declinaisons:76-83",
+   "requires": [
+    "declinaison-3-ium"
+   ]
+  },
+  {
+   "id": "substantifs-irreguliers",
+   "title": "Substantifs irréguliers (vis, bos, Juppiter…)",
+   "source": "01-declinaisons:84-89",
+   "requires": [
+    "declinaison-3-um"
+   ]
+  },
+  {
+   "id": "declinaisons-4-5",
+   "title": "Quatrième et cinquième déclinaisons (manus, res)",
+   "source": "01-declinaisons:90-96",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "remarques-declinaisons",
+   "title": "Remarques générales : genre, locatif, mots grecs",
+   "source": "01-declinaisons:97-109",
+   "requires": [
+    "declinaison-1",
+    "declinaison-2",
+    "declinaison-3-ium",
+    "declinaisons-4-5"
+   ]
+  },
+  {
+   "id": "adjectifs-1e-2e-classe",
+   "title": "Adjectifs de la 1re et 2e classe (bonus, -a, -um ; -er)",
+   "source": "01-declinaisons:26-52",
+   "requires": [
+    "declinaison-1",
+    "declinaison-2"
+   ]
+  },
+  {
+   "id": "adjectifs-3e-classe",
+   "title": "Adjectifs de la 3e classe (fortis, prudens, ingens)",
+   "source": "01-declinaisons:53-83",
+   "requires": [
+    "declinaison-3-um",
+    "adjectifs-1e-2e-classe"
+   ]
+  },
+  {
+   "id": "comparatif-superlatif",
+   "title": "Comparatif et superlatif",
+   "source": "02-adjectif:111-124",
+   "requires": [
+    "adjectifs-1e-2e-classe",
+    "adjectifs-3e-classe"
+   ]
+  },
+  {
+   "id": "comparatifs-remarques",
+   "title": "Remarques sur les comparatifs et superlatifs",
+   "source": "02-adjectif:125-130",
+   "requires": [
+    "comparatif-superlatif"
+   ]
+  },
+  {
+   "id": "nombres-cardinaux-ordinaux",
+   "title": "Noms de nombre cardinaux et ordinaux",
+   "source": "03-noms-de-nombre:132-135",
+   "requires": [
+    "adjectifs-1e-2e-classe"
+   ]
+  },
+  {
+   "id": "nombres-distributifs-fractions",
+   "title": "Distributifs, multiplicatifs et fractions",
+   "source": "03-noms-de-nombre:136-146",
+   "requires": [
+    "nombres-cardinaux-ordinaux"
+   ]
+  },
+  {
+   "id": "verbe-notions",
+   "title": "Le verbe : personnes, temps, modes, voix, radicaux",
+   "source": "05-verbe:203-206",
+   "requires": [
+    "prononciation-accent"
+   ]
+  },
+  {
+   "id": "verbe-sum",
+   "title": "Le verbe sum (être)",
+   "source": "05-verbe:207-207",
+   "requires": [
+    "verbe-notions"
+   ]
+  },
+  {
+   "id": "conjugaison-1-actif",
+   "title": "Première conjugaison, voix active (amare)",
+   "source": "05-verbe:208-208",
+   "requires": [
+    "verbe-sum"
+   ]
+  },
+  {
+   "id": "conjugaison-2-actif",
+   "title": "Deuxième conjugaison, voix active (delere)",
+   "source": "05-verbe:209-209",
+   "requires": [
+    "conjugaison-1-actif"
+   ]
+  },
+  {
+   "id": "conjugaison-3-actif",
+   "title": "Troisième conjugaison, voix active (legere, capere)",
+   "source": "05-verbe:210-212",
+   "requires": [
+    "conjugaison-2-actif"
+   ]
+  },
+  {
+   "id": "conjugaison-4-actif",
+   "title": "Quatrième conjugaison, voix active (audire)",
+   "source": "05-verbe:212-213",
+   "requires": [
+    "conjugaison-3-actif"
+   ]
+  },
+  {
+   "id": "formation-des-temps",
+   "title": "Formation des temps : thèmes du présent, du parfait, du supin",
+   "source": "05-verbe:213-221",
+   "requires": [
+    "conjugaison-4-actif"
+   ]
+  },
+  {
+   "id": "parfaits-supins-irreguliers",
+   "title": "Parfaits et supins irréguliers",
+   "source": "05-verbe:222-229",
+   "requires": [
+    "formation-des-temps"
+   ]
+  },
+  {
+   "id": "formes-verbales-diverses",
+   "title": "Formes verbales diverses (contractions, formes archaïques)",
+   "source": "05-verbe:230-232",
+   "requires": [
+    "formation-des-temps"
+   ]
+  },
+  {
+   "id": "emploi-temps-modes-actif",
+   "title": "Emploi des temps et des modes à l'actif",
+   "source": "05-verbe:233-240",
+   "requires": [
+    "formation-des-temps"
+   ]
+  },
+  {
+   "id": "passif-formes",
+   "title": "Voix passive : formes",
+   "source": "05-verbe:241-246",
+   "requires": [
+    "conjugaison-4-actif",
+    "formation-des-temps"
+   ]
+  },
+  {
+   "id": "passif-emploi-on",
+   "title": "Emploi du passif et manières de rendre « on »",
+   "source": "05-verbe:247-255",
+   "requires": [
+    "passif-formes"
+   ]
+  },
+  {
+   "id": "verbes-deponents",
+   "title": "Verbes déponents",
+   "source": "05-verbe:256-270",
+   "requires": [
+    "passif-formes"
+   ]
+  },
+  {
+   "id": "verbes-irreguliers",
+   "title": "Verbes irréguliers (possum, volo, fero, eo, fio…)",
+   "source": "05-verbe:271-277",
+   "requires": [
+    "parfaits-supins-irreguliers"
+   ]
+  },
+  {
+   "id": "verbes-defectifs-impersonnels",
+   "title": "Verbes défectifs et impersonnels",
+   "source": "05-verbe:278-288",
+   "requires": [
+    "verbes-irreguliers"
+   ]
+  },
+  {
+   "id": "pronoms-personnels",
+   "title": "Pronoms personnels et réfléchis (ego, tu, se)",
+   "source": "04-pronoms:147-152",
+   "requires": [
+    "remarques-declinaisons"
+   ]
+  },
+  {
+   "id": "adjectifs-possessifs",
+   "title": "Adjectifs possessifs (meus, suus)",
+   "source": "04-pronoms:153-155",
+   "requires": [
+    "pronoms-personnels"
+   ]
+  },
+  {
+   "id": "pronoms-demonstratifs",
+   "title": "Pronoms démonstratifs (hic, iste, ille, is, idem, ipse)",
+   "source": "04-pronoms:156-166",
+   "requires": [
+    "adjectifs-1e-2e-classe"
+   ]
+  },
+  {
+   "id": "pronoms-relatifs-interrogatifs",
+   "title": "Pronoms relatifs et interrogatifs (qui, quis)",
+   "source": "04-pronoms:167-176",
+   "requires": [
+    "pronoms-demonstratifs"
+   ]
+  },
+  {
+   "id": "pronoms-indefinis-1",
+   "title": "Pronoms indéfinis I (quis, aliquis, quidam, quisque…)",
+   "source": "04-pronoms:177-187",
+   "requires": [
+    "pronoms-relatifs-interrogatifs"
+   ]
+  },
+  {
+   "id": "pronoms-indefinis-2",
+   "title": "Pronoms indéfinis II (quisquam, nemo, nullus, alter, alius…)",
+   "source": "04-pronoms:188-201",
+   "requires": [
+    "pronoms-indefinis-1"
+   ]
+  },
+  {
+   "id": "adverbes-maniere-lieu",
+   "title": "Adverbes de manière et de lieu",
+   "source": "06-adverbe:290-294",
+   "requires": [
+    "comparatif-superlatif"
+   ]
+  },
+  {
+   "id": "adverbes-quantite-negation",
+   "title": "Adverbes de quantité, numéraux, négation, interrogation",
+   "source": "06-adverbe:295-308",
+   "requires": [
+    "adverbes-maniere-lieu"
+   ]
+  },
+  {
+   "id": "prepositions-accusatif",
+   "title": "Prépositions avec l'accusatif",
+   "source": "07-preposition:310-311",
+   "requires": [
+    "remarques-declinaisons"
+   ]
+  },
+  {
+   "id": "prepositions-ablatif-mixtes",
+   "title": "Prépositions avec l'ablatif ou les deux cas ; remarques",
+   "source": "07-preposition:312-318",
+   "requires": [
+    "prepositions-accusatif"
+   ]
+  },
+  {
+   "id": "prepositions-composition",
+   "title": "Prépositions dans les mots composés",
+   "source": "07-preposition:319-339",
+   "requires": [
+    "prepositions-ablatif-mixtes"
+   ]
+  },
+  {
+   "id": "conjonctions-coordination",
+   "title": "Conjonctions de coordination",
+   "source": "08-conjonction:340-346",
+   "requires": [
+    "remarques-declinaisons"
+   ]
+  },
+  {
+   "id": "interjections-derivation",
+   "title": "Interjections, dérivation et composition",
+   "source": "09-interjection-derivation:347-353",
+   "requires": [
+    "prepositions-composition"
+   ]
+  },
+  {
+   "id": "accord",
+   "title": "Syntaxe d'accord (sujet, verbe, adjectif, apposition)",
+   "source": "10-syntaxe-accord:354-368",
+   "requires": [
+    "adjectifs-1e-2e-classe",
+    "conjugaison-4-actif"
+   ]
+  },
+  {
+   "id": "complements-nom-adjectif",
+   "title": "Compléments du substantif et de l'adjectif (génitif, datif)",
+   "source": "11-syntaxe-complement:369-376",
+   "requires": [
+    "accord"
+   ]
+  },
+  {
+   "id": "complements-comparatif-pronom",
+   "title": "Compléments du comparatif, du superlatif et du pronom",
+   "source": "11-syntaxe-complement:377-379",
+   "requires": [
+    "comparatif-superlatif",
+    "complements-nom-adjectif"
+   ]
+  },
+  {
+   "id": "verbe-accusatif",
+   "title": "Compléments du verbe : accusatif",
+   "source": "11-syntaxe-complement:380-386",
+   "requires": [
+    "accord"
+   ]
+  },
+  {
+   "id": "verbe-genitif",
+   "title": "Compléments du verbe : génitif",
+   "source": "11-syntaxe-complement:387-391",
+   "requires": [
+    "verbe-accusatif"
+   ]
+  },
+  {
+   "id": "verbe-datif",
+   "title": "Compléments du verbe : datif",
+   "source": "11-syntaxe-complement:392-399",
+   "requires": [
+    "verbe-accusatif"
+   ]
+  },
+  {
+   "id": "verbe-ablatif",
+   "title": "Compléments du verbe : ablatif",
+   "source": "11-syntaxe-complement:400-404",
+   "requires": [
+    "verbe-accusatif"
+   ]
+  },
+  {
+   "id": "agent-instrument-cause",
+   "title": "Agent, instrument, manière, cause",
+   "source": "11-syntaxe-complement:405-412",
+   "requires": [
+    "passif-formes",
+    "verbe-ablatif"
+   ]
+  },
+  {
+   "id": "complements-de-lieu",
+   "title": "Compléments de lieu (ubi, quo, unde, qua)",
+   "source": "11-syntaxe-complement:413-419",
+   "requires": [
+    "verbe-accusatif",
+    "prepositions-accusatif"
+   ]
+  },
+  {
+   "id": "complements-de-temps",
+   "title": "Compléments de temps et résumé de l'emploi des cas",
+   "source": "11-syntaxe-complement:420-428",
+   "requires": [
+    "complements-de-lieu"
+   ]
+  },
+  {
+   "id": "temps-et-modes-emploi",
+   "title": "Emploi des temps et des modes : récit, ordre, souhait",
+   "source": "12-temps-et-modes:429-440",
+   "requires": [
+    "emploi-temps-modes-actif",
+    "complements-de-temps"
+   ]
+  },
+  {
+   "id": "completives-interrogatives",
+   "title": "Propositions complétives (quod) et interrogatives indirectes",
+   "source": "13-propositions-subordonnees:441-446",
+   "requires": [
+    "temps-et-modes-emploi"
+   ]
+  },
+  {
+   "id": "propositions-infinitives",
+   "title": "Propositions infinitives",
+   "source": "13-propositions-subordonnees:447-456",
+   "requires": [
+    "completives-interrogatives"
+   ]
+  },
+  {
+   "id": "ut-ne-quominus-quin",
+   "title": "Infinitif français rendu par ut, ne, quominus, quin",
+   "source": "13-propositions-subordonnees:457-462",
+   "requires": [
+    "propositions-infinitives"
+   ]
+  },
+  {
+   "id": "circonstancielles-1",
+   "title": "Circonstancielles : cause, concession, temps",
+   "source": "13-propositions-subordonnees:463-469",
+   "requires": [
+    "ut-ne-quominus-quin"
+   ]
+  },
+  {
+   "id": "circonstancielles-2",
+   "title": "Circonstancielles : condition, but, conséquence, comparaison",
+   "source": "13-propositions-subordonnees:470-479",
+   "requires": [
+    "circonstancielles-1"
+   ]
+  },
+  {
+   "id": "relatives-participiales",
+   "title": "Propositions relatives et participiales",
+   "source": "13-propositions-subordonnees:480-488",
+   "requires": [
+    "circonstancielles-2"
+   ]
+  },
+  {
+   "id": "concordance-style-indirect",
+   "title": "Concordance des temps et style indirect",
+   "source": "14-concordance-des-temps:489-500",
+   "requires": [
+    "relatives-participiales"
+   ]
+  },
+  {
+   "id": "metrique-prosodie",
+   "title": "Métrique et prosodie (hexamètre, pentamètre)",
+   "source": "15-annexes:501-510",
+   "requires": [
+    "prononciation-accent"
+   ]
+  },
+  {
+   "id": "romain-noms-mesures-calendrier",
+   "title": "Noms romains, poids et mesures, calendrier",
+   "source": "15-annexes:511-524",
+   "requires": []
+  },
+  {
+   "id": "latinismes-noms-adjectifs-pronoms",
+   "title": "Latinismes et gallicismes : substantif, adjectif, pronoms",
+   "source": "01-declinaisons#LATINISMES ET GALLICISMES;02-adjectif#Latinismes et gallicismes;04-pronoms#LATINISMES ET GALLICISMES",
+   "requires": [
+    "pronoms-relatifs-interrogatifs",
+    "comparatifs-remarques"
+   ]
+  },
+  {
+   "id": "latinismes-verbe-adverbe",
+   "title": "Latinismes et gallicismes : verbe et adverbe",
+   "source": "05-verbe#LATINISMES ET GALLICISMES;06-adverbe#Latinismes et gallicismes",
+   "requires": [
+    "temps-et-modes-emploi",
+    "adverbes-quantite-negation"
+   ]
+  },
+  {
+   "id": "latinismes-locutions-francaises",
+   "title": "Locutions françaises rendues en latin (à, aimer, avoir, faire, savoir…)",
+   "source": "14-concordance-des-temps#Latinismes et gallicismes",
+   "requires": [
+    "concordance-style-indirect",
+    "latinismes-verbe-adverbe"
+   ]
+  }
+ ],
+ "exam_threshold": 70
+}

@@ -1,0 +1,555 @@
+package study
+
+import (
+	"bytes"
+	"fmt"
+	"math"
+	"slices"
+
+	"github.com/yuin/goldmark"
+
+	"github.com/paulchambaz/flash"
+
+	"digital-aristotle/viz"
+	"digital-aristotle/web"
+	"digital-aristotle/web/components/button"
+	"digital-aristotle/web/components/textarea"
+)
+
+var labels = map[Status]string{Locked: "verrouillé", Available: "disponible", Learning: "en cours", Mastered: "maîtrisé"}
+
+func mastered(views []View) (n int) {
+	for _, v := range views {
+		if v.Status == Mastered {
+			n++
+		}
+	}
+	return n
+}
+
+// markdown renders the notes of the tutor, raw HTML left out.
+func markdown(text string) string {
+	var b bytes.Buffer
+	if goldmark.Convert([]byte(text), &b) != nil {
+		return templ.EscapeString(text)
+	}
+	return b.String()
+}
+
+func note(v View) string {
+	switch {
+	case v.Due:
+		return "à réviser"
+	case v.State.Studied():
+		return fmt.Sprintf("%s, %d %%", labels[v.Status], v.State.Percent())
+	default:
+		return labels[v.Status]
+	}
+}
+
+// keywords renders a reference with its keywords marked, raw HTML escaped.
+func keywords(reference string) string {
+	html, err := flash.RenderReference(reference, "", 0)
+	if err != nil {
+		return templ.EscapeString(reference)
+	}
+	return html
+}
+
+templ page(title string) {
+	@web.Layout(title) {
+		@web.Nav()
+		<main id="contenu" class="page">
+			<h1 class="title mb-6">{ title }</h1>
+			{ children... }
+		</main>
+	}
+}
+
+templ narrow(title string) {
+	@web.Layout(title) {
+		@web.Nav()
+		<main id="contenu" class="page medium">
+			{ children... }
+		</main>
+	}
+}
+
+type progressData struct {
+	Views      []View
+	Chapters   []Chapter
+	Axes       []viz.Axis
+	Activity   viz.Activity
+	Weeks      [][]viz.Cell
+	Streak     int
+	Milestones []Milestone
+}
+
+func (d progressData) mastered() int { return mastered(d.Views) }
+
+func percent(a, b int) string { return fmt.Sprintf("%d%%", a*100/max(b, 1)) }
+
+func width(a, b int) string { return fmt.Sprintf("width:%d%%", a*100/max(b, 1)) }
+
+templ stat(label, value, detail string, icon string) {
+	<div class="card tight rise">
+		<p class="eyebrow flex items-center gap-1.5">
+			@web.Icon(icon)
+			{ label }
+		</p>
+		<p class="stat-n mt-2">{ value }</p>
+		<p class="mt-0.5 text-sm text-ink-3">{ detail }</p>
+	</div>
+}
+
+templ listPage(d progressData) {
+	@web.Layout("Progrès") {
+		@web.Nav()
+		<main id="contenu" class="page">
+			<p class="eyebrow">Progrès</p>
+			<h1 class="title mt-1">
+				{ fmt.Sprint(d.mastered()) } étoiles allumées
+				<span class="text-ink-3">{ " " }sur { fmt.Sprint(len(d.Views)) }</span>
+			</h1>
+			<p class="lede">
+				Chaque leçon maîtrisée devient une étoile de la
+				<a class="text-gold-ink underline underline-offset-4" href={ web.Link(ctx, "/map") }>carte</a>. Voici où tu en es, ce qui t'attend et ce qui fragilise ton acquis.
+			</p>
+			<div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+				@stat("Leçons", percent(d.mastered(), len(d.Views)), fmt.Sprintf("%d sur %d maîtrisées", d.mastered(), len(d.Views)), "star")
+				@stat("Série", fmt.Sprint(d.Streak), "jours de suite", "flame")
+				@stat("Vocabulaire", fmt.Sprint(d.Activity.Words), "mots validés", "book")
+				@stat("À revoir", fmt.Sprint(d.Activity.Due), "cartes dues", "cards")
+			</div>
+			<h2 class="h2">Régularité <small>26 dernières semaines</small></h2>
+			<div class="card">
+				@viz.Heatmap(d.Weeks)
+			</div>
+			<div class="mt-8 grid gap-6 md:grid-cols-2">
+				<section>
+					<h2 class="h2 !mt-0">Équilibre du cours</h2>
+					<div class="card">
+						@viz.Radar(d.Axes)
+						<p class="mt-3 flex justify-center gap-5 text-xs text-ink-3">
+							<span><span class="legend-dot bg-gold"></span> maîtrisé</span>
+							<span><span class="legend-dot bg-accent"></span> commencé</span>
+						</p>
+					</div>
+				</section>
+				<section>
+					<h2 class="h2 !mt-0">Révisions à venir</h2>
+					<div class="card">
+						if d.Activity.Retention.Cards == 0 {
+							<p class="text-ink-2">Aucune carte n'a encore été révisée. Dès la première séance, tu verras ici ce qui t'attend dans les deux semaines à venir.</p>
+						} else {
+							@viz.Forecast(d.Activity.Forecast)
+							<h3 class="eyebrow mt-5 mb-1">Ce qui reste en mémoire sans réviser</h3>
+							@viz.ForgetCurve(d.Activity.Retention)
+							<p class="text-sm text-ink-2">Dans une semaine, environ { fmt.Sprintf("%d %%", int(d.Activity.Retention.At(7)*100+0.5)) } de tes cartes seraient encore sues. Réviser remonte la courbe.</p>
+						}
+					</div>
+				</section>
+			</div>
+			<h2 class="h2">Jalons <small>{ fmt.Sprintf("%d sur %d", Reached(d.Milestones), len(d.Milestones)) }</small></h2>
+			<ul class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+				for _, m := range d.Milestones {
+					<li class={ "tile", templ.KV("opacity-70", !m.Done()) }>
+						<p class="flex items-center gap-2 font-semibold">
+							if m.Done() {
+								<span class="grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
+									@web.Icon("check")
+								</span>
+							} else {
+								<span class="grid size-6 place-items-center rounded-full border text-ink-3">
+									@web.Icon("lock")
+								</span>
+							}
+							{ m.Title }
+						</p>
+						<p class="mt-1 text-sm text-ink-3">{ m.Detail }</p>
+						if !m.Done() {
+							<div class="bar mt-2"><i style={ fmt.Sprintf("width:%d%%", int(m.Ratio()*100)) }></i></div>
+							<p class="mt-1 text-xs text-ink-3 tnum">{ fmt.Sprintf("%d / %d", m.Have, m.Goal) }</p>
+						}
+					</li>
+				}
+			</ul>
+			<h2 class="h2">Chapitres</h2>
+			<div class="flex flex-col gap-3">
+				for _, c := range d.Chapters {
+					<details class="card tight group" open?={ c.Started > 0 || (c.Mastered > 0 && c.Mastered < len(c.Views)) }>
+						<summary class="flex cursor-pointer list-none items-center gap-4">
+							<span class="min-w-0 flex-1">
+								<span class="block truncate font-serif text-lg font-semibold">{ c.Label }</span>
+								<span class="mt-1.5 block bar"><i style={ width(c.Mastered, len(c.Views)) }></i></span>
+							</span>
+							<span class="shrink-0 text-sm text-ink-2 tnum">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
+						</summary>
+						<ol class="mt-3 flex flex-col gap-1.5">
+							for _, v := range c.Views {
+								<li>
+									<a class={ "row !py-2", templ.KV("opacity-60", v.Status == Locked) } href={ web.Link(ctx, "/progress/" + v.Node.ID) }>
+										<span class="flex min-w-0 items-center gap-3">
+											@statusDot(v)
+											<span class="truncate">{ v.Node.Title }</span>
+										</span>
+										<span class={ "chip shrink-0", templ.KV("ok", v.Status == Mastered && !v.Due), templ.KV("review", v.Due), templ.KV("gold", v.Status == Learning) }>{ note(v) }</span>
+									</a>
+								</li>
+							}
+						</ol>
+					</details>
+				}
+			</div>
+			<p class="mt-8 flex flex-wrap gap-3">
+				<a class="ghost" href={ web.Link(ctx, "/map") }>Voir la carte</a>
+				<a class="ghost" href={ web.Link(ctx, "/profile") }>Profil des examens</a>
+			</p>
+		</main>
+	}
+}
+
+templ statusDot(v View) {
+	switch {
+		case v.Due:
+			<span class="grid size-6 shrink-0 place-items-center rounded-full text-lilac" style="background:color-mix(in srgb,var(--lilac) 18%,transparent)" title="À réviser">@web.Icon("clock")</span>
+		case v.Status == Mastered:
+			<span class="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" title="Maîtrisé">@web.Icon("check")</span>
+		case v.Status == Learning:
+			<span class="grid size-6 shrink-0 place-items-center rounded-full border border-accent text-accent" title="En cours">@web.Icon("pen")</span>
+		case v.Status == Available:
+			<span class="grid size-6 shrink-0 place-items-center rounded-full border text-foreground" title="Disponible">@web.Icon("arrow")</span>
+		default:
+			<span class="grid size-6 shrink-0 place-items-center rounded-full border text-ink-3" title="Verrouillé">@web.Icon("lock")</span>
+	}
+}
+
+templ action(node, name, label string, variant button.Variant) {
+	<form
+		method="post"
+		action={ web.Link(ctx, "/progress/" + node + "/" + name) }
+		if name == "discard" {
+			data-confirm="Jeter ce brouillon ?"
+		}
+	>
+		@button.Button(button.Props{Type: button.TypeSubmit, Variant: variant}) {
+			{ label }
+		}
+	</form>
+}
+
+// step is what to do next on a node.
+type step struct {
+	Label, Why string
+	Href       string
+}
+
+func (d nodePageData) next(link func(string) string) step {
+	id := d.View.Node.ID
+	begun := d.Deck.Exists && d.Deck.Remaining < d.Deck.Total
+	switch {
+	case d.View.Status == Locked:
+		for _, m := range d.Requires {
+			if slices.Contains(d.View.Missing, m.ID) {
+				return step{"Commencer par « " + Short(m.Title, 40) + " »", "Cette leçon s'ouvre quand ses prérequis sont maîtrisés.", link("/progress/" + m.ID)}
+			}
+		}
+		return step{}
+	case d.View.Status == Mastered && d.View.Due:
+		return step{"Réviser avec le tuteur", "Plus d'une semaine sans y toucher : un rappel fixe l'acquis.", link("/progress/" + id + "/tutor")}
+	case d.View.Status == Mastered:
+		return step{"Relire la fiche", "Maîtrisé. Tu peux la relire quand tu veux.", link("/progress/" + id + "/sheet")}
+	case !d.View.State.Studied() && !begun:
+		return step{"Lire la fiche", "On lit d'abord, on est interrogé ensuite.", link("/progress/" + id + "/sheet")}
+	case d.Deck.Exists && !d.Deck.Validated && d.Deck.Blocked == "":
+		return step{fmt.Sprintf("Apprendre les cartes (%d)", d.Deck.Remaining), "Les cartes fixent le vocabulaire et les formes avant de pratiquer.", link("/cards/" + id)}
+	}
+	return step{"Travailler avec le tuteur", "Le tuteur t'interroge jusqu'à ce que chaque sous-compétence atteigne 4 sur 5.", link("/progress/" + id + "/tutor")}
+}
+
+templ nodePage(d nodePageData) {
+	@web.Layout(d.View.Node.Title) {
+		@web.Nav()
+		<main id="contenu" class="page medium">
+			<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/progress") }>{ d.Chapter }</a></p>
+			<section class="hero mt-3 rise">
+				<div class="flex items-start justify-between gap-4">
+					<div class="min-w-0">
+						<p class="mb-3 flex flex-wrap gap-2">
+							<span class={ "chip", templ.KV("ok", d.View.Status == Mastered && !d.View.Due), templ.KV("review", d.View.Due), templ.KV("gold", d.View.Status == Learning || d.View.Status == Available) }>{ note(d.View) }</span>
+						</p>
+						<h1 class="title">{ d.View.Node.Title }</h1>
+					</div>
+					@nodeRing(d.View)
+				</div>
+				if len(d.Requires) > 0 {
+					<p class="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-2">
+						Prérequis
+						for _, n := range d.Requires {
+							<a class="chip hover:text-foreground" href={ web.Link(ctx, "/progress/" + n.ID) }>
+								if !slices.Contains(d.View.Missing, n.ID) {
+									<span class="text-success">@web.Icon("check")</span>
+								}
+								{ Short(n.Title, 36) }
+							</a>
+						}
+					</p>
+				}
+				{{ next := d.next(func(p string) string { return string(web.Link(ctx, p)) }) }}
+				if next.Href != "" {
+					<div class="mt-6">
+						<a class="cta" href={ templ.SafeURL(next.Href) }>
+							{ next.Label }
+							@web.Icon("arrow")
+						</a>
+						<p class="mt-3 text-sm text-ink-2">{ next.Why }</p>
+					</div>
+				}
+			</section>
+			<ol class="mt-4 grid gap-3 sm:grid-cols-3">
+				@stage("1", "Lire", stageRead(d), web.Link(ctx, "/progress/"+d.View.Node.ID+"/sheet"), d.Written)
+				@stage("2", "Cartes", stageCards(d), "", d.Deck.Validated)
+				@stage("3", "Tuteur", stageTutor(d), "", d.View.Status == Mastered)
+			</ol>
+			<h2 class="h2">Sous-compétences</h2>
+			if len(d.View.State.Skills) == 0 {
+				<p class="text-ink-3">Pas encore évaluées : le tuteur les établit à la première séance.</p>
+			}
+			<ul class="flex flex-col gap-2">
+				for _, k := range d.View.State.Skills {
+					<li class="tile">
+						<div class="flex items-center justify-between gap-4">
+							<span>{ k.Name }</span>
+							@viz.Segments(k.Level)
+						</div>
+						<p class="mt-1 text-sm text-ink-3">{ k.Evidence }, vu le { k.Checked.Local().Format("02/01") }</p>
+					</li>
+				}
+			</ul>
+			if len(d.Exams) > 0 {
+				<h2 class="h2">Examens</h2>
+				<ul class="text-ink-2">
+					for _, line := range d.Exams {
+						<li>{ line }</li>
+					}
+				</ul>
+			}
+			if d.View.State.Notes != "" {
+				<h2 class="h2">Notes du tuteur</h2>
+				<div class="md card text-ink-2">
+					@templ.Raw(markdown(d.View.State.Notes))
+				</div>
+			}
+			if len(d.History) > 0 {
+				<h2 class="h2">Courbe</h2>
+				<div class="card">
+					@history(d.History)
+				</div>
+				<details class="mt-3">
+					<summary class="cursor-pointer text-sm text-ink-3">Tous les enregistrements</summary>
+					<ul class="mt-2 text-sm text-ink-2">
+						for _, h := range d.History {
+							<li>
+								{ h.At.Local().Format("02/01 15:04") } : { fmt.Sprintf("%d %%", h.Percent) }
+								if h.Mastered {
+									, maîtrisé
+								}
+							</li>
+						}
+					</ul>
+				</details>
+			}
+			<h2 class="h2">Les cartes de cette leçon</h2>
+			<div class="card">
+				@deckSection(d)
+			</div>
+		</main>
+	}
+}
+
+func stageRead(d nodePageData) string {
+	if d.Written {
+		return "La fiche est écrite : un résumé fait pour retenir."
+	}
+	return "Le passage du livre, en attendant la fiche."
+}
+
+func stageCards(d nodePageData) string {
+	switch {
+	case !d.Deck.Exists:
+		return "Pas encore de cartes pour cette leçon."
+	case d.Deck.Validated:
+		return fmt.Sprintf("%d cartes apprises.", d.Deck.Total)
+	}
+	return fmt.Sprintf("%d cartes sur %d restent à apprendre.", d.Deck.Remaining, d.Deck.Total)
+}
+
+func stageTutor(d nodePageData) string {
+	switch {
+	case d.View.Status == Mastered:
+		return "Maîtrisé : toutes les sous-compétences à 4 sur 5."
+	case d.View.State.Studied():
+		return fmt.Sprintf("%d %% : continue jusqu'à 4 sur 5 partout.", d.View.State.Percent())
+	}
+	return "Une séance de questions jusqu'à la maîtrise."
+}
+
+templ stage(n, title, text string, href templ.SafeURL, done bool) {
+	<li class="tile">
+		<p class="flex items-center gap-2 font-semibold">
+			<span class={ "grid size-6 place-items-center rounded-full text-xs", templ.KV("bg-primary text-primary-foreground", done), templ.KV("border text-ink-3", !done) }>
+				if done {
+					@web.Icon("check")
+				} else {
+					{ n }
+				}
+			</span>
+			if href != "" {
+				<a class="underline-offset-4 hover:underline" href={ href }>{ title }</a>
+			} else {
+				{ title }
+			}
+		</p>
+		<p class="mt-1 text-sm text-ink-3">{ text }</p>
+	</li>
+}
+
+templ nodeRing(v View) {
+	{{ value := float64(v.State.Percent()) / 100 }}
+	if v.Status == Mastered {
+		{{ value = 1 }}
+	}
+	<svg class="size-24 shrink-0" viewBox="0 0 100 100" role="img" aria-label={ fmt.Sprintf("%d %% de maîtrise", int(value*100)) }>
+		<circle class="ringtrack" cx="50" cy="50" r="42" stroke-width="9"></circle>
+		<circle class="ringval" cx="50" cy="50" r="42" stroke-width="9" stroke="var(--gold)" stroke-dasharray={ fmt.Sprintf("%s %s", f(value*2*math.Pi*42), f(2*math.Pi*42+10)) }></circle>
+		<text x="50" y="58" text-anchor="middle" class="tnum" fill="currentColor" style="font-family:var(--font-serif);font-size:24px;font-weight:600">{ fmt.Sprintf("%d", int(value*100)) }<tspan style="font-size:12px"> %</tspan></text>
+	</svg>
+}
+
+templ deckSection(d nodePageData) {
+	switch  {
+		case d.DeckErr != "":
+			<p class="text-destructive">Paquet illisible : { d.DeckErr }</p>
+		case d.Deck.Exists:
+			if d.Deck.Validated {
+				<p class="text-success">{ fmt.Sprintf("Paquet validé, %d cartes.", d.Deck.Total) }</p>
+			} else {
+				<p>{ fmt.Sprintf("%d cartes à apprendre sur %d.", d.Deck.Remaining, d.Deck.Total) }</p>
+			}
+			if d.Deck.Blocked != "" {
+				<p class="text-ink-2">{ d.Deck.Blocked } <a class="underline" href={ web.Link(ctx, "/") }>Voir quoi faire</a></p>
+			} else {
+				<a class="underline" href={ web.Link(ctx, "/cards/" + d.View.Node.ID) }>Réviser</a>
+			}
+		case !web.Admin(ctx):
+			<p class="text-ink-2">Les cartes de cette leçon ne sont pas encore écrites : demande à un administrateur.</p>
+		case d.Job.Running:
+			<p class="wait text-ink-2" hx-get={ web.URL(ctx, "/progress/" + d.View.Node.ID) } hx-trigger="load delay:3s" hx-target="main" hx-select="main" hx-swap="outerHTML">Claude écrit les cartes…</p>
+		default:
+			if d.Job.Error != "" {
+				<p class="mb-2 text-destructive" role="alert">{ d.Job.Error }</p>
+			}
+			if len(d.Draft) == 0 && len(d.Problems) == 0 {
+				<p class="mb-2 text-ink-2">Pas encore de paquet : cette leçon ne peut pas être maîtrisée.</p>
+				if d.View.Status == Locked {
+					@action(d.View.Node.ID, "write", "Faire écrire les cartes", button.VariantOutline)
+				} else {
+					@action(d.View.Node.ID, "write", "Faire écrire les cartes", button.VariantDefault)
+				}
+			} else {
+				@draft(d)
+			}
+	}
+}
+
+templ draft(d nodePageData) {
+	<p class="mb-2 text-ink-2">{ fmt.Sprintf("Brouillon de %d cartes, à relire : rien ne compte avant ton approbation.", len(d.Draft)) }</p>
+	if len(d.Problems) > 0 {
+		<ul class="mb-2 list-disc pl-6 text-destructive">
+			for _, p := range d.Problems {
+				<li>{ p }</li>
+			}
+		</ul>
+	}
+	<ol class="flex flex-col gap-2">
+		for _, c := range d.Draft {
+			<li class="rounded-lg bg-surface px-4 py-2">
+				<p class="font-semibold">{ c.Concept }</p>
+				<div class="md">
+					@templ.Raw(keywords(c.Reference))
+				</div>
+			</li>
+		}
+	</ol>
+	@review(d.View.Node.ID, len(d.Problems) == 0)
+}
+
+templ sheetPage(d sheetPageData) {
+	@page(d.Node.Title) {
+		<p class="mb-4 flex gap-4 text-sm text-ink-3">
+			if !d.Written {
+				<span>Passage du livre, fiche pas encore écrite.</span>
+			}
+			<a class="underline" href={ web.Link(ctx, "/progress/" + d.Node.ID + "/sheet.pdf") }>PDF</a>
+			<a class="underline" href={ web.Link(ctx, "/progress/" + d.Node.ID) }>Retour à la leçon</a>
+		</p>
+		if !d.Written {
+			<section class="mb-6">
+				@sheetWriting(d)
+			</section>
+		}
+		if d.Error != "" {
+			<p class="whitespace-pre-wrap text-destructive" role="alert">{ d.Error }</p>
+		}
+		<article class="sheet">
+			@templ.Raw(d.HTML)
+		</article>
+	}
+}
+
+templ sheetWriting(d sheetPageData) {
+	switch  {
+		case !web.Admin(ctx):
+		case d.Job.Running:
+			<p class="wait text-ink-2" hx-get={ web.URL(ctx, "/progress/" + d.Node.ID + "/sheet") } hx-trigger="load delay:3s" hx-target="main" hx-select="main" hx-swap="outerHTML">Claude écrit la fiche…</p>
+		default:
+			if d.Job.Error != "" {
+				<p class="mb-2 text-destructive" role="alert">{ d.Job.Error }</p>
+			}
+			if !d.Drafted {
+				@action(d.Node.ID+"/sheet", "write", "Faire écrire la fiche", button.VariantDefault)
+			} else {
+				<div class="card">
+					<p class="mb-2 text-ink-2">Brouillon de la fiche, à relire.</p>
+					if len(d.Problems) > 0 {
+						<ul class="mb-2 list-disc pl-6 whitespace-pre-wrap text-destructive">
+							for _, p := range d.Problems {
+								<li>{ p }</li>
+							}
+						</ul>
+					}
+					<article class="sheet">
+						@templ.Raw(d.Draft)
+					</article>
+					@review(d.Node.ID+"/sheet", len(d.Problems) == 0)
+				</div>
+				<h2 class="mt-6 font-semibold">Passage du livre</h2>
+			}
+	}
+}
+
+// review asks for a correction of a draft, throws it away or approves it.
+templ review(path string, ready bool) {
+	<form class="mt-4 flex flex-col gap-2" method="post" action={ web.Link(ctx, "/progress/" + path + "/write") }>
+		@textarea.Textarea(textarea.Props{Name: "remark", Placeholder: "Ce qu'il faut corriger", Rows: 2, Attributes: templ.Attributes{"required": true, "aria-label": "Remarque"}})
+		@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary, Class: "self-end"}) {
+			Corriger
+		}
+	</form>
+	<div class="mt-4 flex justify-between">
+		@action(path, "discard", "Jeter", button.VariantOutline)
+		if ready {
+			@action(path, "approve", "Approuver", button.VariantDefault)
+		}
+	</div>
+}

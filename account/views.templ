@@ -1,0 +1,198 @@
+package account
+
+import (
+	"strings"
+
+	"digital-aristotle/web"
+	"digital-aristotle/web/components/button"
+)
+
+templ page(title string, signedIn bool) {
+	@web.Layout(title) {
+		if signedIn {
+			@web.TopNav()
+		}
+		<main id="contenu" class="page medium">
+			<h1 class="title mb-6">{ title }</h1>
+			{ children... }
+		</main>
+	}
+}
+
+// auth is the frame of the pages for those not signed in.
+templ auth(title, lede string) {
+	@web.Layout(title) {
+		<main id="contenu" class="page">
+			<div class="auth rise">
+				<p class="flex items-center gap-2 text-gold">@web.Brand()</p>
+				<h1 class="title mt-6">{ title }</h1>
+				<p class="mt-2 text-ink-2">{ lede }</p>
+				<div class="mt-6">
+					{ children... }
+				</div>
+			</div>
+		</main>
+	}
+}
+
+templ field(name, label, kind, value, auto string) {
+	<label class="flex flex-col gap-1.5">
+		<span class="text-sm font-medium text-ink-2">{ label }</span>
+		<input
+			class="input"
+			type={ kind }
+			name={ name }
+			value={ value }
+			autocomplete={ auto }
+			autocapitalize="none"
+			required
+		/>
+	</label>
+}
+
+templ problem(text string) {
+	if text != "" {
+		<p class="mb-3 text-destructive" role="alert">{ text }</p>
+	}
+}
+
+templ submit(label string) {
+	<button class="cta mt-2 w-full" type="submit">{ label }</button>
+}
+
+templ loginPage(name, reason string) {
+	@auth("Content de te revoir", "Reprends là où tu t'étais arrêté.") {
+		@problem(reason)
+		<form class="flex flex-col gap-4" method="post" action="/login">
+			@field("name", "Nom", "text", name, "username")
+			@field("password", "Mot de passe", "password", "", "current-password")
+			@submit("Se connecter")
+		</form>
+		<p class="mt-6 text-center text-sm text-ink-2">Tu as un code d'invitation ? <a class="text-gold-ink underline underline-offset-4" href="/signup">Créer un compte</a></p>
+	}
+}
+
+templ signupPage(name, code, reason string) {
+	@auth("Créer ton compte", "Il faut un code d'invitation : demande-le à la personne qui t'a invité.") {
+		@problem(reason)
+		<form class="flex flex-col gap-4" method="post" action="/signup">
+			@field("code", "Code d'invitation", "text", code, "off")
+			@field("name", "Nom", "text", name, "username")
+			@field("password", "Mot de passe (8 caractères au moins)", "password", "", "new-password")
+			@field("again", "Mot de passe, à nouveau", "password", "", "new-password")
+			@submit("Créer le compte")
+		</form>
+		<p class="mt-6 text-center text-sm text-ink-2">Déjà un compte ? <a class="text-gold-ink underline underline-offset-4" href="/login">Se connecter</a></p>
+	}
+}
+
+templ courseList(courses []Course) {
+	<ul class="grid gap-4 sm:grid-cols-2">
+		for _, c := range courses {
+			<li>
+				<a class="hero group block !p-6 transition-transform hover:-translate-y-0.5" href={ templ.SafeURL("/c/" + c.Name + "/") }>
+					<span class="text-gold">@web.Icon("star")</span>
+					<span class="mt-6 block font-serif text-2xl font-semibold">{ c.Title }</span>
+					<span class="mt-4 inline-flex items-center gap-2 text-sm text-gold-ink">Ouvrir le ciel @web.Icon("arrow")</span>
+				</a>
+			</li>
+		}
+	</ul>
+}
+
+templ coursesPage(courses []Course) {
+	@page("Tes matières", true) {
+		if len(courses) == 0 {
+			<p class="card text-ink-2">Aucune matière ne t'est ouverte pour l'instant : demande à un administrateur.</p>
+		}
+		@courseList(courses)
+	}
+}
+
+templ accountPage(u User, courses []Course, reason string) {
+	@page("Compte de "+u.Name, true) {
+		<h2 class="h2">Matières</h2>
+		if len(courses) == 0 {
+			<p class="text-ink-3">Aucune.</p>
+		}
+		@courseList(courses)
+		<h2 class="h2">Changer de mot de passe</h2>
+		@problem(reason)
+		<form class="flex max-w-sm flex-col gap-3" method="post" action="/account/password">
+			@field("old", "Mot de passe actuel", "password", "", "current-password")
+			@field("password", "Nouveau mot de passe", "password", "", "new-password")
+			@submit("Changer")
+		</form>
+		<form class="mt-8" method="post" action="/logout">
+			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary}) {
+				Se déconnecter
+			}
+		</form>
+	}
+}
+
+templ boxes(courses []Course, checked map[string]bool, disabled bool) {
+	<div class="flex flex-wrap gap-x-4 gap-y-1">
+		for _, c := range courses {
+			<label class="flex items-center gap-2">
+				<input type="checkbox" name="course" value={ c.Name } checked?={ checked[c.Name] } disabled?={ disabled }/>
+				{ c.Title }
+			</label>
+		}
+	</div>
+}
+
+templ adminPage(d adminData) {
+	@page("Administration", true) {
+		<p class="mb-6"><a class="underline" href="/admin/courses">Matières : créer ou compléter</a></p>
+		<h2 class="h2">Comptes</h2>
+		<ul class="flex flex-col gap-3">
+			for _, m := range d.Members {
+				<li class="card tight">
+					<form class="flex flex-col gap-2" method="post" action="/admin/access">
+						<input type="hidden" name="user" value={ m.User.Name }/>
+						<p class="font-semibold">
+							{ m.User.Name }
+							if m.User.Admin {
+								<span class="text-sm font-normal text-ink-3">administrateur, accès à tout</span>
+							}
+						</p>
+						if !m.User.Admin {
+							@boxes(d.Courses, m.Courses, false)
+							@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary, Size: button.SizeSm, Class: "self-start"}) {
+								Enregistrer
+							}
+						}
+					</form>
+				</li>
+			}
+		</ul>
+		<h2 class="h2">Inviter</h2>
+		<form class="flex flex-col gap-3" method="post" action="/admin/invite">
+			@boxes(d.Courses, nil, false)
+			<label class="flex items-center gap-2"><input type="checkbox" name="admin" value="1"/> Administrateur</label>
+			@submit("Créer un code")
+		</form>
+		<ul class="mt-4 flex flex-col gap-2">
+			for _, i := range d.Invites {
+				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 tile">
+					<code class="font-mono">{ i.Code }</code>
+					<span class="text-sm text-ink-3">
+						if i.Admin {
+							administrateur,
+						} else if len(i.Courses) > 0 {
+							{ strings.Join(i.Courses, ", ") },
+						}
+						jusqu'au { i.Expires.Local().Format("02/01") }
+					</span>
+					<form class="ml-auto" method="post" action="/admin/revoke">
+						<input type="hidden" name="code" value={ i.Code }/>
+						@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantGhost, Size: button.SizeSm}) {
+							Annuler
+						}
+					</form>
+				</li>
+			}
+		</ul>
+	}
+}

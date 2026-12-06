@@ -6,18 +6,145 @@ The method: a graph of prerequisites, short readings, Socratic testing, spaced
 repetition, a gate that blocks new material while reviews are due, and timed
 paper exams.
 
-Status: skeleton only, nothing of the method is implemented yet.
+Several accounts, several courses. See [IDEAS.md](IDEAS.md).
+
+## Accounts
+
+Signing up takes an invitation code. The first one is made in a terminal:
+
+    ./target/digital-aristotle invite -admin      # or: go run . invite -admin
+
+An admin makes the other codes on `/admin`, and ticks which account may open which course;
+an admin opens all of them. When the first admin signs up, what was kept in `data/` before
+there were accounts is copied to `data/backup-before-accounts`, then moved to theirs, as the
+course `latin`.
+
+## Courses
+
+A course is a folder of `<-courses>`: `course.json`, `consignes.md` (what the instructions of
+Claude say for this course), `graph.json`, `cours/`, `decks/`, `typ/`. Its students share it.
+What one of them does stays in `data/users/<name>/<course>`, written `<data>` below, and its
+pages are under `/c/<course>/`. Only an admin has Claude write decks and sheets.
+
+`/admin/courses` makes a new one: what you want to learn, source files, then a conversation
+with Claude (`agents/builder`) that writes it in `data/building/<name>`. It can be published
+once the check passes (`digital-aristotle course check <dir>`). The conversation can then go
+on to complete it: its edits reach the students at once, press « Mettre à jour » to reload.
+
+## Cards
+
+`/cards` reviews the decks of `<course>/decks` with the [flash](https://github.com/paulchambaz/flash)
+library: typed answers, spaced repetition, state in `<data>/decks`. It is independent of any
+other flash installation. A deck is synced from its file each time a question is shown;
+**changing the answer of a card resets its progress**, removing a card deletes it.
+
+Grading needs Ollama: `-ollama-url` (or `OLLAMA_URL`), `-ollama-model`, and `OLLAMA_USER`/`OLLAMA_PASSWORD`
+if it is behind basic auth. The dev shell reads them from `.env`, which is not committed.
+
+## Progress
+
+`/progress` shows the graph of `<course>/graph.json`. A node is mastered only with every
+subskill at 4/5 and its deck validated. A node without a deck offers to have Claude write
+one: the draft stays in `<data>/drafts` until you approve it, then goes to `<course>/decks`.
+In Docker the courses are copied into the volume when it is created, and not updated after.
+
+## Tutor
+
+Each node has its own conversation, `/progress/<node>/tutor`; `/tutor` leads to the node to
+work on. Claude gets the method (`agents/aristotle`), the passage of the book, and with each
+message the gate, the saved state and the cards. It records levels, gaps and the summary
+with `<data>/bin/study`, written at startup (`digital-aristotle study` prints the usage),
+and Go refuses what breaks the rules. A locked node has no tutor, a new one neither while the
+gate is closed. These refusals are not a sandbox: Claude has every tool.
+
+## Claude Code
+
+Each message runs `claude --print --output-format stream-json`, resumes the session and
+streams only the answer over a WebSocket. It uses a Claude subscription login: `ANTHROPIC_API_KEY` and
+`ANTHROPIC_AUTH_TOKEN` are removed from its environment.
+
+**Claude runs with `--dangerously-skip-permissions`**: every tool, no prompt. Accounts keep
+strangers out of the site, but **anyone with an account can, through the tutor, run anything as
+the server's user** and read the data of the others. Only invite people you would give that to.
+The server listens on localhost and refuses unknown `Host` headers. Settings, plugins, hooks and
+CLAUDE.md files are disabled.
+
+## Dropping a Claude somewhere
+
+An agent is a folder: `agents/<name>/AGENTS.md`, plus an optional `SKILL.md` that is
+active from the first message. Package `chat` runs it:
+
+    tutor, err := chat.LoadAgent(files, "helper")
+    tutor.Dir = workdir                       // where claude works
+    chats, err := chat.New(claude.Client{Bin: "claude"}, data, "/chat", tutor)
+    chats.Mount(mux)
+
+Then, in any templ page using `web.Layout`:
+
+    @chats.Widget("helper", "lesson-3")    // one saved conversation per id
+
+Both files go into the system prompt of Claude Code, which records it when a
+conversation starts: after editing them, start a new conversation. Scripts shipped with
+a skill are not supported yet. Agents are embedded at build time.
+
+## Docker
+
+    just run-docker      # http://127.0.0.1:8080
+    just login-docker    # from another terminal, once
+    just invite-docker   # the code of the first admin
+
+The `/data` volume keeps the accounts, the courses, the Claude login and the sessions. A volume
+made before the accounts keeps its course in `/data/course`: move it to `/data/courses/latin`.
 
 ## Development
+
+The dev shell uses the `claude` installed on your machine, already logged in.
 
 Go, templ, htmx, Tailwind CSS and shadcn-templ components.
 
     nix develop        # or direnv allow
-    just run           # http://127.0.0.1:8080
+    just dev           # hot reload on http://127.0.0.1:7331
     just test
 
-Generated files (`*_templ.go`, `web/assets/app.css`) are committed.
+Generated files (`*_templ.go`, `web/assets/app.css`) are not committed.
 
 ## License
 
 GPL-3.0. Components in `web/components` are MIT, see their LICENSE.
+
+## Gate and home page
+
+The home page says what to do now. The gate is closed while a card already seen is due
+(rare words aside) or the current vocabulary pack has words never seen. While closed, no
+new node deck can be started; the tutor stays open on studied nodes and is told the
+gate state with every message. A started deck can always be reviewed. A vocabulary pack opens
+once the previous one is validated both ways, its `-fr` sense once it is validated latin to
+french. `digital-aristotle study gate` and `study vocab` print the gate and the known words.
+
+## Sheets
+
+Each node page links to its sheet, `<course>/cours/<node>.typ`, or while there is none to
+its passage of the book, both compiled by `typst` (`-typst`) to HTML and PDF. A missing sheet
+can be drafted by Claude (`agents/admin/SHEET.md`) and counts only once approved. In HTML,
+typst drops what is inside `align`, `pad`, `rect` and `grid`: the template keeps their content
+when compiled with `--input html=1`, and the tests fail if anything else is dropped.
+
+## Exams
+
+`/exams` proposes the next one: 10 to 15 minutes every few nodes, 30 to 45 about every 15,
+and 45 minute final sittings once everything is mastered. Claude writes the subject and its
+correction (`agents/admin/EXAM.md`), Go checks points and nodes, and the correction is not
+served before grading. Nobody proofreads it first: report what looks wrong.
+
+Print the PDF on A4 when you like; the clock starts on « Commencer » (`-notify <command>`
+warns at 5 minutes and at the end). The copy comes in one page at a time, from a network
+scanner (`-scanimage`, not in Docker) or as JPEG/PNG photos with the four targets visible; the
+first page stops the clock. Claude grades the answer boxes only (`agents/admin/GRADE.md`).
+A node scored under 60 % is reopened. The graph is complete when every node is mastered and
+covered by a final sitting at `exam_threshold` percent. Files are in `<data>/exams`.
+
+## Follow-up
+
+`/map` draws the graph as a skill tree, from the centre or in columns, each node with its
+status and level. A node page shows its curve and one per subskill. `/profile` gathers the
+tutor's summary, the nodes to review and the written work: scores, time, weakest nodes.

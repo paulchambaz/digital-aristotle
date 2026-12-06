@@ -1,5 +1,5 @@
 // Package web holds the templates and static assets of the browser UI.
-// Generated files (*_templ.go, assets/app.css) are committed: run `just web`.
+// Generated files (*_templ.go, assets/app.css) are not committed: run `just generate`.
 package web
 
 import (

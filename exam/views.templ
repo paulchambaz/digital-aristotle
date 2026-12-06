@@ -1,0 +1,318 @@
+package exam
+
+import (
+	"slices"
+	"fmt"
+	"math"
+	"strconv"
+
+	"digital-aristotle/study"
+
+	"digital-aristotle/web"
+	"digital-aristotle/web/components/button"
+)
+
+var labels = map[Status]string{Writing: "en cours d'écriture", Failed: "non écrit", Ready: "prêt", Running: "en cours",
+	Stopped: "copie à rendre", Grading: "en correction", Graded: "corrigé"}
+
+func describe(p Plan) string {
+	return fmt.Sprintf("Examen %s : %d min, sur %d", p.Kind, p.Minutes, p.Total)
+}
+
+func summary(e Exam) string {
+	if e.Status != Graded {
+		return labels[e.Status]
+	}
+	return fmt.Sprintf("%s / %s (%d %%)", number(e.Score.Points), number(e.Score.Max), e.Score.Percent())
+}
+
+func confirmation(label string) templ.Attributes {
+	switch label {
+	case "Jeter":
+		return templ.Attributes{"data-confirm": "Jeter cet examen ?"}
+	case "J'ai fini":
+		return templ.Attributes{"data-confirm": "Arrêter le chrono ? Il ne repartira pas."}
+	}
+	return nil
+}
+
+func unfinished(e Exam) bool { return e.Status == Stopped || e.Status == Grading }
+
+func complete(pages []Page) bool {
+	return !slices.ContainsFunc(pages, func(p Page) bool { return !p.Done && p.Boxes > 0 })
+}
+
+templ rows(all []Exam, keep func(Exam) bool) {
+	<ul class="flex flex-col gap-1">
+		for _, e := range all {
+			if keep(e) {
+				<li>
+					<a class="row" href={ web.Link(ctx, "/exams/" + e.ID) }>
+						<span>{ e.Created.Local().Format("02/01 15:04") }, { string(e.Kind) }</span>
+						<span class="text-ink-3">{ summary(e) }</span>
+					</a>
+				</li>
+			}
+		}
+	</ul>
+}
+
+templ send(url, label string, variant button.Variant) {
+	<form method="post" action={ web.Link(ctx, url) } { confirmation(label)... }>
+		@button.Button(button.Props{Type: button.TypeSubmit, Variant: variant}) {
+			{ label }
+		}
+	</form>
+}
+
+templ nodes(ids []string, titles map[string]string) {
+	<ul class="my-2 list-disc pl-6 text-ink-2">
+		for _, id := range ids {
+			<li><a class="underline" href={ web.Link(ctx, "/progress/" + id) }>{ titles[id] }</a></li>
+		}
+	</ul>
+}
+
+templ page(title string) {
+	@web.Layout(title) {
+		@web.Nav()
+		<main id="contenu" class="page medium">
+			<h1 class="title mb-6">{ title }</h1>
+			{ children... }
+		</main>
+	}
+}
+
+templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string) {
+	@page("Examens") {
+		if s.Complete {
+			<p class="mb-4 text-success">Graphe complet : tout est maîtrisé et réussi à l'écrit.</p>
+		}
+		if slices.ContainsFunc(all, unfinished) {
+			<h2 class="h2">À terminer</h2>
+			<div class="mb-6">
+				@rows(all, unfinished)
+			</div>
+		}
+		if current != nil {
+			<p><a class="underline" href={ web.Link(ctx, "/exams/" + current.ID) }>{ describe(current.Plan) }, { labels[current.Status] }</a></p>
+		} else if s.Proposal != nil {
+			<p class="text-ink-2">
+				if s.Due {
+					À passer maintenant.
+				} else {
+					Pas encore nécessaire.
+				}
+			</p>
+			<p>{ describe(*s.Proposal) }</p>
+			@nodes(s.Proposal.Nodes, titles)
+			@send("/exams", "Faire écrire cet examen", button.VariantDefault)
+			<details class="mt-4">
+				<summary class="cursor-pointer text-ink-3">Choisir les leçons</summary>
+				<form method="post" action={ web.Link(ctx, "/exams") } class="mt-2 flex flex-col gap-2">
+					for _, v := range s.Studied {
+						<label class="flex gap-2">
+							<input type="checkbox" name="node" value={ v.Node.ID }/>
+							<span>{ v.Node.Title } <span class="text-ink-3">{ strconv.Itoa(v.State.Percent()) } %</span></span>
+						</label>
+					}
+					@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Class: "self-start"}) {
+						Faire écrire sur ces leçons
+					}
+				</form>
+			</details>
+		} else if !s.Complete {
+			<p class="text-ink-3">Aucune leçon travaillée : rien à examiner pour l'instant.</p>
+		}
+		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) {
+			<h2 class="h2">Passés</h2>
+			@rows(all, func(e Exam) bool { return e.Status == Graded })
+		}
+	}
+}
+
+templ subject(e Exam) {
+	<p class="my-3"><a class="underline" href={ web.Link(ctx, "/exams/" + e.ID + "/subject.pdf") }>Sujet (PDF)</a></p>
+}
+
+templ examPage(d pageData, titles map[string]string) {
+	@page(describe(d.Exam.Plan)) {
+		@nodes(d.Exam.Nodes, titles)
+		switch d.Exam.Status {
+			case Writing:
+				<meta http-equiv="refresh" content="5"/>
+				<p class="wait text-ink-3">Claude écrit le sujet et son corrigé. La page se met à jour seule.</p>
+			case Failed:
+				<p class="mb-3 text-destructive" role="alert">Claude n'a pas réussi à écrire le sujet.</p>
+				<details class="mb-3 text-sm text-ink-3">
+					<summary class="cursor-pointer">Détail</summary>
+					<p class="whitespace-pre-wrap">{ d.Exam.Error }</p>
+				</details>
+				<div class="flex gap-2">
+					@send("/exams/"+d.Exam.ID+"/retry", "Réessayer", button.VariantDefault)
+					@send("/exams/"+d.Exam.ID+"/discard", "Jeter", button.VariantOutline)
+				</div>
+			case Ready:
+				@subject(d.Exam)
+				<p class="mb-3 text-sm text-ink-3">Imprime en A4, quand tu veux. Le chrono ne part que sur « Commencer ». 1 point de pénalité par minute de dépassement. Réponses à la main, dans les cadres.</p>
+				<div class="flex gap-2">
+					@send("/exams/"+d.Exam.ID+"/begin", "Commencer", button.VariantDefault)
+					@send("/exams/"+d.Exam.ID+"/discard", "Jeter", button.VariantOutline)
+				</div>
+			case Running:
+				<p class="my-4 text-center font-mono text-5xl" data-deadline={ strconv.FormatInt(d.Exam.Deadline().UnixMilli(), 10) }></p>
+				<p class="mb-3 text-center text-ink-3">Fin à { d.Exam.Deadline().Local().Format("15:04") }</p>
+				<div class="flex justify-center">
+					@send("/exams/"+d.Exam.ID+"/stop", "J'ai fini", button.VariantDefault)
+				</div>
+				@subject(d.Exam)
+			case Stopped:
+				@clock(d.Exam)
+				@subject(d.Exam)
+				@copyForm(d)
+			case Grading:
+				<meta http-equiv="refresh" content="5"/>
+				@clock(d.Exam)
+				<p class="wait mt-3 text-ink-3">Claude corrige. La page se met à jour seule.</p>
+			case Graded:
+				@grade(d.Exam, titles)
+		}
+	}
+}
+
+templ clock(e Exam) {
+	<p class="text-ink-2">
+		{ fmt.Sprintf("%d min %02d s sur %d min", int(e.Used().Minutes()), int(e.Used().Seconds())%60, e.Minutes) }
+		if e.Penalty > 0 {
+			<span class="block text-destructive">Pénalité : { number(e.Penalty) } pt</span>
+		}
+	</p>
+}
+
+templ copyForm(d pageData) {
+	<h2 class="h2">La copie</h2>
+	if d.Message != "" {
+		<p class="mb-2 text-success">{ d.Message }</p>
+	}
+	if d.Error != "" {
+		<p class="mb-2 text-destructive">{ d.Error }</p>
+	}
+	if d.Exam.Error != "" {
+		<p class="mb-2 text-destructive">{ d.Exam.Error }</p>
+	}
+	<ul class="mb-3 flex flex-col gap-1">
+		for _, p := range d.Pages {
+			<li class="row">
+				<span>Page { strconv.Itoa(p.N) }</span>
+				if p.Done {
+					<a class="text-success underline" href={ web.Link(ctx, fmt.Sprintf("/exams/%s/page/%d", d.Exam.ID, p.N)) }>reçue, voir</a>
+				} else if p.Boxes == 0 {
+					<span class="text-ink-3">sans réponse</span>
+				} else {
+					<span class="text-ink-3">à envoyer</span>
+				}
+			</li>
+		}
+	</ul>
+	<h3 class="mb-1 font-semibold">1. Envoyer chaque page</h3>
+	<p class="mb-2 text-sm text-ink-3">Une page à la fois, les quatre cibles visibles. Un nouvel envoi remplace la page.</p>
+	<div class="flex flex-col gap-3">
+		if d.CanScan {
+			@send("/exams/"+d.Exam.ID+"/scan", "Scanner une page", button.VariantSecondary)
+		}
+		<form method="post" action={ web.Link(ctx, "/exams/" + d.Exam.ID + "/upload") } enctype="multipart/form-data" class="flex flex-col items-start gap-2">
+			<input type="file" name="image" accept="image/jpeg,image/png" required aria-label="Photo ou scan d'une page"/>
+			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary}) {
+				Envoyer la page
+			}
+		</form>
+		<form method="post" action={ web.Link(ctx, "/exams/" + d.Exam.ID + "/grade") } class="mt-6 flex flex-col items-start gap-2">
+			<h3 class="font-semibold">2. Faire corriger</h3>
+			<label class="flex gap-2 text-sm text-ink-3"><input type="checkbox" name="blank" value="1"/> Les pages manquantes sont restées vides</label>
+			if complete(d.Pages) {
+				@button.Button(button.Props{Type: button.TypeSubmit}) {
+					Corriger
+				}
+			} else {
+				@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
+					Corriger
+				}
+			}
+		</form>
+	</div>
+}
+
+templ grade(e Exam, titles map[string]string) {
+	<p class="text-3xl font-semibold">{ summary(e) }</p>
+	@clock(e)
+	<p class="my-3"><a class="underline" href={ web.Link(ctx, "/exams/" + e.ID + "/correction.pdf") }>Corrigé (PDF)</a></p>
+	<h2 class="h2">Par leçon</h2>
+	<ul>
+		for _, id := range e.Nodes {
+			<li class="flex justify-between gap-4">
+				<span>{ titles[id] }</span>
+				<span class={ "shrink-0", templ.KV("text-destructive", e.ByNode[id].Percent() < weakPercent) }>{ fmt.Sprintf("%d %%", e.ByNode[id].Percent()) }</span>
+			</li>
+		}
+	</ul>
+	<h2 class="h2">Par question</h2>
+	<ol class="flex flex-col gap-3">
+		for _, m := range e.Marks {
+			<li class="tile">
+				<p class="font-semibold">{ fmt.Sprintf("Question %d : %s / %s", m.N, number(m.Points), number(m.Max)) }</p>
+				<p class="text-sm text-ink-3">Lu : { m.Read }</p>
+				<p>{ m.Comment }</p>
+			</li>
+		}
+	</ol>
+	if e.Notes != "" {
+		<h2 class="h2">Lacunes</h2>
+		<p class="whitespace-pre-wrap">{ e.Notes }</p>
+	}
+}
+
+templ profilePage(p Profile, summary string, due []study.View) {
+	@page("Profil") {
+		if summary != "" {
+			<p class="whitespace-pre-wrap">{ summary }</p>
+		}
+		if len(due) > 0 {
+			<h2 class="h2">À réviser</h2>
+			<ul>
+				for _, v := range due {
+					<li><a class="underline" href={ web.Link(ctx, "/progress/" + v.Node.ID + "/tutor") }>{ v.Node.Title }</a> <span class="text-ink-3">vu le { v.State.Updated.Local().Format("02/01") }</span></li>
+				}
+			</ul>
+		}
+		<h2 class="h2">Travail écrit</h2>
+		if len(p.Exams) == 0 {
+			<p class="text-ink-3">Aucun examen corrigé.</p>
+		} else {
+			<p class="mb-2 text-sm text-ink-3">{ fmt.Sprintf("Examens corrigés : %d. Rendus en retard : %d.", len(p.Exams), p.Late) }</p>
+			<ul class="flex flex-col gap-1">
+				for _, e := range p.Exams {
+					<li>
+						<a class="row" href={ web.Link(ctx, "/exams/" + e.ID) }>
+							<span>{ e.Started.Local().Format("02/01") }, { string(e.Kind) }</span>
+							<span class="text-ink-3">{ fmt.Sprintf("%d %%, %d min sur %d", e.Score.Percent(), int(math.Ceil(e.Used().Minutes())), e.Minutes) }</span>
+						</a>
+					</li>
+				}
+			</ul>
+			<h2 class="h2">Par leçon, du plus faible au plus fort</h2>
+			<ul class="flex flex-col gap-1">
+				for _, n := range p.Nodes {
+					<li class="flex justify-between gap-4">
+						<a class="underline" href={ web.Link(ctx, "/progress/" + n.Node.ID) }>{ n.Node.Title }</a>
+						<span class={ "shrink-0", templ.KV("text-destructive", n.Weak()) }>
+							{ fmt.Sprintf("%d %% sur %d", n.Score.Percent(), n.Exams) }
+							if n.Weak() {
+								, faible
+							}
+						</span>
+					</li>
+				}
+			</ul>
+		}
+	}
+}

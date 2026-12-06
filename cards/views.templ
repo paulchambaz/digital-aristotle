@@ -1,0 +1,169 @@
+package cards
+
+import (
+	"fmt"
+
+	"github.com/paulchambaz/flash"
+
+	"digital-aristotle/web"
+	"digital-aristotle/web/components/textarea"
+)
+
+type question struct {
+	Name   string
+	Deck   string
+	Card   flash.CardState
+	Counts *flash.Counts // nil after a failed grading
+	Answer string
+	Error  string
+	// Done: nothing new nor due is left in the deck.
+	Done     bool
+	Learning int
+}
+
+type result struct {
+	Name, Deck, Concept, Answer, Reference, Note string
+	Correct                                bool
+}
+
+templ page(title string) {
+	@web.Layout(title) {
+		@web.Nav()
+		<main id="contenu" class="page medium">
+			<h1 class="title mb-6">{ title }</h1>
+			{ children... }
+		</main>
+	}
+}
+
+// session is the frame of a review: little around the card.
+templ session(name, back string) {
+	@web.Layout(name) {
+		@web.Nav()
+		<main id="contenu" class="page narrow">
+			<p class="mb-5 flex items-center justify-between text-sm text-ink-3">
+				<a class="hover:text-foreground" href={ web.Link(ctx, "/cards") }>← Cartes</a>
+				<span class="truncate pl-4">{ name }</span>
+			</p>
+			{ children... }
+		</main>
+	}
+}
+
+type entry struct{ Deck, Name, Detail string }
+
+templ entries(list []entry) {
+	<ul class="flex flex-col gap-1">
+		for _, e := range list {
+			<li>
+				<a class="row" href={ web.Link(ctx, "/cards/" + e.Deck) }>
+					<span>{ e.Name }</span>
+					<span class="shrink-0 text-ink-3">{ e.Detail }</span>
+				</a>
+			</li>
+		}
+	</ul>
+}
+
+templ listPage(due, fresh, available []entry) {
+	@page("Cartes") {
+		if len(due) > 0 {
+			<p class="lede !mt-0 mb-6">Réviser un peu chaque jour vaut mieux qu'une longue séance : le site te représente chaque carte juste avant que tu l'oublies.</p>
+			<h2 class="h2 !mt-0">À revoir maintenant</h2>
+			@entries(due)
+		} else if len(fresh) > 0 {
+			<p class="verdict ok flex items-center gap-3">@web.Icon("check") Tout est à jour. Reviens demain.</p>
+		} else if len(available) == 0 {
+			<p class="card text-ink-2">Aucune carte pour l'instant. Elles s'ouvrent avec les leçons : commence par la prochaine étape de l'accueil.</p>
+		}
+		if len(available) > 0 {
+			<h2 class="h2">À commencer</h2>
+			@entries(available)
+		}
+		if len(fresh) > 0 {
+			<details class="mt-8">
+				<summary class="cursor-pointer py-2 text-ink-3">{ fmt.Sprintf("Paquets à jour (%d)", len(fresh)) }</summary>
+				<div class="mt-2">
+					@entries(fresh)
+				</div>
+			</details>
+		}
+	}
+}
+
+templ questionPage(q question) {
+	@session(q.Name, "") {
+		if q.Counts != nil {
+			<p class="mb-5 flex flex-wrap gap-2 text-sm">
+				<span class="chip"><span class="legend-dot" style="background:var(--accent)"></span>{ fmt.Sprintf("%d nouvelles", q.Counts.New) }</span>
+				<span class="chip"><span class="legend-dot" style="background:var(--lilac)"></span>{ fmt.Sprintf("%d en apprentissage", q.Counts.Learning) }</span>
+				<span class="chip"><span class="legend-dot" style="background:var(--gold)"></span>{ fmt.Sprintf("%d dues", q.Counts.Due) }</span>
+			</p>
+		}
+		if q.Done {
+			<p class="verdict ok mb-5" role="status">
+				Séance terminée : rien de dû pour l'instant.
+				if q.Learning > 0 {
+					{ fmt.Sprintf("Encore %d cartes en apprentissage.", q.Learning) }
+				}
+				<a class="underline" href={ web.Link(ctx, "/") }>Retour à l'accueil</a>
+			</p>
+		}
+		<div class="flash rise whitespace-pre-wrap">{ q.Card.Concept }</div>
+		if q.Error != "" {
+			<p class="verdict no mt-4" role="alert">{ q.Error }</p>
+		}
+		<form class="mt-4 flex flex-col gap-3" method="post" action={ web.Link(ctx, "/cards/" + q.Deck) } data-enter-submit>
+			<input type="hidden" name="card_id" value={ fmt.Sprint(q.Card.ID) }/>
+			<input type="hidden" name="reps" value={ fmt.Sprint(q.Card.Reps) }/>
+			@textarea.Textarea(textarea.Props{Name: "answer", Value: q.Answer, Placeholder: "Ta réponse", Rows: 3, Class: "input", Attributes: templ.Attributes{"required": true, "autofocus": true, "aria-label": "Réponse", "spellcheck": "false"}})
+			<div class="flex items-center justify-between gap-3">
+				<span class="hidden text-xs text-ink-3 [@media(pointer:fine)]:inline">Entrée pour valider, Maj+Entrée pour une ligne de plus</span>
+				<button class="cta ml-auto" type="submit">Valider @web.Icon("arrow")</button>
+			</div>
+		</form>
+	}
+}
+
+templ resultPage(r result) {
+	@session(r.Name, "") {
+		<div class="flash rise whitespace-pre-wrap !py-8">{ r.Concept }</div>
+		if r.Correct {
+			<p class="verdict ok mt-4 flex items-center gap-3">@web.Icon("check") Juste <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
+		} else {
+			<p class="verdict no mt-4 flex items-center gap-3">✕ Raté <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
+		}
+		<h2 class="eyebrow mt-6 mb-1">Ta réponse</h2>
+		<p class="tile whitespace-pre-wrap">{ r.Answer }</p>
+		<h2 class="eyebrow mt-4 mb-1">Référence</h2>
+		<div class="md tile">
+			@templ.Raw(r.Reference)
+		</div>
+		<a class="cta mt-6 w-full" href={ web.Link(ctx, "/cards/" + r.Deck) } autofocus>Continuer @web.Icon("arrow")</a>
+	}
+}
+
+templ refusedPage(deck, reason string, gate Gate) {
+	@page(deck) {
+		<p role="alert">{ reason }</p>
+		if !gate.Open() {
+			<h2 class="h2">À faire</h2>
+			@Todos(gate.Todo)
+		}
+		<a class="mt-4 block underline" href={ web.Link(ctx, "/") }>Retour à l'accueil</a>
+	}
+}
+
+// Todos lists what opens the gate, each with its deck.
+templ Todos(todos []Todo) {
+	<ul class="flex flex-col gap-1">
+		for _, t := range todos {
+			<li>
+				<a class="row" href={ web.Link(ctx, "/cards/" + t.Deck) }>
+					<span>{ t.Name }</span>
+					<span class="text-ink-3">{ t.Text }</span>
+				</a>
+			</li>
+		}
+	</ul>
+}

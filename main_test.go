@@ -1,22 +1,112 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"digital-aristotle/chat"
+	"digital-aristotle/claude"
+	"digital-aristotle/study"
+	"digital-aristotle/tutor"
 )
 
-func TestRoutes(t *testing.T) {
-	for path, want := range map[string]int{
-		"/":                   http.StatusOK,
-		"/assets/app.css":     http.StatusOK,
-		"/assets/htmx.min.js": http.StatusOK,
-		"/missing":            http.StatusNotFound,
-	} {
+func TestHome(t *testing.T) {
+	data := t.TempDir()
+	review, progress, closeAll, err := openState(data, "courses/latin", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeAll()
+	command, err := tutor.WriteCommand("/bin/true", data, "courses/latin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tut := tutor.Tutor{Review: review, Progress: progress, Command: command}
+	exams, err := openExams(progress, review, claude.Client{}, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer exams.Close()
+	chats, err := newChats(claude.Client{}, data, t.TempDir(), tut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		routes().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		routes(chats, tut, nil, exams).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec
+	}
+	first, locked := progress.Graph.Nodes[0], progress.Graph.Nodes[len(progress.Graph.Nodes)-1]
+	page := "/progress/" + first.ID + "/tutor"
+	if got := get("/tutor").Header().Get("Location"); got != page {
+		t.Fatal("tutor leads to", got)
+	}
+	// Nothing is started yet: the gate is closed, for the page and for a save.
+	if rec := get(page); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), `href="/cards/vocab-001"`) {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	var skills []study.Skill
+	for _, name := range []string{"a", "b", "c", "d"} {
+		skills = append(skills, study.Skill{Name: name, Level: 1, Evidence: "x"})
+	}
+	if _, err := progress.Save(first.ID, study.Update{Skills: skills}); !errors.Is(err, study.ErrRefused) {
+		t.Fatal("saved with a closed gate:", err)
+	}
+	// Once studied, a node stays open to its tutor and to saves.
+	open := progress.Closed
+	progress.Closed = nil
+	if _, err := progress.Save(first.ID, study.Update{Skills: skills}); err != nil {
+		t.Fatal(err)
+	}
+	progress.Closed = open
+	if _, err := progress.Save(first.ID, study.Update{Skills: skills}); err != nil {
+		t.Fatal(err)
+	}
+	if body := get(page).Body.String(); !strings.Contains(body, `ws-connect="/chat/aristotle/`+first.ID+`/ws"`) {
+		t.Fatal(body)
+	}
+	if rec := get("/progress/" + locked.ID + "/tutor"); rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), "ws-connect") {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	if body := get("/").Body.String(); !strings.Contains(body, `href="/cards/vocab-001"`) {
+		t.Fatal(body)
+	}
+	// What Claude is told.
+	agent := tut.Chat(chat.Agent{})
+	longest := 0
+	for _, n := range progress.Graph.Nodes {
+		system, err := agent.System(n.ID)
+		if err != nil || len(n.ID) > 64 {
+			t.Fatal(n.ID, err)
+		}
+		longest = max(longest, len(system))
+	}
+	if longest > 100<<10 { // one argument of claude, 128 KiB at most
+		t.Error("passage too long for a command line:", longest)
+	}
+	now, err := agent.Context(first.ID, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"GATE: BLOCKED", command, `"level":1`, "Vocabulaire connu : aucun mot"} {
+		if !strings.Contains(now, want) {
+			t.Errorf("context without %q:\n%s", want, now)
+		}
+	}
+}
+
+func TestLocalOnly(t *testing.T) {
+	h := localOnly([]string{"127.0.0.1"}, http.NotFoundHandler())
+	for host, want := range map[string]int{"127.0.0.1:8080": http.StatusNotFound, "evil.example:8080": http.StatusForbidden} {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Host = host
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
 		if rec.Code != want {
-			t.Errorf("%s: got %d, want %d", path, rec.Code, want)
+			t.Errorf("%s: %d", host, rec.Code)
 		}
 	}
 }

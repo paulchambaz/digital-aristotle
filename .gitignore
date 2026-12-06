@@ -1,6 +1,11 @@
-/digital-aristotle
+/.direnv
+/target
+/data
 /result
-.direnv/
+*_templ.go
+*_templ.txt
+/web/assets/app.css
 *.db
 *.db-*
 *.cfg
+/.env

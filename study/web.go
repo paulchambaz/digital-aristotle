@@ -1,0 +1,220 @@
+package study
+
+import (
+	"digital-aristotle/viz"
+	"digital-aristotle/web"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/a-h/templ"
+)
+
+// Mount adds the progress pages to mux.
+func Mount(mux *http.ServeMux, p *Progress, w *Writer) {
+	h := handlers{p, w}
+	mux.HandleFunc("GET /progress", h.list)
+	mux.HandleFunc("GET /map", func(rw http.ResponseWriter, r *http.Request) {
+		views, err := p.All()
+		if err != nil {
+			fail(rw, r, err)
+			return
+		}
+		render(rw, r, mapPage(NewMap(views)))
+	})
+	mux.HandleFunc("GET /progress/{node}", h.node)
+	mux.HandleFunc("GET /progress/{node}/sheet", h.sheet)
+	mux.HandleFunc("GET /progress/{node}/sheet.pdf", h.pdf)
+	post := func(pattern, back string, action func(node string, r *http.Request) error) {
+		mux.Handle(pattern, http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+			r.Body = http.MaxBytesReader(rw, r.Body, 16<<10)
+			// The course is shared: only an admin writes it.
+			if !web.Admin(r.Context()) {
+				http.Error(rw, "réservé aux administrateurs", http.StatusForbidden)
+				return
+			}
+			node := r.PathValue("node")
+			if err := action(node, r); err != nil {
+				fail(rw, r, err)
+				return
+			}
+			web.Redirect(rw, r, "/progress/"+node+back)
+		})))
+	}
+	// The deck is drafted on the page of the node, the sheet on its own page.
+	for kind, base := range map[Kind]string{DeckKind: "", SheetKind: "/sheet"} {
+		at := "POST /progress/{node}" + base
+		post(at+"/write", base, func(n string, r *http.Request) error { return w.Start(kind, n, r.PostFormValue("remark")) })
+		post(at+"/approve", base, func(n string, _ *http.Request) error { return w.Approve(kind, n) })
+		post(at+"/discard", base, func(n string, _ *http.Request) error { return w.Discard(kind, n) })
+	}
+}
+
+type sheetPageData struct {
+	Node     Node
+	Written  bool
+	HTML     string
+	Error    string
+	Job      Job
+	Draft    string // compiled draft
+	Drafted  bool
+	Problems []string
+}
+
+func (h handlers) sheet(rw http.ResponseWriter, r *http.Request) {
+	n, ok := h.progress.Graph.Node(r.PathValue("node"))
+	if !ok {
+		web.NotFound(rw, r)
+		return
+	}
+	d := sheetPageData{Node: n}
+	var err error
+	if d.Written, err = h.progress.HasSheet(n.ID); err != nil {
+		fail(rw, r, err)
+		return
+	}
+	if d.HTML, err = h.progress.Sheet(r.Context(), n.ID); err != nil {
+		log.Printf("study: sheet %s: %v", n.ID, err)
+		d.Error = err.Error()
+	}
+	if !d.Written {
+		draft, job, err := h.writer.Draft(SheetKind, n.ID)
+		if err != nil {
+			fail(rw, r, err)
+			return
+		}
+		d.Job = job
+		if draft != "" {
+			d.Drafted = true
+			d.Draft, d.Problems = h.progress.CheckSheet(r.Context(), draft)
+		}
+	}
+	// The page holds compiled documents: no script of theirs may run.
+	rw.Header().Set("Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'none'")
+	render(rw, r, sheetPage(d))
+}
+
+func (h handlers) pdf(rw http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("node")
+	if _, ok := h.progress.Graph.Node(id); !ok {
+		web.NotFound(rw, r)
+		return
+	}
+	pdf, err := h.progress.SheetPDF(r.Context(), id)
+	if err != nil {
+		fail(rw, r, err)
+		return
+	}
+	rw.Header().Set("Content-Type", "application/pdf")
+	rw.Header().Set("Content-Disposition", `inline; filename="`+id+`.pdf"`)
+	_, _ = rw.Write(pdf)
+}
+
+type handlers struct {
+	progress *Progress
+	writer   *Writer
+}
+
+func (h handlers) list(rw http.ResponseWriter, r *http.Request) {
+	views, err := h.progress.All()
+	if err != nil {
+		fail(rw, r, err)
+		return
+	}
+	now := time.Now()
+	d := progressData{Views: views, Chapters: h.progress.Chapters(views)}
+	if d.Activity, err = h.progress.Activity(now); err != nil {
+		fail(rw, r, err)
+		return
+	}
+	d.Weeks = viz.Weeks(d.Activity.Days, now, 26)
+	d.Streak = viz.Streak(d.Activity.Days, now)
+	d.Axes = Axes(d.Chapters, 3)
+	taken := 0
+	if h.progress.Taken != nil {
+		if taken, err = h.progress.Taken(); err != nil {
+			fail(rw, r, err)
+			return
+		}
+	}
+	d.Milestones = Milestones(views, d.Chapters, d.Activity, d.Streak, taken)
+	render(rw, r, listPage(d))
+}
+
+type nodePageData struct {
+	View     View
+	Requires []Node
+	History  []Point
+	Deck     Deck
+	DeckErr  string
+	Job      Job
+	Draft    []Card
+	Problems []string
+	Written  bool // the sheet exists
+	Exams    []string
+	Chapter  string
+}
+
+func (h handlers) node(rw http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("node")
+	if _, ok := h.progress.Graph.Node(id); !ok {
+		web.NotFound(rw, r)
+		return
+	}
+	var d nodePageData
+	var err error
+	if d.View, err = h.progress.Show(id); err != nil {
+		fail(rw, r, err)
+		return
+	}
+	d.Chapter = h.progress.label(stem(d.View.Node.Source))
+	for _, req := range d.View.Node.Requires {
+		n, _ := h.progress.Graph.Node(req)
+		d.Requires = append(d.Requires, n)
+	}
+	if d.History, err = h.progress.History(id); err != nil {
+		fail(rw, r, err)
+		return
+	}
+	if d.Deck, err = h.progress.Deck(id); err != nil {
+		d.DeckErr = err.Error()
+	}
+	if d.Written, err = h.progress.HasSheet(id); err != nil {
+		fail(rw, r, err)
+		return
+	}
+	if h.progress.Exams != nil {
+		if d.Exams, err = h.progress.Exams(id); err != nil {
+			fail(rw, r, err)
+			return
+		}
+	}
+	draft, job, err := h.writer.Draft(DeckKind, id)
+	if err != nil {
+		fail(rw, r, err)
+		return
+	}
+	d.Job = job
+	if draft != "" {
+		d.Draft, d.Problems = CheckDeck(draft)
+	}
+	render(rw, r, nodePage(d))
+}
+
+func render(rw http.ResponseWriter, r *http.Request, c templ.Component) {
+	rw.Header().Set("Content-Type", "text/html; charset=utf-8")
+	rw.Header().Set("Cache-Control", "no-store")
+	if err := c.Render(r.Context(), rw); err != nil {
+		log.Printf("study: render: %v", err)
+	}
+}
+
+func fail(rw http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, ErrRefused) {
+		web.Error(rw, r, http.StatusConflict, Reason(err))
+		return
+	}
+	web.Fail(rw, r, fmt.Errorf("study: %w", err))
+}

@@ -1,0 +1,227 @@
+package main
+
+import (
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"digital-aristotle/account"
+	"digital-aristotle/study"
+)
+
+type browser struct {
+	t    *testing.T
+	base string
+	c    *http.Client
+}
+
+func (b browser) do(method, path string, form url.Values, status int, want ...string) string {
+	b.t.Helper()
+	req, err := http.NewRequest(method, b.base+path, strings.NewReader(form.Encode()))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	res, err := b.c.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	if res.StatusCode != status {
+		b.t.Fatalf("%s %s: %d, want %d: %s", method, path, res.StatusCode, status, body)
+	}
+	for _, w := range want {
+		if !strings.Contains(string(body), w) {
+			b.t.Fatalf("%s %s: no %q in %s", method, path, w, body)
+		}
+	}
+	return string(body)
+}
+
+func copyCourse(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.CopyFS(filepath.Join(dir, "latin"), os.DirFS("courses/latin")); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func newTestSite(t *testing.T, data string) (*site, func() browser) {
+	t.Helper()
+	account.Iterations = 10
+	s, err := newSite(config{data: data, courses: copyCourse(t), exe: "/bin/true", typst: "typst"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.close)
+	server := httptest.NewServer(s.handler())
+	t.Cleanup(server.Close)
+	return s, func() browser {
+		jar, err := cookiejar.New(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return browser{t, server.URL, &http.Client{Jar: jar}}
+	}
+}
+
+func signup(name, code string) url.Values {
+	return url.Values{"name": {name}, "code": {code}, "password": {"motdepasse"}, "again": {"motdepasse"}}
+}
+
+func TestAccounts(t *testing.T) {
+	data := t.TempDir()
+	// What was done before there were accounts.
+	_, progress, closeAll, err := openState(data, "courses/latin", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	progress.Closed = nil
+	first := progress.Graph.Nodes[0].ID
+	skills := []study.Skill{{Name: "a", Level: 1}, {Name: "b", Level: 1}, {Name: "c", Level: 1}, {Name: "d", Level: 1}}
+	for i := range skills {
+		skills[i].Evidence = "x"
+	}
+	if _, err := progress.Save(first, study.Update{Skills: skills}); err != nil {
+		t.Fatal(err)
+	}
+	closeAll()
+
+	s, visit := newTestSite(t, data)
+	admin, child, stranger := visit(), visit(), visit()
+	invite := func(admin bool, courses ...string) string {
+		code, err := s.accounts.Store.Invite(admin, courses)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return code
+	}
+
+	stranger.do("GET", "/", nil, 200, `action="/login"`)
+	stranger.do("GET", "/c/latin/", nil, 200, `action="/login"`)
+	stranger.do("GET", "/assets/app.js", nil, 200)
+	stranger.do("POST", "/signup", signup("eve", "wrong"), 403, "invitation")
+
+	code := invite(true)
+	admin.do("POST", "/signup", signup("paul", code), 200, `href="/c/latin/"`)
+	stranger.do("POST", "/signup", signup("eve", code), 403, "invitation")
+
+	// The earlier work is now the admin's.
+	admin.do("GET", "/c/latin/progress/"+first, nil, 200, "Sous-compétences", `href="/c/latin/progress/`+first+`/sheet"`)
+	if _, err := os.Stat(filepath.Join(data, "backup-before-accounts", "progress.db")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(data, "progress.db")); err == nil {
+		t.Fatal("not moved")
+	}
+	admin.do("GET", "/c/latin", nil, 200, `href="/c/latin/tutor"`)
+
+	child.do("POST", "/signup", signup("lea", invite(false)), 200, "Aucune matière")
+	child.do("GET", "/c/latin/", nil, 404)
+	child.do("GET", "/admin", nil, 403)
+	child.do("GET", "/admin/courses", nil, 403)
+	child.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 403)
+	child.do("GET", "/admin/chat/builder/latin/ws", nil, 403)
+	admin.do("GET", "/admin", nil, 200, "lea")
+	admin.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 200)
+	// Her own work, empty, and no say in the course.
+	child.do("GET", "/c/latin/progress/"+first, nil, 200, "Pas encore évaluées")
+	child.do("POST", "/c/latin/progress/"+first+"/write", url.Values{}, 403)
+
+	child.do("POST", "/logout", url.Values{}, 200, `action="/login"`)
+	child.do("GET", "/c/latin/", nil, 200, `action="/login"`)
+	for range 5 {
+		child.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"nope-nope"}}, 403, "faux")
+	}
+	child.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"motdepasse"}}, 403, "trop")
+
+	// Another site cannot post a form.
+	req, err := http.NewRequest("POST", admin.base+"/logout", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	res, err := admin.c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 403 {
+		t.Fatal("cross-site post:", res.StatusCode)
+	}
+}
+
+func TestBuilder(t *testing.T) {
+	if _, err := exec.LookPath("typst"); err != nil {
+		t.Skip("typst absent")
+	}
+	data := t.TempDir()
+	s, visit := newTestSite(t, data)
+	admin := visit()
+	code, err := s.accounts.Store.Invite(true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin.do("POST", "/signup", signup("paul", code), 200)
+	if err := s.builder.Create("grec", "Grec ancien"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.builder.Create("latin", "Latin"); err == nil {
+		t.Fatal("replaces a course")
+	}
+	admin.do("GET", "/admin/courses", nil, 200, "en préparation")
+	admin.do("GET", "/admin/courses/grec", nil, 200, `ws-connect="/admin/chat/builder/grec/ws"`)
+	admin.do("GET", "/admin/courses/grec?check", nil, 200, "graph.json")
+	admin.do("POST", "/admin/courses/grec/publish", url.Values{}, 200, "graph.json")
+	admin.do("GET", "/c/grec/", nil, 404)
+
+	// What Claude would write.
+	matiere := filepath.Join(data, "building", "grec", "matiere")
+	for file, text := range map[string]string{
+		"graph.json":        `{"nodes":[{"id":"alphabet","title":"L'alphabet","source":"01#Alphabet"}]}`,
+		"cours/01-a.typ":    "#import \"/typ/template.typ\": *\n\n== Alphabet\n\nAlpha, bêta.\n",
+		"decks/alphabet.md": "Première lettre ?\n**alpha**\n",
+	} {
+		if err := os.WriteFile(filepath.Join(matiere, file), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	admin.do("GET", "/admin/courses/grec?check", nil, 200, "La vérification passe")
+	admin.do("POST", "/admin/courses/grec/publish", url.Values{}, 200, `href="/c/grec/"`)
+	admin.do("GET", "/", nil, 200, "Grec ancien", "Latin")
+	admin.do("GET", "/c/grec/progress/alphabet", nil, 200, "L&#39;alphabet")
+	admin.do("GET", "/c/grec/progress/alphabet/sheet", nil, 200, "Alpha")
+	// The link leads to the published course: a second publication reads it again.
+	if err := s.builder.Publish(t.Context(), "grec"); err != nil {
+		t.Fatal(err)
+	}
+	// An existing course gets a place to be completed.
+	admin.do("GET", "/admin/courses/latin", nil, 200, "builder/latin/ws")
+}
+
+func TestCheckLatin(t *testing.T) {
+	if _, err := exec.LookPath("typst"); err != nil {
+		t.Skip("typst absent")
+	}
+	if testing.Short() {
+		t.Skip("compiles every passage")
+	}
+	var out strings.Builder
+	if err := courseCommand([]string{"check", "courses/latin"}, &out); err != nil {
+		t.Fatal(out.String())
+	}
+}
