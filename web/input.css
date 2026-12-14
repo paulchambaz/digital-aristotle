@@ -310,20 +310,26 @@
   .sky .tools button { @apply grid size-11 place-items-center rounded-full bg-surface text-xl text-foreground hover:bg-surface-2; box-shadow: 0 3px 0 var(--line); border: 2.5px solid var(--line); }
   .sky .panel { @apply absolute inset-x-3 bottom-3 rounded-3xl bg-surface p-4 text-foreground md:inset-x-auto md:right-3 md:bottom-3 md:w-80; box-shadow: var(--lift); border: 2.5px solid var(--line); }
   .sky .panel[hidden] { display: none; }
-  /* the tutor: the sheet, when asked, is a card over the right of the page, rounded, wide, from under the
-     bar of the site to the bottom of the screen. The conversation stays in sight, dimmed, on its left, and
-     can be neither used nor scrolled while the sheet is read (the script makes it inert). */
+  /* the tutor: the sheet, when asked, is a card over the page, rounded and wide, aligned with the right of the
+     column of the page, from under the bar of the site to the bottom of the screen. It comes up from the
+     bottom and goes back down. The conversation stays in sight, dimmed, and can be neither used nor
+     scrolled while the sheet is read (the script makes it inert). */
   .tutor-grid { @apply grid gap-6; }
   .tutor-fiche {
     @apply fixed z-40 overflow-y-auto overscroll-contain rounded-[2rem] px-6 pb-8;
-    top: 4.75rem; bottom: 1rem; right: 1rem; width: min(46rem, calc(100vw - 2rem));
+    top: 4.75rem; bottom: 1rem; right: max(1rem, calc((100vw - 64rem) / 2)); width: min(46rem, calc(100vw - 2rem));
     background: var(--surface); border: 2.5px solid var(--line-strong); box-shadow: 0 10px 40px rgb(0 0 0 / .18);
+    transform: translateY(calc(100% + 2rem)); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform .3s cubic-bezier(.5, 0, .9, .4), opacity .3s ease-in, visibility 0s linear .3s;
   }
-  [data-tutor][data-pane="chat"] .tutor-fiche { display: none; }
+  [data-tutor][data-pane="fiche"] .tutor-fiche {
+    transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+    transition: transform .4s cubic-bezier(.15, .85, .25, 1), opacity .25s ease-out, visibility 0s;
+  }
+  .tutor-chat { transition: opacity .3s ease; }
   [data-tutor][data-pane="fiche"] .tutor-chat { opacity: .55; pointer-events: none; user-select: none; }
   body:has([data-tutor][data-pane="fiche"]) { overflow: hidden; }
-  @media (prefers-reduced-motion: no-preference) { .tutor-fiche { animation: slide-in .2s ease-out both; } }
-  @keyframes slide-in { from { transform: translateX(1.5rem); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .tutor-fiche, [data-tutor][data-pane="fiche"] .tutor-fiche, .tutor-chat { transition: none; } }
   .tutor-fiche-in { @apply w-full; }
   .tutor-fiche:focus { outline: none; }
   .tutor-fiche-bar { @apply sticky top-0 z-10 flex items-center justify-between gap-3 py-4; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(6px); }
