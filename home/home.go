@@ -18,19 +18,18 @@ import (
 )
 
 type data struct {
-	Title     string // of the course
-	Views     []study.View
-	Activity  viz.Activity
-	Weeks     [][]viz.Cell
-	Streak    int
-	Milestone *study.Milestone
-	Fresh     bool // nothing done yet
-	Gate      cards.Gate
-	Next      *study.View // node to work on once the gate is open
-	After     *study.View // node to work on after the gate, shown while it is closed
-	Why       string
-	Deck      study.Deck
-	Exam      string // what the written work asks for, if anything
+	Title    string // of the course
+	Views    []study.View
+	Activity viz.Activity
+	Weeks    [][]viz.Cell
+	Streak   int
+	Fresh    bool // nothing done yet
+	Gate     cards.Gate
+	Next     *study.View // node to work on once the gate is open
+	After    *study.View // node to work on after the gate, shown while it is closed
+	Why      string
+	Deck     study.Deck
+	Exam     string // what the written work asks for, if anything
 }
 
 // Mastered counts the nodes mastered.
@@ -66,17 +65,6 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 		}
 		d.Weeks = viz.Weeks(d.Activity.Days, now, 26)
 		d.Streak = viz.Streak(d.Activity.Days, now)
-		chapters := progress.Chapters(d.Views)
-		taken := 0
-		if progress.Taken != nil {
-			if taken, err = progress.Taken(); err != nil {
-				fail(w, r, err)
-				return
-			}
-		}
-		if m, ok := study.NextMilestone(study.Milestones(d.Views, chapters, d.Activity, d.Streak, taken)); ok {
-			d.Milestone = &m
-		}
 		d.Fresh = len(d.Activity.Days) == 0 && d.Mastered() == 0
 		if !d.Gate.Open() {
 			d.After, _ = study.Next(d.Views)

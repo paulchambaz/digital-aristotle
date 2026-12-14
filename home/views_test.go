@@ -33,3 +33,9 @@ func TestWeek(t *testing.T) {
 		t.Errorf("work of each day: %+v", week)
 	}
 }
+
+func TestWords(t *testing.T) {
+	if word(1, "jour", "jours") != "jour" || word(0, "jour", "jours") != "jours" || word(3, "jour", "jours") != "jours" {
+		t.Error("word follows the number, and says only the word")
+	}
+}
