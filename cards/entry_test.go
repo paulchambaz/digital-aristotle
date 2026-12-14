@@ -55,3 +55,22 @@ func TestFirstNew(t *testing.T) {
 		t.Error("nothing open to begin")
 	}
 }
+
+func TestOverall(t *testing.T) {
+	groups := []group{
+		{Tiles: []deckItem{{State: stateDone}, {State: stateLocked}}},
+		{Tiles: []deckItem{{State: stateDone}, {State: stateNew}, {State: stateFresh}}, Small: true},
+		{Tiles: []deckItem{{State: stateDone}, {State: stateDone}}, Fold: true}, // the rare words do not count
+	}
+	done, total := overall([]deckItem{{State: stateDue}}, groups)
+	if done != 2 || total != 6 {
+		t.Errorf("overall: %d of %d", done, total)
+	}
+	owed, fresh := owedAndNew([]deckItem{{Owed: 20, New: 5}, {Owed: 5}})
+	if owed != 25 || fresh != 5 {
+		t.Errorf("owed and new: %d %d", owed, fresh)
+	}
+	if word(1, "nouvelle", "nouvelles") != "nouvelle" || word(0, "nouvelle", "nouvelles") != "nouvelles" {
+		t.Error("word follows the number")
+	}
+}

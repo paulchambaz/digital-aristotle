@@ -131,6 +131,14 @@ type group struct {
 	Fold       bool // folded until opened
 }
 
+// word is the word alone, in the form that goes with n.
+func word(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
 func count(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)
@@ -156,6 +164,54 @@ func firstNew(groups []group) *deckItem {
 		}
 	}
 	return nil
+}
+
+// overall counts the decks done among those of the course, the rare words apart.
+func overall(toReview []deckItem, groups []group) (done, total int) {
+	total = len(toReview)
+	for _, g := range groups {
+		if g.Fold {
+			continue
+		}
+		total += len(g.Tiles)
+		for _, t := range g.Tiles {
+			if t.State == stateDone {
+				done++
+			}
+		}
+	}
+	return done, total
+}
+
+// owedAndNew splits the cards that the decks ask for.
+func owedAndNew(list []deckItem) (owed, fresh int) {
+	for _, t := range list {
+		owed += t.Owed
+		fresh += t.New
+	}
+	return owed, fresh
+}
+
+// overallBar is how many decks are done, among all those of the course.
+templ overallBar(toReview []deckItem, groups []group) {
+	{{ done, total := overall(toReview, groups) }}
+	if total > 0 {
+		<div class="mt-5">
+			<p class="flex items-baseline justify-between gap-4">
+				<span class="font-bold">{ count(done, "paquet validé", "paquets validés") } sur { fmt.Sprint(total) }</span>
+				<span class="tnum text-ink-2">{ fmt.Sprintf("%d %%", done*100/max(total, 1)) }</span>
+			</p>
+			<div class="bar mt-1"><i style={ fmt.Sprintf("width:%d%%", done*100/max(total, 1)) }></i></div>
+		</div>
+	}
+}
+
+// figure is one number of the page, with what it counts.
+templ figure(value, label string) {
+	<div class="tile">
+		<p class="stat-n">{ value }</p>
+		<p class="font-bold">{ label }</p>
+	</div>
 }
 
 func (t deckItem) style() string {
@@ -212,15 +268,23 @@ templ tiles(list []deckItem, small bool) {
 templ listPage(toReview []deckItem, groups []group) {
 	@page("Cartes") {
 		if len(toReview) > 0 {
-			{{ n, minutes := todo(toReview) }}
-			<p class="lede !mt-0">{ count(n, "carte à faire", "cartes à faire") } · environ { fmt.Sprint(minutes) } min. Réviser un peu chaque jour vaut mieux qu'une longue séance.</p>
+			{{ _, minutes := todo(toReview) }}
+			{{ owed, fresh := owedAndNew(toReview) }}
+			<div class="grid grid-cols-3 gap-3">
+				@figure(fmt.Sprint(owed), "à revoir")
+				@figure(fmt.Sprint(fresh), word(fresh, "nouvelle", "nouvelles"))
+				@figure("~"+fmt.Sprint(minutes)+" min", "de travail")
+			</div>
+			@overallBar(toReview, groups)
 			<h2 class="h2">À réviser</h2>
 			@tiles(toReview, false)
 		} else if next := firstNew(groups); next != nil {
 			<p class="lede !mt-0">Rien à revoir pour l'instant. Tu peux commencer un nouveau paquet.</p>
 			<p class="mt-4"><a class="cta" href={ web.Link(ctx, "/cards/" + next.Deck) }>Commencer : { next.Title }</a></p>
+			@overallBar(toReview, groups)
 		} else if len(groups) > 0 {
 			<div class="verdict ok flex items-center gap-4">@web.MascotHead("h-16 w-16 shrink-0") Rien à réviser maintenant. Reviens demain !</div>
+			@overallBar(toReview, groups)
 		} else {
 			<div class="card flex items-center gap-5">
 				@web.Mascot("h-24 w-18 shrink-0")
