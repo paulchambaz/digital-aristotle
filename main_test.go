@@ -78,9 +78,10 @@ func TestHome(t *testing.T) {
 	if rec := get("/progress/" + locked.ID + "/tutor"); rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), "ws-connect") {
 		t.Fatal(rec.Code, rec.Body)
 	}
-	// The gate is closed: the cards are to do, and the places that wait for them say the same thing.
+	// The gate is closed: the cards are to do, the places that wait for them say the same thing, and no
+	// course is finished, so no exam either.
 	home := get("/").Body.String()
-	if !strings.Contains(home, `href="/cards/vocab-001"`) || strings.Count(home, "hub-locked") != 2 || strings.Count(home, "S&#39;ouvre quand les cartes") != 2 {
+	if !strings.Contains(home, `href="/cards/vocab-001"`) || strings.Count(home, "hub-locked") != 3 || strings.Count(home, "S&#39;ouvre quand les cartes") != 2 {
 		t.Fatal(home)
 	}
 	// What Claude is told.
