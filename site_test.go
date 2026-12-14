@@ -374,3 +374,8 @@ func TestStatusPage(t *testing.T) {
 	other.do("POST", "/signup", signup("lea", code), 200)
 	other.do("GET", "/admin/status", nil, 403)
 }
+
+func TestPrivacyPage(t *testing.T) {
+	_, visit := newTestSite(t, t.TempDir())
+	visit().do("GET", "/vie-privee", nil, 200, "Anthropic")
+}

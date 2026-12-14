@@ -153,6 +153,9 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		render(w, r, http.StatusOK, coursesPage(courses))
 	}))
 
+	mux.HandleFunc("GET /vie-privee", func(w http.ResponseWriter, r *http.Request) {
+		render(w, r, http.StatusOK, privacyPage())
+	})
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
 		render(w, r, http.StatusOK, loginPage("", "", ""))
 	})

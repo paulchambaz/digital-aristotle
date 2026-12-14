@@ -40,6 +40,22 @@ templ auth(title, lede string) {
 	}
 }
 
+templ privacyPage() {
+	@auth("Vie privée", "Ce que le site garde de toi, en clair.") {
+		<div class="flex flex-col gap-4 text-ink-2">
+			<p>Le site garde ton nom, ton mot de passe (jamais en clair, seulement une empreinte), ta progression, tes cartes, tes réponses, tes copies d'examen et tes conversations avec le tuteur.</p>
+			<p>Tes échanges avec le tuteur et la correction de tes copies passent par ton propre compte Claude, donc par Anthropic, selon les conditions de ton abonnement. Les identifiants de ce compte sont gardés sur le serveur, dans ton dossier, que les autres élèves ne voient pas.</p>
+			<p>Les cartes sont corrigées sur le serveur du site, sans passer par Claude.</p>
+			<p>La personne qui gère le site peut voir ce qui est enregistré, et supprimer ton compte avec tout ce qui va avec. Demande-lui si tu veux que ce soit fait.</p>
+			<p><a class="text-gold-ink underline underline-offset-4" href="/login">Retour</a></p>
+		</div>
+	}
+}
+
+templ privacyLink() {
+	<p class="mt-2 text-center text-sm text-ink-2"><a class="underline underline-offset-4" href="/vie-privee">Vie privée</a></p>
+}
+
 templ field(name, label, kind, value, auto string) {
 	<label class="flex flex-col gap-1.5">
 		<span class="text-sm font-medium text-ink-2">{ label }</span>
@@ -78,6 +94,7 @@ templ loginPage(name, reason, notice string) {
 		</form>
 		<p class="mt-6 text-center text-sm text-ink-2">Tu as un code d'invitation ? <a class="text-gold-ink underline underline-offset-4" href="/signup">Créer un compte</a></p>
 		<p class="mt-2 text-center text-sm text-ink-2">Mot de passe oublié ? Demande un lien de réinitialisation à la personne qui gère le site.</p>
+		@privacyLink()
 	}
 }
 
@@ -95,6 +112,7 @@ templ resetPage(name, code, reason string) {
 			</form>
 		}
 		<p class="mt-6 text-center text-sm text-ink-2"><a class="text-gold-ink underline underline-offset-4" href="/login">Se connecter</a></p>
+		@privacyLink()
 	}
 }
 

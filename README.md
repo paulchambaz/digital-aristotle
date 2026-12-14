@@ -161,6 +161,34 @@ of the students needs unprivileged user namespaces: if `bwrap` fails in the cont
 `--security-opt seccomp=unconfined` (and `apparmor=unconfined` where it applies). A volume
 made before the accounts keeps its course in `/data/course`: move it to `/data/courses/latin`.
 
+## Running the instance
+
+Put the site behind a proxy that does the HTTPS (Caddy, nginx, a certificate of your own) and
+passes `X-Forwarded-Proto`; the proxy must be on the same machine or on a private address, as
+`X-Forwarded-*` is believed from there only. Give the names of the site to `-hosts`
+(`-hosts localhost,127.0.0.1,example.org`), the others get a refusal. In HTTPS the session cookie is
+`Secure` and the browser is told, with `Strict-Transport-Security`, to come back in HTTPS only.
+
+- **Health.** `GET /health` answers `ok` when the accounts can be read and `data/` written, `503`
+  otherwise, whatever the `Host`. `/admin/status` tells an administrator more: Claude, the card
+  grader, the voice, bubblewrap, free disk space and the last backup.
+- **Logs.** One line per page on stderr; `LOG_LEVEL` is `debug`, `info` (default), `warn` or
+  `error`. The rotation belongs to whatever starts the site (Docker `--log-opt max-size=10m`,
+  journald).
+- **Passwords.** Five wrong passwords block a name for a minute, twenty wrong attempts of any kind
+  (sign in, invitation, reset) block an address for a quarter of an hour. The count survives a restart.
+- **Backup.** `digital-aristotle backup -data data` writes `data/backups/<date>.tar.gz`, while the
+  site runs (the databases are copied by SQLite, not as files). The Claude logins of the students
+  are left out: they connect again in the tour. Copy the archives away from the machine.
+- **Restore.** `digital-aristotle restore -data data archive.tar.gz`, into an empty or missing
+  directory, with the site stopped.
+- **Update.** Stop the site with SIGTERM (what `docker stop` and systemd send), start the new
+  version. `data/VERSION` is the format of the data: if it is older, the program saves
+  `data/backups/avant-vN.tar.gz` then migrates; if it is newer, the program refuses to start.
+  Exams in progress go on, the clocks run again at start; a sheet being written is lost and asked again.
+- **Privacy.** `/vie-privee` says what is kept, and that the talks with the tutor go through the
+  Claude account of each student.
+
 ## Development
 
 The dev shell uses the `claude` installed on your machine, already logged in.
