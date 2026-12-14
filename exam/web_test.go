@@ -162,6 +162,9 @@ func TestRandom(t *testing.T) {
 	if p.Minutes != 20 {
 		t.Fatal("time not chosen:", p)
 	}
+	if p, err := s.Request("", []string{node}, 0); err != nil || p.Minutes != 10 {
+		t.Fatal("ten minutes a lesson:", p, err)
+	}
 	if _, err := s.Request("", []string{node}, 3); !errors.Is(err, study.ErrRefused) {
 		t.Fatal("3 minutes accepted:", err)
 	}

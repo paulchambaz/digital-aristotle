@@ -182,7 +182,7 @@ templ composer(s Situation, titles map[string]string) {
 					<label class="pill"><input class="sr-only" type="radio" name="minutes" value={ strconv.Itoa(m) }/>{ strconv.Itoa(m) } min</label>
 				}
 			</div>
-			<p class="mt-2 text-sm text-ink-3">Automatique : 10 min pour 1 ou 2 leçons, 15 min pour 3 ou 4, de 30 à 45 min au-delà.</p>
+			<p class="mt-2 text-sm text-ink-3">Automatique : 10 minutes par leçon, 90 au plus.</p>
 		</fieldset>
 		<fieldset>
 			<legend class="mb-2 font-bold">Leçons <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>

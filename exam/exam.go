@@ -49,6 +49,7 @@ const (
 	penaltyPerMinute = 1.0
 	weakPercent      = 60 // a lesson scored below is reopened
 	bigEvery         = 15 // lessons studied between two big exams, and the most a big exam covers
+	minutesPerLesson = 10 // the time of an exam asked for, unless told
 	minMinutes       = 5  // the shortest exam asked for, and the longest
 	maxMinutes       = 90
 	finalSlice       = 12 // lessons of one final sitting
@@ -397,6 +398,7 @@ func (s *Service) Request(kind Kind, nodes []string, minutes int) (Plan, error) 
 			return Plan{}, refuse("%d leçons au plus par examen", bigEvery)
 		}
 		p := plan("", nodes)
+		p.Minutes = min(maxMinutes, minutesPerLesson*len(nodes))
 		if minutes != 0 {
 			if minutes < minMinutes || minutes > maxMinutes {
 				return Plan{}, refuse("la durée va de %d à %d minutes", minMinutes, maxMinutes)
