@@ -651,7 +651,7 @@ templ adminPage(d adminData) {
 		</section>
 		<h2 class="h2">Comptes</h2>
 		if d.Problem != "" {
-			<p class="verdict no !text-base" role="alert">{ d.Problem }</p>
+			<p class="verdict no mb-4 !text-base" role="alert">{ d.Problem }</p>
 		}
 		<ul class="flex flex-col gap-3">
 			for _, m := range d.Members {
