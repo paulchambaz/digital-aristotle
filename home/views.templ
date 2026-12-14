@@ -101,13 +101,14 @@ func why(d data) string {
 }
 
 // figure is one number of the day, with what it counts and a word more.
-templ figure(value, label, detail string) {
+templ card(t Tile) {
 	<div class="tile min-w-0">
-		<p class="stat-n">{ value }</p>
-		<p class="mt-0.5 truncate font-bold" title={ label }>{ label }</p>
-		if detail != "" {
-			<p class="truncate text-sm text-ink-2" title={ detail }>{ detail }</p>
+		<p class="eyebrow">{ t.Label }</p>
+		<p class="mt-1 truncate text-xl font-extrabold" title={ t.Value }>{ t.Value }</p>
+		if t.Bar >= 0 {
+			<div class="bar mt-2"><i style={ fmt.Sprintf("width:%d%%", int(t.Bar*100)) }></i></div>
 		}
+		<p class="mt-2 truncate text-sm text-ink-2" title={ t.Detail }>{ t.Detail }</p>
 	</div>
 }
 
@@ -248,16 +249,14 @@ templ page(d data) {
 						</div>
 					</div>
 				</section>
-				if !d.Fresh {
-					<section aria-labelledby="today">
-						<h2 id="today" class="eyebrow mb-2">Aujourd'hui</h2>
-						<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-							for _, t := range d.Tiles(time.Now()) {
-								@figure(t.Value, t.Label, t.Detail)
-							}
-						</div>
-					</section>
-				}
+				<section aria-labelledby="glance">
+					<h2 id="glance" class="sr-only">En un coup d'œil</h2>
+					<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+						for _, t := range d.Tiles() {
+							@card(t)
+						}
+					</div>
+				</section>
 				<section aria-labelledby="where" class="flex flex-col gap-2">
 					<h2 id="where" class="eyebrow">Où aller</h2>
 					<div class="grid auto-rows-fr gap-4 md:grid-cols-2">

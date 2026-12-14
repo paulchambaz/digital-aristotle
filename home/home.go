@@ -25,7 +25,6 @@ type data struct {
 	Weeks    [][]viz.Cell
 	Streak   int
 	Fresh    bool // nothing done yet
-	Days     int  // days worked
 	Goals    []study.Milestone
 	Gate     cards.Gate
 	Next     *study.View   // node to work on once the gate is open
@@ -47,28 +46,41 @@ func (d data) Mastered() (n int) {
 	return n
 }
 
-// Tile is one figure of the row of the day: a number, what it counts, and one short line.
-type Tile struct{ Value, Label, Detail string }
+// Tile is one card of the row above the places to go: what it is about, the figure, one short
+// line, and how far along it is (Bar from 0 to 1, or negative for no bar).
+type Tile struct {
+	Label, Value, Detail string
+	Bar                  float64
+}
 
-// Tiles are the four figures under the title: what to review, how far the course is known, how
-// much was worked, and the goal closest to being reached. None of them says "0" of something
-// the student has not started: it says what is waiting.
-func (d data) Tiles(now time.Time) []Tile {
+// Tiles are the four cards under the title. Each one tells something to act on or to look forward
+// to, and a bar that fills as the student works: nothing says "0" of something not started.
+func (d data) Tiles() []Tile {
 	var tiles []Tile
 
-	due := d.Activity.Due
-	review := Tile{fmt.Sprint(due), word(due, "carte à revoir", "cartes à revoir"), ""}
+	today := d.Activity.Today + d.Activity.Due
 	switch {
-	case due == 0 && d.Activity.Today > 0:
-		review.Detail = fmt.Sprintf("%d faites aujourd'hui", d.Activity.Today)
-	case due == 0:
-		review.Detail = "rien à revoir pour l'instant"
-	case d.Activity.Today > 0:
-		review.Detail = fmt.Sprintf("%d déjà faites, environ %d min", d.Activity.Today, cards.Minutes(due))
+	case len(d.Gate.Todo) > 0 && !d.Gate.Open():
+		n := total(d.Gate)
+		tiles = append(tiles, Tile{"Cartes du jour", plural(n, "carte", "cartes"), fmt.Sprintf("environ %d min en tout", cards.Minutes(n)), -1})
+	case today == 0:
+		tiles = append(tiles, Tile{"Cartes du jour", "À jour", "rien à revoir pour l'instant", -1})
+	case d.Activity.Due == 0:
+		tiles = append(tiles, Tile{"Cartes du jour", "Terminées", fmt.Sprintf("%d faites aujourd'hui", d.Activity.Today), 1})
 	default:
-		review.Detail = fmt.Sprintf("environ %d min", cards.Minutes(due))
+		tiles = append(tiles, Tile{"Cartes du jour", fmt.Sprintf("%d sur %d", d.Activity.Today, today),
+			fmt.Sprintf("environ %d min pour finir", cards.Minutes(d.Activity.Due)), float64(d.Activity.Today) / float64(today)})
 	}
-	tiles = append(tiles, review)
+
+	tomorrow := 0
+	if len(d.Activity.Forecast) > 1 {
+		tomorrow = d.Activity.Forecast[1].N
+	}
+	if tomorrow == 0 {
+		tiles = append(tiles, Tile{"Demain", "Journée libre", "aucune carte prévue", -1})
+	} else {
+		tiles = append(tiles, Tile{"Demain", plural(tomorrow, "carte", "cartes"), "à revoir demain", -1})
+	}
 
 	total, learning, mastered := len(d.Views), 0, d.Mastered()
 	for _, v := range d.Views {
@@ -76,34 +88,19 @@ func (d data) Tiles(now time.Time) []Tile {
 			learning++
 		}
 	}
-	lessons := Tile{fmt.Sprintf("%d / %d", mastered, total), "leçons maîtrisées", fmt.Sprintf("%d en cours, %d à venir", learning, total-mastered-learning)}
+	course := Tile{"Le cours", plural(mastered, "leçon", "leçons") + " sur " + fmt.Sprint(total), "maîtrisées", float64(mastered) / float64(max(total, 1))}
 	switch {
-	case total > 0 && mastered == total:
-		lessons.Detail = "tout le cours est maîtrisé"
 	case mastered == 0 && learning == 0:
-		lessons = Tile{fmt.Sprint(total), "leçons à découvrir", "on commence par la première"}
+		course.Value, course.Detail = plural(total, "leçon", "leçons"), "à découvrir"
+	case learning > 0:
+		course.Detail = fmt.Sprintf("maîtrisées, %d en cours", learning)
 	}
-	tiles = append(tiles, lessons)
-
-	recent := 0
-	for i := range 14 {
-		if d.Activity.Days[now.AddDate(0, 0, -i).Format("2006-01-02")] > 0 {
-			recent++
-		}
-	}
-	work := Tile{fmt.Sprint(d.Days), word(d.Days, "jour de travail", "jours de travail"), fmt.Sprintf("%d sur les 14 derniers jours", recent)}
-	switch {
-	case d.Days == 0:
-		work = Tile{"Jour 1", "début du cours", "le compteur démarre avec toi"}
-	case d.Streak >= 3:
-		work.Detail = fmt.Sprintf("%d de suite en ce moment", d.Streak)
-	}
-	tiles = append(tiles, work)
+	tiles = append(tiles, course)
 
 	if goal, ok := study.NextMilestone(d.Goals); ok {
-		tiles = append(tiles, Tile{fmt.Sprintf("%d / %d", goal.Have, goal.Goal), goal.Title, fmt.Sprintf("plus que %d pour l'atteindre", goal.Goal-goal.Have)})
+		tiles = append(tiles, Tile{"Prochain objectif", goal.Title, fmt.Sprintf("%d sur %d", goal.Have, goal.Goal), goal.Ratio()})
 	} else {
-		tiles = append(tiles, Tile{fmt.Sprintf("%d / %d", len(d.Goals), len(d.Goals)), "objectifs atteints", "rien d'autre à viser ici"})
+		tiles = append(tiles, Tile{"Objectifs", "Tous atteints", "rien d'autre à viser ici", 1})
 	}
 	return tiles
 }
@@ -132,11 +129,6 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 		d.Weeks = viz.Weeks(d.Activity.Days, now, 26)
 		d.Streak = viz.Streak(d.Activity.Days, now)
 		d.Fresh = len(d.Activity.Days) == 0 && d.Mastered() == 0
-		for _, n := range d.Activity.Days {
-			if n > 0 {
-				d.Days++
-			}
-		}
 		goals, _, err := study.LoadGoals(progress.Course)
 		if err != nil {
 			slog.Warn("goals", "course", progress.Course, "err", err) // the usual goals stand in
