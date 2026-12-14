@@ -352,10 +352,6 @@ templ lessonsPage(d lessonsData) {
 					>{ f.Label } <span class="tnum text-ink-3">{ fmt.Sprint(d.Counts[f.Key]) }</span></a>
 				}
 			</nav>
-			<details class="mb-4 text-ink-2">
-				<summary class="cursor-pointer font-bold">Quand une leçon est-elle maîtrisée ?</summary>
-				<p class="mt-2 max-w-2xl">Quand chacune de ses sous-compétences est à 4 sur 5 au moins, que son paquet de cartes est validé et que le tuteur l'a confirmée. Le pourcentage affiché est le niveau moyen des sous-compétences. Une leçon maîtrisée revient « à revoir » après une semaine sans y toucher.</p>
-			</details>
 			if len(d.Chapters) == 0 {
 				@web.Empty("book", "Aucune leçon ici", "Aucune leçon ne correspond à ce filtre pour l'instant.") {
 					<a class="ghost" href={ web.Link(ctx, "/lessons") }>Voir toutes les leçons</a>
