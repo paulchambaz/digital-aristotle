@@ -182,7 +182,7 @@ templ connectBox(d welcomeData) {
 					@stepLink(2, "Retour", false)
 				</p>
 		}
-		if d.Admin && !d.Connected() {
+		if !d.Connected() {
 			<form method="post" action="/bienvenue/skip">
 				<button class="ghost" type="submit">Passer, pour tester</button>
 			</form>

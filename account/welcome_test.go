@@ -174,13 +174,12 @@ func TestSkipForTests(t *testing.T) {
 		mux.ServeHTTP(rec, req)
 		return rec
 	}
-	if body := do("paul", "GET", "/bienvenue/step/3").Body.String(); !strings.Contains(body, "Passer, pour tester") {
-		t.Fatal("no way to skip for an administrator")
+	for _, user := range []string{"paul", "eve"} {
+		if body := do(user, "GET", "/bienvenue/step/3").Body.String(); !strings.Contains(body, "Passer, pour tester") {
+			t.Fatal("no way to skip for", user)
+		}
 	}
-	if body := do("eve", "GET", "/bienvenue/step/3").Body.String(); strings.Contains(body, "Passer, pour tester") {
-		t.Fatal("a student may skip")
-	}
-	if rec := do("eve", "POST", "/bienvenue/skip"); rec.Code != http.StatusForbidden || s.Onboarded("eve") {
+	if rec := do("eve", "POST", "/bienvenue/skip"); rec.Code != http.StatusSeeOther || !s.Onboarded("eve") {
 		t.Fatal(rec.Code)
 	}
 	if rec := do("paul", "POST", "/bienvenue/skip"); rec.Code != http.StatusSeeOther || !s.Onboarded("paul") {

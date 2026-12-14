@@ -18,7 +18,6 @@ type welcomeData struct {
 	Step    int
 	Courses []Course
 	Claude  *claudeData // the account of the student, on the third step
-	Admin   bool        // may skip the connection, to try the site
 }
 
 // Connected reports whether the Claude account of the student is signed in.
@@ -28,7 +27,7 @@ func (d welcomeData) Connected() bool {
 
 // welcome shows a step of the tour: the whole page, or only the step for htmx.
 func (a *Web) welcome(w http.ResponseWriter, r *http.Request, u User, step int, fragment bool) {
-	d := welcomeData{Step: min(max(step, 1), lastStep), Admin: u.Admin || a.AllowSkip}
+	d := welcomeData{Step: min(max(step, 1), lastStep)}
 	if a.Claude != nil && d.Step >= 3 {
 		d.Claude = a.claudeData(r.Context(), u, accountNotes{})
 	}
@@ -50,7 +49,7 @@ func (a *Web) welcome(w http.ResponseWriter, r *http.Request, u User, step int, 
 
 // connectBox answers a request about the connection to Claude from the third step.
 func (a *Web) connectBox(w http.ResponseWriter, r *http.Request, u User) {
-	d := welcomeData{Step: 3, Admin: u.Admin || a.AllowSkip, Claude: a.claudeData(r.Context(), u, accountNotes{})}
+	d := welcomeData{Step: 3, Claude: a.claudeData(r.Context(), u, accountNotes{})}
 	render(w, r, http.StatusOK, connectBox(d))
 }
 
@@ -100,10 +99,6 @@ func (a *Web) mountWelcome(mux *http.ServeMux, post func(string, http.HandlerFun
 	}))
 	// To try the site without a Claude account: the line at the top of the pages stays.
 	post("POST /bienvenue/skip", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
-		if !u.Admin && !a.AllowSkip {
-			web.Error(w, r, http.StatusForbidden, "Seuls les administrateurs peuvent passer cette étape.")
-			return
-		}
 		if err := a.Store.SetOnboarded(u.Name); err != nil {
 			fail(w, r, err)
 			return
