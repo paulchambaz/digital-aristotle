@@ -178,14 +178,16 @@ templ connectBox(d welcomeData) {
 				<form hx-post="/bienvenue/claude/login" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/login">
 					<button class="cta" type="submit">Connecter mon compte Claude</button>
 				</form>
-				<p class="flex flex-wrap gap-3">
-					@stepLink(2, "Retour", false)
-				</p>
 		}
 		if !d.Connected() {
-			<form method="post" action="/bienvenue/skip">
-				<button class="ghost" type="submit">Passer</button>
-			</form>
+			<div class="flex flex-wrap gap-3">
+				if d.Claude != nil && !d.Claude.Login.Running {
+					@stepLink(2, "Retour", false)
+				}
+				<form method="post" action="/bienvenue/skip">
+					<button class="ghost" type="submit">Passer</button>
+				</form>
+			</div>
 		}
 	</div>
 }
