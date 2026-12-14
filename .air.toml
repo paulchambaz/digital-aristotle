@@ -4,6 +4,7 @@ tmp_dir = "target/cache"
 [build]
 cmd = "templ generate && go build -o target/cache/digital-aristotle ."
 full_bin = "./target/cache/digital-aristotle"
+args_bin = ["-skip-claude"]
 include_ext = ["go", "templ", "css", "md", "js"]
 exclude_dir = ["target", "courses", "data"]
 exclude_file = ["web/input.css", "web/shadcn-tailwind.css", "web/tw-animate.css"]

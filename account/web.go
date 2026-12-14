@@ -34,6 +34,9 @@ type Web struct {
 	Onboarding bool
 	// Removed, if set, is called after an account was deleted, to remove what it did and to close it.
 	Removed func(name string) error
+	// AllowSkip lets any account skip the connection to Claude in the tour, to try the site. The
+	// administrators may always.
+	AllowSkip bool
 	// Connected, if set, tells whether the Claude account of a student is signed in.
 	Connected func(ctx context.Context, user string) error
 	// Personalize, if set, lets the students change their copy of a course.

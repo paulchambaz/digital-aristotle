@@ -235,6 +235,7 @@ func main() {
 	hosts := flag.String("hosts", "localhost,127.0.0.1,::1", "accepted Host names, comma separated")
 	flag.StringVar(&c.claude.Bin, "claude", "claude", "Claude Code executable")
 	flag.StringVar(&c.claude.Model, "model", "", "Claude model of the students who chose none, empty for the CLI default")
+	flag.BoolVar(&c.skipClaude, "skip-claude", false, "let any account skip the connection to Claude in the tour, only to try the site")
 	flag.BoolVar(&c.sandbox, "sandbox", true, "run the Claude of the students in bubblewrap, seeing only their own folder (never turn it off on a server)")
 	flag.StringVar(&c.typst, "typst", "typst", "typst executable, compiling the sheets")
 	flag.StringVar(&c.scanimage, "scanimage", "scanimage", "scanimage executable, scanning exam copies")

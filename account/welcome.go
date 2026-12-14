@@ -28,7 +28,7 @@ func (d welcomeData) Connected() bool {
 
 // welcome shows a step of the tour: the whole page, or only the step for htmx.
 func (a *Web) welcome(w http.ResponseWriter, r *http.Request, u User, step int, fragment bool) {
-	d := welcomeData{Step: min(max(step, 1), lastStep), Admin: u.Admin}
+	d := welcomeData{Step: min(max(step, 1), lastStep), Admin: u.Admin || a.AllowSkip}
 	if a.Claude != nil && d.Step >= 3 {
 		d.Claude = a.claudeData(r.Context(), u, accountNotes{})
 	}
@@ -50,7 +50,7 @@ func (a *Web) welcome(w http.ResponseWriter, r *http.Request, u User, step int, 
 
 // connectBox answers a request about the connection to Claude from the third step.
 func (a *Web) connectBox(w http.ResponseWriter, r *http.Request, u User) {
-	d := welcomeData{Step: 3, Admin: u.Admin, Claude: a.claudeData(r.Context(), u, accountNotes{})}
+	d := welcomeData{Step: 3, Admin: u.Admin || a.AllowSkip, Claude: a.claudeData(r.Context(), u, accountNotes{})}
 	render(w, r, http.StatusOK, connectBox(d))
 }
 
@@ -100,7 +100,7 @@ func (a *Web) mountWelcome(mux *http.ServeMux, post func(string, http.HandlerFun
 	}))
 	// To try the site without a Claude account: the line at the top of the pages stays.
 	post("POST /bienvenue/skip", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
-		if !u.Admin {
+		if !u.Admin && !a.AllowSkip {
 			web.Error(w, r, http.StatusForbidden, "Seuls les administrateurs peuvent passer cette étape.")
 			return
 		}

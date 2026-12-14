@@ -38,6 +38,7 @@ type config struct {
 	claude                   claude.Client // the settings shared by every account, see claudeFor
 	sandbox                  bool          // the Claude of a student sees only their folder
 	onboarding               bool          // a new student does the welcome tour first
+	skipClaude               bool          // any account may skip the connection to Claude, to try the site
 	grader                   flash.Grader
 }
 
@@ -80,6 +81,7 @@ func newSite(c config) (*site, error) {
 	s.accounts.Connected = s.connected
 	s.accounts.Removed = s.removeUser
 	s.accounts.Onboarding = c.onboarding
+	s.accounts.AllowSkip = c.skipClaude
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
 	if err != nil {
 		return nil, err
