@@ -251,10 +251,17 @@ templ errorPage(status int, message string) {
 		<main id="contenu" class="page narrow text-center">
 			<p class="text-7xl font-extrabold text-success tnum" aria-hidden="true">{ cmp.Or(statusText(status), "!") }</p>
 			<h1 class="title mt-4">
-				if status == 404 {
-					Cette page n'existe pas
-				} else {
-					Quelque chose s'est mal passé
+				switch status {
+					case 404:
+						Cette page n'existe pas
+					case 403:
+						Tu n'as pas accès à cette page
+					case 401:
+						Connexion nécessaire
+					case 400:
+						La demande n'est pas valide
+					default:
+						Quelque chose s'est mal passé
 				}
 			</h1>
 			<p class="lede mx-auto" role="alert">{ message }</p>

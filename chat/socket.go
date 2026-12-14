@@ -14,6 +14,7 @@ import (
 	"github.com/coder/websocket"
 
 	"digital-aristotle/claude"
+	"digital-aristotle/web"
 )
 
 // socket answers each message of the htmx ws extension with HTML fragments.
@@ -211,8 +212,7 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 	defer c.mu.Unlock()
 	c.SessionID, c.Messages, c.Compacted = "", nil, 0
 	if err := c.save(); err != nil {
-		log.Print(err)
-		http.Error(w, "conversation not saved", http.StatusInternalServerError)
+		web.Fail(w, r, err)
 	}
 }
 

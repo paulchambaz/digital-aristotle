@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -127,8 +126,7 @@ func (s *Service) request(w http.ResponseWriter, r *http.Request) *conversation 
 	case errors.Is(err, errUnknown):
 		web.NotFound(w, r)
 	case err != nil:
-		log.Print(err)
-		http.Error(w, "conversation unreadable", http.StatusInternalServerError)
+		web.Fail(w, r, err)
 	}
 	return c
 }

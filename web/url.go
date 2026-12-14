@@ -81,6 +81,10 @@ func current(ctx context.Context, path string) bool {
 
 // Error answers with a page saying what went wrong.
 func Error(w http.ResponseWriter, r *http.Request, status int, message string) {
+	if status == http.StatusUnauthorized && r.Header.Get("HX-Request") != "" {
+		// A page that updates itself would show the error inside a card: send the browser to sign in.
+		w.Header().Set("HX-Redirect", "/login")
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
@@ -90,7 +94,7 @@ func Error(w http.ResponseWriter, r *http.Request, status int, message string) {
 // Fail logs an unexpected error and tells the reader without the detail.
 func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	log.Print(err)
-	Error(w, r, http.StatusInternalServerError, "Quelque chose s'est mal passé. Réessaie ; si cela continue, le détail est dans le journal du serveur.")
+	Error(w, r, http.StatusInternalServerError, "Quelque chose s'est mal passé. Réessaie ; si cela continue, préviens l'administrateur.")
 }
 
 // NotFound is the page of an address that leads nowhere.

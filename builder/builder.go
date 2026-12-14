@@ -23,6 +23,7 @@ import (
 
 	"digital-aristotle/account"
 	"digital-aristotle/chat"
+	"digital-aristotle/web"
 )
 
 const agentName = "builder"
@@ -330,7 +331,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 	listing := func(w http.ResponseWriter, r *http.Request, reason string) {
 		courses, err := s.list()
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		status := http.StatusOK
@@ -349,7 +350,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		case errors.Is(err, ErrRefused):
 			listing(w, r, strings.TrimPrefix(err.Error(), "refused: "))
 		case err != nil:
-			fail(w, err)
+			fail(w, r, err)
 		default:
 			http.Redirect(w, r, "/admin/courses/"+name, http.StatusSeeOther)
 		}
@@ -364,14 +365,14 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		if r.URL.Query().Has("check") {
 			got, err := s.Check(r.Context(), name)
 			if err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			report = &got
 		}
 		todo, err := s.Todo(name)
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		render(w, r, http.StatusOK, coursePage(name, s.published(name), report, todo, s.sources(name), s.chats.Widget(agentName, name)))
@@ -381,7 +382,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 	sidePage := func(w http.ResponseWriter, r *http.Request, name, todoErr, filesErr string, only templ.Component) {
 		todo, err := s.Todo(name)
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		files := s.sources(name)
@@ -417,7 +418,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		defer r.MultipartForm.RemoveAll()
 		err := s.AddSources(name, r.MultipartForm.File["sources"])
 		if err != nil && !errors.Is(err, ErrRefused) {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		if err != nil {
@@ -431,7 +432,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		index, _ := strconv.Atoi(r.PostFormValue("index"))
 		err := s.EditTodo(name, r.PostFormValue("action"), index, r.PostFormValue("text"))
 		if err != nil && !errors.Is(err, ErrRefused) {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		if r.Header.Get("HX-Request") == "" {
@@ -440,7 +441,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		}
 		todo, terr := s.Todo(name)
 		if terr != nil {
-			fail(w, terr)
+			fail(w, r, terr)
 			return
 		}
 		problem := ""
@@ -456,7 +457,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		case errors.Is(err, ErrRefused):
 			http.Redirect(w, r, "/admin/courses/"+name+"?check", http.StatusSeeOther)
 		case err != nil:
-			fail(w, err)
+			fail(w, r, err)
 		default:
 			http.Redirect(w, r, "/admin/courses/"+name, http.StatusSeeOther)
 		}
@@ -472,7 +473,6 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 	}
 }
 
-func fail(w http.ResponseWriter, err error) {
-	log.Printf("builder: %v", err)
-	http.Error(w, err.Error(), http.StatusInternalServerError)
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	web.Fail(w, r, fmt.Errorf("builder: %w", err))
 }

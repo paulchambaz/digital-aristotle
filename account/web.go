@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
@@ -48,14 +49,14 @@ func (a *Web) Require(next func(http.ResponseWriter, *http.Request, User)) http.
 		u, ok, err := a.User(r)
 		switch {
 		case err != nil:
-			fail(w, err)
+			fail(w, r, err)
 		case ok:
 			r = r.WithContext(web.At(web.With(r.Context(), "", "", u.Name, u.Admin), r.URL.Path))
 			next(w, r, u)
 		case r.Method == http.MethodGet && r.Header.Get("Upgrade") == "":
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 		default:
-			http.Error(w, "connexion nécessaire", http.StatusUnauthorized)
+			web.Error(w, r, http.StatusUnauthorized, "Ta session a expiré. Reconnecte-toi.")
 		}
 	}
 }
@@ -64,7 +65,7 @@ func (a *Web) Require(next func(http.ResponseWriter, *http.Request, User)) http.
 func (a *Web) Admin(next func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
 	return a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		if !u.Admin {
-			http.Error(w, "réservé aux administrateurs", http.StatusForbidden)
+			web.Error(w, r, http.StatusForbidden, "Cette page est réservée aux administrateurs.")
 			return
 		}
 		next(w, r, u)
@@ -110,7 +111,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 			if err := r.ParseForm(); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				web.Error(w, r, http.StatusBadRequest, "Le formulaire n'a pas pu être lu.")
 				return
 			}
 			handler(w, r)
@@ -120,7 +121,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		courses, err := a.Open(u)
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		render(w, r, http.StatusOK, coursesPage(courses))
@@ -136,7 +137,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		case errors.Is(err, ErrRefused):
 			render(w, r, http.StatusForbidden, loginPage(name, Reason(err)))
 		case err != nil:
-			fail(w, err)
+			fail(w, r, err)
 		default:
 			a.enter(w, r, name, token)
 		}
@@ -166,7 +167,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			token, err = a.Store.Start(u.Name)
 		}
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		a.enter(w, r, u.Name, token)
@@ -175,7 +176,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	post("POST /logout", func(w http.ResponseWriter, r *http.Request) {
 		if c, err := r.Cookie(cookie); err == nil {
 			if err := a.Store.Logout(c.Value); err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 		}
@@ -202,7 +203,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			token, err = a.Store.Start(u.Name)
 		}
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		// The password changed, so the session did: the cookie is renewed, and the page says so.
@@ -212,7 +213,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	post("POST /account/preferences", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		p, err := a.Store.Preferences(u.Name)
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		section := r.PostFormValue("section")
@@ -224,7 +225,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			a.showAccount(w, r, u, accountNotes{Problem: Reason(err)}, http.StatusBadRequest)
 			return
 		} else if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		setLook(w, p)
@@ -233,11 +234,11 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	post("POST /account/sessions", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		c, err := r.Cookie(cookie)
 		if err != nil {
-			http.Error(w, "connexion nécessaire", http.StatusUnauthorized)
+			web.Error(w, r, http.StatusUnauthorized, "Ta session a expiré. Reconnecte-toi.")
 			return
 		}
 		if _, err := a.Store.EndOthers(u.Name, c.Value); err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		http.Redirect(w, r, "/account?saved=sessions#securite", http.StatusSeeOther)
@@ -249,7 +250,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			return a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 				open, err := a.Open(u)
 				if err != nil {
-					fail(w, err)
+					fail(w, r, err)
 					return
 				}
 				i := slices.IndexFunc(open, func(c Course) bool { return c.Name == r.PathValue("course") })
@@ -264,7 +265,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		showCustom := func(w http.ResponseWriter, r *http.Request, u User, c Course, problem string, status int) {
 			d, err := a.customData(u, c)
 			if err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			d.Problem = problem
@@ -277,7 +278,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 				return
 			}
 			if err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			http.Redirect(w, r, "/account/courses/"+c.Name, http.StatusSeeOther)
@@ -289,7 +290,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		mux.HandleFunc("GET /account/courses/{course}/card", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
 			d, err := a.customData(u, c)
 			if err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			render(w, r, http.StatusOK, customCard(d))
@@ -320,7 +321,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}))
 		post("POST /account/claude/login", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 			if err := a.Claude.Of(u.Name).Begin(); err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			http.Redirect(w, r, "/account?checking=1#claude", http.StatusSeeOther)
@@ -343,7 +344,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 				return
 			}
 			if err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
@@ -357,7 +358,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /admin", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		d, err := a.adminData()
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		// The code just made is shown once, if it is a pending one.
@@ -368,7 +369,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	}))
 	post("POST /admin/access", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		if err := a.Store.SetAccess(r.PostFormValue("user"), r.PostForm["course"]); err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
@@ -376,14 +377,14 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	post("POST /admin/invite", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		code, err := a.Store.Invite(r.PostFormValue("admin") != "", r.PostForm["course"])
 		if err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		http.Redirect(w, r, "/admin?code="+url.QueryEscape(code), http.StatusSeeOther)
 	}))
 	post("POST /admin/revoke", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		if err := a.Store.Revoke(r.PostFormValue("code")); err != nil {
-			fail(w, err)
+			fail(w, r, err)
 			return
 		}
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
@@ -439,9 +440,8 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 	}
 }
 
-func fail(w http.ResponseWriter, err error) {
-	log.Printf("account: %v", err)
-	http.Error(w, "erreur interne, voir le journal", http.StatusInternalServerError)
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	web.Fail(w, r, fmt.Errorf("account: %w", err))
 }
 
 // accountNotes is what the page of the account has to say besides the settings.
@@ -505,12 +505,12 @@ func (a *Web) claudeData(ctx context.Context, u User, notes accountNotes) *claud
 func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes accountNotes, status int) {
 	prefs, err := a.Store.Preferences(u.Name)
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	courses, err := a.Open(u)
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	d := accountData{User: u, Prefs: prefs, Courses: courses, Notes: notes}
@@ -518,7 +518,7 @@ func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes 
 		for _, c := range courses {
 			cd, err := a.customData(u, c)
 			if err != nil {
-				fail(w, err)
+				fail(w, r, err)
 				return
 			}
 			if c.Name == notes.Course {

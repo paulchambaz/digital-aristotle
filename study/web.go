@@ -47,7 +47,7 @@ func Mount(mux *http.ServeMux, p *Progress, w *Writer) {
 			r.Body = http.MaxBytesReader(rw, r.Body, 16<<10)
 			// The course is shared: only an admin writes it.
 			if !web.Admin(r.Context()) {
-				http.Error(rw, "réservé aux administrateurs", http.StatusForbidden)
+				web.Error(rw, r, http.StatusForbidden, "Cette page est réservée aux administrateurs.")
 				return
 			}
 			node := r.PathValue("node")

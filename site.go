@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -355,8 +356,7 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 	name := r.PathValue("course")
 	courses, err := s.accounts.Open(u)
 	if err != nil {
-		log.Print(err)
-		http.Error(w, "erreur interne, voir le journal", http.StatusInternalServerError)
+		web.Fail(w, r, err)
 		return
 	}
 	i := slices.IndexFunc(courses, func(c account.Course) bool { return c.Name == name })
@@ -366,8 +366,7 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 	}
 	sp, err := s.space(u.Name, name)
 	if err != nil {
-		log.Print(err)
-		http.Error(w, "matière illisible, voir le journal", http.StatusInternalServerError)
+		web.Fail(w, r, err)
 		return
 	}
 	base := "/c/" + name
@@ -384,7 +383,8 @@ func (s *site) handler() http.Handler {
 	s.builder.Mount(mux, s.accounts)
 	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", web.AssetHandler()))
-	return http.NewCrossOriginProtection().Handler(account.Looked(mux))
+	mux.HandleFunc("/", web.NotFound)
+	return recovering(http.NewCrossOriginProtection().Handler(account.Looked(mux)))
 }
 
 // legacy is what the site kept at the root of data before the accounts.
@@ -500,4 +500,23 @@ func tuning(p account.Preferences) cards.Tuning {
 		t.WorkingSet = p.WorkingSet
 	}
 	return t
+}
+
+// recovering turns a panic of a handler into the page of an error, with the detail in the log,
+// instead of a connection closed without a word.
+func recovering(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			v := recover()
+			if v == nil {
+				return
+			}
+			if v == http.ErrAbortHandler {
+				panic(v)
+			}
+			log.Printf("panic on %s %s: %v\n%s", r.Method, r.URL.Path, v, debug.Stack())
+			web.Error(w, r, http.StatusInternalServerError, "Quelque chose s'est mal passé. Réessaie ; si cela continue, préviens l'administrateur.")
+		}()
+		next.ServeHTTP(w, r)
+	})
 }

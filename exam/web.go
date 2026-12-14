@@ -136,7 +136,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 
 	post("POST /exams", 64<<10, func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			web.Error(w, r, http.StatusBadRequest, "Le formulaire n'a pas pu être lu.")
 			return
 		}
 		var p Plan

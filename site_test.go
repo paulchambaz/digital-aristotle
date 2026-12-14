@@ -138,7 +138,8 @@ func TestAccounts(t *testing.T) {
 
 	child.do("POST", "/signup", signup("lea", invite(false)), 200, "Aucune matière")
 	child.do("GET", "/c/latin/", nil, 404)
-	child.do("GET", "/admin", nil, 403)
+	child.do("GET", "/admin", nil, 403, "Tu n'as pas accès à cette page", "réservée aux administrateurs")
+	stranger.do("GET", "/nowhere", nil, 404, "Cette page n'existe pas")
 	child.do("GET", "/admin/courses", nil, 403)
 	child.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 403)
 	child.do("GET", "/admin/chat/builder/latin/ws", nil, 403)
@@ -250,5 +251,30 @@ func TestTuning(t *testing.T) {
 	p.Rhythm, p.WorkingSet, p.Tolerance, p.Difficulty = "intense", 2, 60, "hard"
 	if tn := tuning(p); tn.Retention != 0.95 || tn.WorkingSet != 2 || tn.Threshold != 0.6 || tn.Difficulty != "hard" {
 		t.Fatal(tn)
+	}
+}
+
+func TestPanicIsAPage(t *testing.T) {
+	h := recovering(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("boom") }))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	body := rec.Body.String()
+	if rec.Code != 500 || !strings.Contains(body, "Quelque chose s'est mal passé") || strings.Contains(body, "boom") {
+		t.Fatal(rec.Code, body)
+	}
+}
+
+func TestExpiredSessionInHTMX(t *testing.T) {
+	_, visit := newTestSite(t, t.TempDir())
+	b := visit()
+	req, _ := http.NewRequest("POST", b.base+"/account/password", strings.NewReader(""))
+	req.Header.Set("HX-Request", "true")
+	res, err := b.c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 401 || res.Header.Get("HX-Redirect") != "/login" {
+		t.Fatal(res.StatusCode, res.Header)
 	}
 }
