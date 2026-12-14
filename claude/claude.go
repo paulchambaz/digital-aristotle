@@ -8,16 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strings"
-	"sync"
 )
 
 // Client runs one `claude --print` process per message.
 type Client struct {
 	Bin   string // executable, found in PATH
-	Model *Model // nil for the CLI default
+	Model string // empty for the CLI default
 	// Home is the folder of one student's Claude account (login, sessions). Empty: the account of
 	// the user the server runs as.
 	Home string
@@ -25,7 +23,7 @@ type Client struct {
 	Sandbox *Sandbox
 }
 
-// Models are the choices offered to the administrator, with the name the CLI wants.
+// Models are the choices offered to a student, with the name the CLI wants.
 var Models = []struct{ ID, Label, Note string }{
 	{"", "Celui de Claude Code", "le choix par défaut du programme"},
 	{"claude-fable-5-2", "Fable 5.2", "le plus capable, le plus lent"},
@@ -34,47 +32,13 @@ var Models = []struct{ ID, Label, Note string }{
 	{"claude-haiku-5-5", "Haiku 5.5", "le plus rapide, le moins précis"},
 }
 
-// Model is the model every message is sent to. It is shared by the copies of Client, so changing
-// it applies to the next message everywhere. A file keeps the choice across restarts.
-type Model struct {
-	mu   sync.RWMutex
-	id   string
-	path string
-}
-
-// NewModel reads the choice kept in path, or starts from initial when there is none.
-func NewModel(path, initial string) *Model {
-	m := &Model{id: initial, path: path}
-	if b, err := os.ReadFile(path); err == nil {
-		m.id = strings.TrimSpace(string(b))
+// ModelIDs are the names a setting may hold.
+func ModelIDs() []string {
+	var ids []string
+	for _, m := range Models {
+		ids = append(ids, m.ID)
 	}
-	return m
-}
-
-// ID is the model to ask for, empty for the CLI default.
-func (m *Model) ID() string {
-	if m == nil {
-		return ""
-	}
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.id
-}
-
-// Set changes the model. Only the listed ones are accepted.
-func (m *Model) Set(id string) error {
-	if !slices.ContainsFunc(Models, func(c struct{ ID, Label, Note string }) bool { return c.ID == id }) {
-		return errors.New("modèle inconnu")
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.path != "" {
-		if err := os.WriteFile(m.path, []byte(id+"\n"), 0o600); err != nil {
-			return err
-		}
-	}
-	m.id = id
-	return nil
+	return ids
 }
 
 // Request is one message of a conversation.
@@ -112,8 +76,8 @@ func (c Client) args(req Request) []string {
 		args = append(args, "--dangerously-skip-permissions")
 	}
 	args = append(args, "--append-system-prompt", strings.TrimSpace(systemPrompt+"\n\n"+req.System))
-	if id := c.Model.ID(); id != "" {
-		args = append(args, "--model", id)
+	if c.Model != "" {
+		args = append(args, "--model", c.Model)
 	}
 	if req.SessionID != "" {
 		args = append(args, "--resume", req.SessionID)

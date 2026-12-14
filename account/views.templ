@@ -408,8 +408,6 @@ templ customCard(d customData) {
 			switch {
 				case d.State.Running:
 					<div class="say"><p class="wait" role="status">Claude travaille sur ton cours { since(d.State.Started) }. Cela prend en général quelques minutes, la page se met à jour seule.</p></div>
-				case !d.Allowed:
-					<p class="text-ink-2">Un administrateur doit t'autoriser à personnaliser tes cours.</p>
 				default:
 					if len(d.History) > 0 {
 						<div class="say-me">{ d.History[len(d.History)-1].Request }</div>
@@ -524,7 +522,7 @@ templ claudeCard(d *claudeData) {
 	>
 		<div>
 			<h2 class="text-xl font-extrabold">Connexion à Claude Code</h2>
-			<p class="mt-1 text-sm text-ink-2">C'est le compte du serveur : tous les tuteurs et les examens s'en servent.</p>
+			<p class="mt-1 text-sm text-ink-2">C'est ton abonnement Claude. Ton tuteur, tes examens et tes modifications de cours s'en servent, personne d'autre n'y touche.</p>
 		</div>
 		switch {
 			case d.StatusErr != "":
@@ -537,7 +535,7 @@ templ claudeCard(d *claudeData) {
 					<span class="block text-sm font-semibold">{ details(d.Status) }</span>
 				</p>
 			default:
-				<p class="verdict no !text-base">Pas connecté : les tuteurs et les examens ne répondront pas.</p>
+				<p class="verdict no !text-base">Pas connecté : le tuteur et les examens ne répondront pas. Tes cartes restent disponibles.</p>
 		}
 		<form method="post" action="/account/claude/model" class="flex flex-col gap-2">
 			<label class="font-bold" for="claude-model">Modèle utilisé</label>
@@ -549,7 +547,7 @@ templ claudeCard(d *claudeData) {
 				</select>
 				<button class="ghost" type="submit">Enregistrer</button>
 			</div>
-			<p class="text-sm text-ink-2">Le changement vaut pour les prochains messages de tous les tuteurs, examens et cours.</p>
+			<p class="text-sm text-ink-2">Le changement vaut dès ton prochain message.</p>
 		</form>
 		if d.Notes.Tested && d.Notes.TestError == "" {
 			<p class="text-success" role="status">Claude a répondu : la connexion fonctionne.</p>
@@ -636,10 +634,6 @@ templ adminPage(d adminData) {
 						</p>
 						if !m.User.Admin {
 							@boxes(d.Courses, m.Courses, false)
-							<label class="check">
-								<input type="checkbox" name="customize" value="1" checked?={ m.Custom }/>
-								Peut personnaliser ses cours avec Claude
-							</label>
 							@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary, Size: button.SizeSm, Class: "self-start"}) {
 								Enregistrer
 							}

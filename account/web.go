@@ -27,9 +27,9 @@ type Web struct {
 	Courses func() ([]Course, error) // every course there is
 	// Created, if set, is called with each new account.
 	Created func(User) error
-	// Claude, if set, is the connection of the server to Claude Code, shown to the administrators.
-	Claude *claude.Connection
-	// Personalize, if set, lets the students allowed to change their copy of a course.
+	// Claude, if set, lets each student connect their own Claude account: they pay for what they ask.
+	Claude *claude.Connections
+	// Personalize, if set, lets the students change their copy of a course.
 	Personalize *personalize.Service
 }
 
@@ -262,31 +262,18 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}
 		// The page of one course: what to ask, what was asked, how to go back.
 		showCustom := func(w http.ResponseWriter, r *http.Request, u User, c Course, problem string, status int) {
-			allowed, err := a.Store.CanCustomize(u)
-			if err == nil {
-				var d customData
-				if d, err = a.customData(u, c, allowed); err == nil {
-					d.Problem = problem
-					render(w, r, status, customPage(d))
-					return
-				}
+			d, err := a.customData(u, c)
+			if err != nil {
+				fail(w, err)
+				return
 			}
-			fail(w, err)
+			d.Problem = problem
+			render(w, r, status, customPage(d))
 		}
 		customize := func(w http.ResponseWriter, r *http.Request, u User, c Course, do func() error) {
-			allowed, err := a.Store.CanCustomize(u)
-			if err == nil && !allowed {
-				err = personalize.Refused
-			}
-			if err == nil {
-				err = do()
-			}
+			err := do()
 			if errors.Is(err, personalize.Refused) {
-				reason := "Un administrateur doit d'abord t'autoriser à personnaliser tes cours."
-				if allowed {
-					reason = personalize.Reason(err)
-				}
-				showCustom(w, r, u, c, reason, http.StatusForbidden)
+				showCustom(w, r, u, c, personalize.Reason(err), http.StatusForbidden)
 				return
 			}
 			if err != nil {
@@ -300,15 +287,12 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}))
 		// The card alone, which the page asks for again while Claude works.
 		mux.HandleFunc("GET /account/courses/{course}/card", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
-			allowed, err := a.Store.CanCustomize(u)
-			if err == nil {
-				var d customData
-				if d, err = a.customData(u, c, allowed); err == nil {
-					render(w, r, http.StatusOK, customCard(d))
-					return
-				}
+			d, err := a.customData(u, c)
+			if err != nil {
+				fail(w, err)
+				return
 			}
-			fail(w, err)
+			render(w, r, http.StatusOK, customCard(d))
 		}))
 		post("POST /account/courses/{course}/customize", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
 			customize(w, r, u, c, func() error { return a.Personalize.Start(u.Name, c.Name, r.PostFormValue("request")) })
@@ -321,45 +305,53 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}))
 	}
 
-	// The account of Claude Code is the server's, so only an administrator sees it.
+	// Each student connects their own Claude account.
 	if a.Claude != nil {
-		mux.HandleFunc("GET /account/claude", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
-			render(w, r, http.StatusOK, claudeCard(a.claudeData(r.Context(), accountNotes{Checking: r.URL.Query().Has("checking")})))
+		mux.HandleFunc("GET /account/claude", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+			render(w, r, http.StatusOK, claudeCard(a.claudeData(r.Context(), u, accountNotes{Checking: r.URL.Query().Has("checking")})))
 		}))
-		post("POST /account/claude/test", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+		post("POST /account/claude/test", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 			notes := accountNotes{Tested: true}
-			if err := a.Claude.Client.Check(r.Context()); err != nil {
-				log.Printf("account: claude check: %v", err)
-				notes.TestError = "Claude Code n'a pas répondu. Reconnecte-le, ou regarde le journal du serveur."
+			if err := a.Claude.Of(u.Name).Client.Check(r.Context()); err != nil {
+				log.Printf("account: claude check of %s: %v", u.Name, err)
+				notes.TestError = claude.Explain(err)
 			}
 			a.showAccount(w, r, u, notes, http.StatusOK)
 		}))
-		post("POST /account/claude/login", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
-			if err := a.Claude.Begin(); err != nil {
+		post("POST /account/claude/login", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+			if err := a.Claude.Of(u.Name).Begin(); err != nil {
 				fail(w, err)
 				return
 			}
 			http.Redirect(w, r, "/account?checking=1#claude", http.StatusSeeOther)
 		}))
-		post("POST /account/claude/code", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
-			if err := a.Claude.Code(r.PostFormValue("code")); err != nil {
+		post("POST /account/claude/code", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+			if err := a.Claude.Of(u.Name).Code(r.PostFormValue("code")); err != nil {
 				a.showAccount(w, r, u, accountNotes{Problem: err.Error()}, http.StatusBadRequest)
 				return
 			}
 			http.Redirect(w, r, "/account?checking=1#claude", http.StatusSeeOther)
 		}))
-		post("POST /account/claude/model", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
-			if err := a.Claude.Client.Model.Set(r.PostFormValue("model")); err != nil {
+		post("POST /account/claude/model", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+			prefs, err := a.Store.Preferences(u.Name)
+			if err == nil {
+				prefs.ClaudeModel = r.PostFormValue("model")
+				err = a.Store.SetPreferences(u.Name, prefs)
+			}
+			if errors.Is(err, ErrRefused) {
 				a.showAccount(w, r, u, accountNotes{Problem: err.Error()}, http.StatusBadRequest)
+				return
+			}
+			if err != nil {
+				fail(w, err)
 				return
 			}
 			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
 		}))
-		post("POST /account/claude/cancel", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
-			a.Claude.Cancel()
+		post("POST /account/claude/cancel", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+			a.Claude.Of(u.Name).Cancel()
 			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
-		}))
-	}
+		}))	}
 
 	mux.HandleFunc("GET /admin", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		d, err := a.adminData()
@@ -375,10 +367,6 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	}))
 	post("POST /admin/access", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		if err := a.Store.SetAccess(r.PostFormValue("user"), r.PostForm["course"]); err != nil {
-			fail(w, err)
-			return
-		}
-		if err := a.Store.SetCanCustomize(r.PostFormValue("user"), r.PostForm.Has("customize")); err != nil {
 			fail(w, err)
 			return
 		}
@@ -404,7 +392,6 @@ func (a *Web) Mount(mux *http.ServeMux) {
 type member struct {
 	User    User
 	Courses map[string]bool
-	Custom  bool // may ask Claude to change their courses
 }
 
 type adminData struct {
@@ -433,9 +420,6 @@ func (a *Web) adminData() (adminData, error) {
 			return d, err
 		}
 		m := member{User: u, Courses: map[string]bool{}}
-		if m.Custom, err = a.Store.CanCustomize(u); err != nil {
-			return d, err
-		}
 		for _, c := range open {
 			m.Courses[c.Name] = true
 		}
@@ -481,15 +465,14 @@ type accountData struct {
 // customData is what the student sees of the copy of one course.
 type customData struct {
 	Course     Course
-	Allowed    bool
 	Customized bool
 	State      personalize.State
 	History    []personalize.Entry
 	Problem    string
 }
 
-func (a *Web) customData(u User, c Course, allowed bool) (customData, error) {
-	d := customData{Course: c, Allowed: allowed, Customized: a.Personalize.Customized(u.Name, c.Name), State: a.Personalize.State(u.Name, c.Name)}
+func (a *Web) customData(u User, c Course) (customData, error) {
+	d := customData{Course: c, Customized: a.Personalize.Customized(u.Name, c.Name), State: a.Personalize.State(u.Name, c.Name)}
 	var err error
 	d.History, err = a.Personalize.History(u.Name, c.Name)
 	return d, err
@@ -503,9 +486,13 @@ type claudeData struct {
 	Notes     accountNotes
 }
 
-func (a *Web) claudeData(ctx context.Context, notes accountNotes) *claudeData {
-	d := &claudeData{Login: a.Claude.State(), Notes: notes, Model: a.Claude.Client.Model.ID()}
-	status, err := a.Claude.Client.Status(ctx)
+func (a *Web) claudeData(ctx context.Context, u User, notes accountNotes) *claudeData {
+	conn := a.Claude.Of(u.Name)
+	d := &claudeData{Login: conn.State(), Notes: notes}
+	if prefs, err := a.Store.Preferences(u.Name); err == nil {
+		d.Model = prefs.ClaudeModel
+	}
+	status, err := conn.Client.Status(ctx)
 	if err != nil {
 		log.Printf("account: claude status: %v", err)
 		d.StatusErr = "Impossible de lire l'état de Claude Code."
@@ -527,13 +514,8 @@ func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes 
 	}
 	d := accountData{User: u, Prefs: prefs, Courses: courses, Notes: notes}
 	if a.Personalize != nil {
-		allowed, err := a.Store.CanCustomize(u)
-		if err != nil {
-			fail(w, err)
-			return
-		}
 		for _, c := range courses {
-			cd, err := a.customData(u, c, allowed)
+			cd, err := a.customData(u, c)
 			if err != nil {
 				fail(w, err)
 				return
@@ -544,8 +526,8 @@ func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes 
 			d.Custom = append(d.Custom, cd)
 		}
 	}
-	if u.Admin && a.Claude != nil {
-		d.Claude = a.claudeData(r.Context(), notes)
+	if a.Claude != nil {
+		d.Claude = a.claudeData(r.Context(), u, notes)
 	}
 	render(w, r, status, accountPage(d))
 }

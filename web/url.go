@@ -43,6 +43,9 @@ func URL(ctx context.Context, path string) string { return of(ctx).base + path }
 func Link(ctx context.Context, path string) templ.SafeURL { return templ.SafeURL(URL(ctx, path)) }
 
 // Admin reports whether the reader may change the courses.
+// User is the name of who the request belongs to, empty when nobody is signed in.
+func User(ctx context.Context) string { return of(ctx).user }
+
 func Admin(ctx context.Context) bool { return of(ctx).admin }
 
 // Redirect sends a form back to a page of the course.

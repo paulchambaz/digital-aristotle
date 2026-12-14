@@ -1,7 +1,6 @@
 package claude
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -54,21 +53,9 @@ func TestConfinedArgs(t *testing.T) {
 	}
 }
 
-func TestModelChoice(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "model")
-	m := NewModel(path, "")
-	if err := m.Set("gpt-4"); err == nil {
-		t.Fatal("unknown model accepted")
-	}
-	if err := m.Set("claude-haiku-5-5"); err != nil {
-		t.Fatal(err)
-	}
-	if got := NewModel(path, "").ID(); got != "claude-haiku-5-5" {
-		t.Fatal("not kept:", got)
-	}
-	args := Client{Model: m}.args(Request{})
-	if !slices.Contains(args, "claude-haiku-5-5") {
-		t.Fatal(args)
+func TestModelArgument(t *testing.T) {
+	if !slices.Contains(Client{Model: "claude-haiku-5-5"}.args(Request{}), "claude-haiku-5-5") {
+		t.Fatal("model not asked")
 	}
 	if slices.Contains((Client{}).args(Request{}), "--model") {
 		t.Fatal("model asked without a choice")

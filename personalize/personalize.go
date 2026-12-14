@@ -66,7 +66,8 @@ type State struct {
 
 // Config of a Service.
 type Config struct {
-	Claude Asker
+	// Claude is the account of the student: each one pays for what they ask.
+	Claude func(user string) Asker
 	// Space is the directory of what a student does in a course; Shared the course everybody reads.
 	Space  func(user, course string) string
 	Shared func(course string) string
@@ -86,7 +87,6 @@ type Service struct {
 
 	mu     sync.Mutex
 	states map[string]*State
-	slots  chan struct{} // Claude is paid by the server: few at a time
 	wait   sync.WaitGroup
 }
 
@@ -95,7 +95,7 @@ func New(c Config) *Service {
 	if c.Instructions == "" {
 		c.Instructions = DefaultInstructions
 	}
-	return &Service{Config: c, states: map[string]*State{}, slots: make(chan struct{}, 2)}
+	return &Service{Config: c, states: map[string]*State{}}
 }
 
 // Close waits for the work in progress.
@@ -187,17 +187,10 @@ func (s *Service) Start(user, course, request string) error {
 		s.mu.Unlock()
 		return refuse("une modification est déjà en cours")
 	}
-	select {
-	case s.slots <- struct{}{}:
-	default:
-		s.mu.Unlock()
-		return refuse("Claude est occupé avec d'autres élèves : réessaie dans quelques minutes")
-	}
 	st := &State{Running: true, Started: time.Now()}
 	s.states[k] = st
 	s.mu.Unlock()
 	s.wait.Go(func() {
-		defer func() { <-s.slots }()
 		entry, note, err := s.run(user, course, space, request)
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -206,8 +199,11 @@ func (s *Service) Start(user, course, request string) error {
 		case err != nil:
 			log.Printf("personalize %s: %v", k, err)
 			st.Error = "Ta demande n'a pas pu être appliquée."
-			if errors.Is(err, Refused) {
+			switch {
+			case errors.Is(err, Refused):
 				st.Error = Reason(err)
+			case claude.Known(err):
+				st.Error = claude.Explain(err)
 			}
 		case entry == nil:
 			st.Error = "Claude n'a rien changé."
@@ -248,7 +244,7 @@ func (s *Service) run(user, course, space, request string) (*Entry, string, erro
 	var summary string
 	var problems []string
 	for range attempts {
-		reply, err := s.Claude.Ask(ctx, req, func(string) {})
+		reply, err := s.Claude(user).Ask(ctx, req, func(string) {})
 		if err != nil {
 			return nil, "", err
 		}

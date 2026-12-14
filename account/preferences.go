@@ -1,13 +1,12 @@
 package account
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 
+	"digital-aristotle/claude"
 	"digital-aristotle/voice"
 	"digital-aristotle/web"
 )
@@ -31,6 +30,9 @@ type Preferences struct {
 	// Tutor.
 	Length  string // short, normal or long answers
 	Address string // tu or vous
+
+	// Claude.
+	ClaudeModel string // one of claude.Models, "" for the default of Claude Code
 
 	// Voice.
 	VoiceLang string // language of the dictation when the browser has none, "" for the first
@@ -112,6 +114,7 @@ var settings = []setting{
 	flag("show_due", func(p Preferences) bool { return p.ShowDue }, func(p *Preferences, b bool) { p.ShowDue = b }),
 	word("length", func(p Preferences) string { return p.Length }, func(p *Preferences, v string) { p.Length = v }, Lengths...),
 	word("address", func(p Preferences) string { return p.Address }, func(p *Preferences, v string) { p.Address = v }, Addresses...),
+	word("model", func(p Preferences) string { return p.ClaudeModel }, func(p *Preferences, v string) { p.ClaudeModel = v }, claude.ModelIDs()...),
 	word("voice_lang", func(p Preferences) string { return p.VoiceLang }, func(p *Preferences, v string) { p.VoiceLang = v }, append([]string{""}, voiceLanguages()...)...),
 	flag("voice_send", func(p Preferences) bool { return p.VoiceSend }, func(p *Preferences, b bool) { p.VoiceSend = b }),
 	numeric("voice_hold", func(p Preferences) int { return p.VoiceHold }, func(p *Preferences, n int) { p.VoiceHold = n }, VoiceHolds...),
@@ -213,26 +216,6 @@ func (s *Store) SetPreferences(name string, p Preferences) error {
 		}
 	}
 	return tx.Commit()
-}
-
-// CanCustomize reports whether a user may ask Claude to change their courses: administrators
-// always, the others when an administrator allowed it, because it is paid by the server.
-func (s *Store) CanCustomize(u User) (bool, error) {
-	if u.Admin {
-		return true, nil
-	}
-	var value string
-	err := s.db.QueryRow(`SELECT value FROM preference WHERE user = ? AND key = 'can_customize'`, u.Name).Scan(&value)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	return value == "yes", err
-}
-
-// SetCanCustomize allows or forbids it.
-func (s *Store) SetCanCustomize(name string, allowed bool) error {
-	_, err := s.db.Exec(`INSERT INTO preference VALUES (?, 'can_customize', ?) ON CONFLICT(user, key) DO UPDATE SET value = excluded.value`, name, yesno(allowed))
-	return err
 }
 
 // EndOthers ends every session of the user but the one of token.

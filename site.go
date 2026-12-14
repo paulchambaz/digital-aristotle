@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -32,8 +33,9 @@ import (
 type config struct {
 	data, courses, exe       string
 	typst, scanimage, notify string
-	whisper                  string // address of whisper-server, empty without voice
-	claude                   claude.Client
+	whisper                  string        // address of whisper-server, empty without voice
+	claude                   claude.Client // the settings shared by every account, see claudeFor
+	sandbox                  bool          // the Claude of a student sees only their folder
 	grader                   flash.Grader
 }
 
@@ -64,8 +66,8 @@ func newSite(c config) (*site, error) {
 		return nil, err
 	}
 	s := &site{config: c, spaces: map[string]*space{}}
-	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt, Claude: &claude.Connection{Client: c.claude}}
-	s.personalize = personalize.New(personalize.Config{Claude: c.claude,
+	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt, Claude: &claude.Connections{For: s.claudeFor}}
+	s.personalize = personalize.New(personalize.Config{Claude: func(user string) personalize.Asker { return ofAccount{s, user} },
 		Space:   s.dir,
 		Shared:  func(course string) string { return filepath.Join(c.courses, course) },
 		Applied: s.forgetUser,
@@ -76,10 +78,48 @@ func newSite(c config) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.builder, err = builder.New(builder.Config{Claude: c.claude, Courses: c.courses,
+	s.builder, err = builder.New(builder.Config{Claude: signedIn{s}, Courses: c.courses,
 		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
 		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget})
 	return s, err
+}
+
+// claudeFor is the Claude of one account: its own login and sessions, the model it chose and,
+// for a student, a sandbox that shows only their own folder. Everyone pays for their own use.
+func (s *site) claudeFor(user string) claude.Client {
+	c := s.claude
+	own := filepath.Join(s.data, "users", user)
+	c.Home = filepath.Join(own, ".account")
+	if p, err := s.accounts.Store.Preferences(user); err == nil && p.ClaudeModel != "" {
+		c.Model = p.ClaudeModel
+	}
+	if s.sandbox && !s.accounts.Store.IsAdmin(user) {
+		c.Sandbox = &claude.Sandbox{Write: []string{own}, Read: []string{s.courses, s.exe}}
+	}
+	return c
+}
+
+// ofAccount asks the Claude of one account, built again at each message so that a change of
+// model counts at once.
+type ofAccount struct {
+	s    *site
+	user string
+}
+
+func (a ofAccount) Ask(ctx context.Context, req claude.Request, onText func(string)) (claude.Reply, error) {
+	return a.s.claudeFor(a.user).Ask(ctx, req, onText)
+}
+
+// signedIn asks the Claude of whoever the request belongs to: the builder is shared by the
+// administrators, each one with their own account.
+type signedIn struct{ s *site }
+
+func (a signedIn) Ask(ctx context.Context, req claude.Request, onText func(string)) (claude.Reply, error) {
+	user := web.User(ctx)
+	if user == "" {
+		return claude.Reply{}, claude.ErrNotConnected
+	}
+	return a.s.claudeFor(user).Ask(ctx, req, onText)
 }
 
 // list is every course that can be studied.
@@ -215,12 +255,12 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 	if s.whisper != "" {
 		t.Voice = &voice.Client{URL: s.whisper}
 	}
-	chats, err := newChats(s.claude, data, work, t)
+	chats, err := newChats(ofAccount{s, user}, data, work, t)
 	if err != nil {
 		return nil, err
 	}
 	progress.Typst = s.typst
-	exams, err := openExams(progress, review, s.claude, data)
+	exams, err := openExams(progress, review, ofAccount{s, user}, data)
 	if err != nil {
 		return nil, err
 	}
@@ -245,7 +285,7 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 			break
 		}
 	}
-	writer := study.NewWriter(progress, s.claude, deckAuthor, sheetAuthor, authorDir, filepath.Join(data, "drafts"))
+	writer := study.NewWriter(progress, ofAccount{s, user}, deckAuthor, sheetAuthor, authorDir, filepath.Join(data, "drafts"))
 	return &space{handler: routes(chats, t, writer, exams), close: func() { _ = exams.Close(); closeState() }}, nil
 }
 

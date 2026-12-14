@@ -193,3 +193,24 @@ func (c *Connection) Cancel() {
 	}
 	c.cmd = nil
 }
+
+// Connections keeps the sign-in of each student: everyone connects their own account.
+type Connections struct {
+	For func(user string) Client // the client of the account of a student
+
+	mu sync.Mutex
+	of map[string]*Connection
+}
+
+// Of is the connection of one student.
+func (c *Connections) Of(user string) *Connection {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.of == nil {
+		c.of = map[string]*Connection{}
+	}
+	if c.of[user] == nil {
+		c.of[user] = &Connection{Client: c.For(user)}
+	}
+	return c.of[user]
+}

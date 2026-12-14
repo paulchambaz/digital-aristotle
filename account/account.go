@@ -321,6 +321,12 @@ func (s *Store) Users() ([]User, error) {
 	return out, rows.Err()
 }
 
+// IsAdmin reports whether the account exists and is an administrator.
+func (s *Store) IsAdmin(name string) bool {
+	var admin bool
+	return s.db.QueryRow(`SELECT admin FROM user WHERE name = ?`, name).Scan(&admin) == nil && admin
+}
+
 // Allowed reports whether u may open a course: an admin may open all of them.
 func (s *Store) Allowed(u User, course string) (bool, error) {
 	if u.Admin {

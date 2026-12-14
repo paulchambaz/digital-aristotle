@@ -58,6 +58,16 @@ func failure(text string) error {
 	return &Failure{Kind: classify(text), Text: text}
 }
 
+// Known reports whether err is one of the failures Explain has a precise sentence for.
+func Known(err error) bool {
+	for _, k := range []error{ErrNotConnected, ErrExpired, ErrLimit, ErrUnavailable, ErrTimeout, ErrSandbox} {
+		if errors.Is(err, k) {
+			return true
+		}
+	}
+	return false
+}
+
 // Explain tells a student, in French and without technical detail, why Claude did not answer.
 func Explain(err error) string {
 	switch {

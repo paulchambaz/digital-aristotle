@@ -68,7 +68,7 @@ func world(t *testing.T, a *agent) (*Service, *[]string) {
 		}
 	}
 	var applied []string
-	s := New(Config{Claude: a, Check: func(dir string) []string { return builder.Check(dir, typst).Problems },
+	s := New(Config{Claude: func(string) Asker { return a }, Check: func(dir string) []string { return builder.Check(dir, typst).Problems },
 		Space:   func(user, course string) string { return filepath.Join(root, "users", user, course) },
 		Shared:  func(course string) string { return filepath.Join(root, "courses", course) },
 		Applied: func(user, course string) { applied = append(applied, user+"/"+course) },
