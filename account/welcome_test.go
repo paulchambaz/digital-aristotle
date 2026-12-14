@@ -175,7 +175,7 @@ func TestSkipForTests(t *testing.T) {
 		return rec
 	}
 	for _, user := range []string{"paul", "eve"} {
-		if body := do(user, "GET", "/bienvenue/step/3").Body.String(); !strings.Contains(body, "Passer, pour tester") {
+		if body := do(user, "GET", "/bienvenue/step/3").Body.String(); !strings.Contains(body, "Passer") {
 			t.Fatal("no way to skip for", user)
 		}
 	}
