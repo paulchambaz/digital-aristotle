@@ -187,7 +187,7 @@ func (w *Writer) Start(kind Kind, node, remark string) error {
 		defer w.mu.Unlock()
 		w.jobs[file] = &Job{}
 		if err != nil {
-			w.jobs[file].Error = err.Error()
+			w.jobs[file].Error = claude.Text(err, err.Error())
 		}
 	})
 	return nil

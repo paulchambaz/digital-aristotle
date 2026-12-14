@@ -68,6 +68,16 @@ func Known(err error) bool {
 	return false
 }
 
+// Text is what a page shows of err: the sentence of Explain when Claude failed in a way it knows,
+// otherwise other, which must not give technical detail either.
+func Text(err error, other string) string {
+	var f *Failure
+	if Known(err) || errors.As(err, &f) {
+		return Explain(err)
+	}
+	return other
+}
+
 // Explain tells a student, in French and without technical detail, why Claude did not answer.
 func Explain(err error) string {
 	switch {

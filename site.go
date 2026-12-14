@@ -50,6 +50,7 @@ type site struct {
 	mu     sync.Mutex
 	spaces map[string]*space // by "account/course"
 	tables map[string]uiTable
+	signed map[string]signIn // by account, see connected
 }
 
 type space struct {
@@ -65,7 +66,7 @@ func newSite(c config) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{config: c, spaces: map[string]*space{}}
+	s := &site{config: c, spaces: map[string]*space{}, signed: map[string]signIn{}}
 	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt, Claude: &claude.Connections{For: s.claudeFor}}
 	s.personalize = personalize.New(personalize.Config{Claude: func(user string) personalize.Asker { return ofAccount{s, user} },
 		Space:   s.dir,
@@ -107,6 +108,9 @@ type ofAccount struct {
 }
 
 func (a ofAccount) Ask(ctx context.Context, req claude.Request, onText func(string)) (claude.Reply, error) {
+	if err := a.s.connected(ctx, a.user); err != nil {
+		return claude.Reply{}, err
+	}
 	return a.s.claudeFor(a.user).Ask(ctx, req, onText)
 }
 
@@ -119,8 +123,39 @@ func (a signedIn) Ask(ctx context.Context, req claude.Request, onText func(strin
 	if user == "" {
 		return claude.Reply{}, claude.ErrNotConnected
 	}
+	if err := a.s.connected(ctx, user); err != nil {
+		return claude.Reply{}, err
+	}
 	return a.s.claudeFor(user).Ask(ctx, req, onText)
 }
+
+// connected says at once, without starting a conversation, that the account of a student is not
+// signed in. A good answer of Claude Code is kept a minute. When it cannot tell, the message is sent.
+func (s *site) connected(ctx context.Context, user string) error {
+	s.mu.Lock()
+	known, ok := s.signed[user]
+	s.mu.Unlock()
+	if !ok || time.Since(known.at) > time.Minute {
+		st, err := s.claudeFor(user).Status(ctx)
+		if err != nil {
+			return nil
+		}
+		switch {
+		case !st.LoggedIn:
+			return claude.ErrNotConnected
+		case !st.Expires.IsZero() && st.Expires.Before(time.Now()):
+			return claude.ErrExpired
+		}
+		// Only a good answer is kept: someone who just connected must not wait a minute.
+		s.mu.Lock()
+		s.signed[user] = signIn{at: time.Now()}
+		s.mu.Unlock()
+	}
+	return nil
+}
+
+// signIn is when the account of a student was last found signed in.
+type signIn struct{ at time.Time }
 
 // list is every course that can be studied.
 func (s *site) list() ([]account.Course, error) {

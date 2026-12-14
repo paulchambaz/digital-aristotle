@@ -129,7 +129,7 @@ func (c Client) ask(ctx context.Context, req Request, onText func(string)) (Repl
 		if kind := classify(text); kind != nil {
 			return reply, errors.Join(&Failure{Kind: kind, Text: text}, parseErr)
 		}
-		return reply, errors.Join(parseErr, waitErr, errors.New(text))
+		return reply, &Failure{Text: errors.Join(parseErr, waitErr, errors.New(text)).Error()}
 	}
 	return reply, parseErr
 }

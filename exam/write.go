@@ -123,7 +123,7 @@ func (s *Service) write(id string, p Plan, prompt string) {
 	if _, uerr := s.update(id, []Status{Writing}, func(e *Exam) error {
 		e.Status = Ready
 		if err != nil {
-			e.Status, e.Error = Failed, err.Error()
+			e.Status, e.Error = Failed, claude.Text(err, err.Error())
 		}
 		return nil
 	}); uerr != nil {

@@ -93,7 +93,8 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	send(turn(c.dom, question, id, c.agent.speaker(), hidden))
 	fail := func(err error) {
 		log.Print(err)
-		send(update(id, message{Role: roleError, Text: c.agent.speaker() + " n'a pas pu répondre. Renvoie ton message ; si cela continue, préviens un administrateur. (" + err.Error() + ")"}, false))
+		text := claude.Text(err, c.agent.speaker()+" n'a pas pu répondre. Renvoie ton message ; si cela continue, préviens un administrateur.")
+		send(update(id, message{Role: roleError, Text: text}, false))
 	}
 	sent, system, err := c.compose(prompt, session == "")
 	if err != nil {

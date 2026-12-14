@@ -40,7 +40,7 @@ func (s *Service) Grade(id string, blank bool) error {
 		}
 		log.Printf("exam %s: grading: %v", id, err)
 		if _, uerr := s.update(id, []Status{Grading}, func(e *Exam) error {
-			e.Status, e.Error = Stopped, err.Error()
+			e.Status, e.Error = Stopped, claude.Text(err, err.Error())
 			return nil
 		}); uerr != nil {
 			log.Printf("exam %s: %v", id, uerr)
