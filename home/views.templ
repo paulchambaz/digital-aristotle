@@ -10,6 +10,9 @@ import (
 	"digital-aristotle/web"
 )
 
+// lockedText is what a locked place says, the same for all of them.
+const lockedText = "S'ouvre quand les cartes à faire d'abord sont terminées."
+
 // total is the cards to do to open the gate, all the decks together.
 func total(g cards.Gate) (n int) {
 	for _, t := range g.Todo {
@@ -109,11 +112,15 @@ templ figure(value, label, detail string) {
 // hub is one of the places to go from the front page: what is there now, in the same two lines for
 // all of them (what it is, then a word more), the way in at the bottom. The children, if any, go
 // between.
-templ hub(title, icon, path, headline, detail string) {
-	<section class="card flex flex-col gap-3" aria-label={ title }>
+templ hub(title, icon, path, headline, detail string, locked bool) {
+	<section class={ "card flex flex-col gap-3", templ.KV("hub-locked", locked) } aria-label={ title }>
 		<h3 class="flex items-center gap-2 text-lg font-extrabold">
 			<span class="grid size-8 place-items-center rounded-full text-ink-2" style="background:var(--surface-2)">
-				@web.Icon(icon)
+				if locked {
+					@web.Icon("lock")
+				} else {
+					@web.Icon(icon)
+				}
 			</span>
 			{ title }
 		</h3>
@@ -221,36 +228,36 @@ templ page(d data) {
 					<h2 id="where" class="eyebrow">Où aller</h2>
 					<div class="grid auto-rows-fr gap-4 md:grid-cols-2">
 						if !d.Gate.Open() {
-							@hub("Cartes", "cards", "/cards", plural(total(d.Gate), "carte à faire", "cartes à faire"), "Avant la suite du cours.") {
+							@hub("Cartes", "cards", "/cards", plural(total(d.Gate), "carte à faire", "cartes à faire"), "Avant la suite du cours.", false) {
 								@cards.Todos(d.Gate.Todo)
 							}
 						} else if d.Activity.Due > 0 {
-							@hub("Cartes", "cards", "/cards", plural(d.Activity.Due, "carte à revoir", "cartes à revoir"), fmt.Sprintf("Environ %d min.", cardMinutes(d.Activity.Due)))
+							@hub("Cartes", "cards", "/cards", plural(d.Activity.Due, "carte à revoir", "cartes à revoir"), fmt.Sprintf("Environ %d min.", cardMinutes(d.Activity.Due)), false)
 						} else {
-							@hub("Cartes", "cards", "/cards", "Tout est à jour", "Rien à revoir pour l'instant.")
+							@hub("Cartes", "cards", "/cards", "Tout est à jour", "Rien à revoir pour l'instant.", false)
 						}
 						if !d.Gate.Open() && d.After != nil {
-							@hub("Cours", "book", "/lessons", d.After.Node.Title, "S'ouvre après les cartes.")
+							@hub("Cours", "book", "/lessons", "Verrouillé", lockedText, true)
 						} else if d.Next != nil {
-							@hub("Cours", "book", "/lessons", d.Next.Node.Title, fmt.Sprintf("%s, environ %d min.", d.Why, d.minutes()))
+							@hub("Cours", "book", "/lessons", d.Next.Node.Title, fmt.Sprintf("%s, environ %d min.", d.Why, d.minutes()), false)
 						} else {
-							@hub("Cours", "book", "/lessons", "Tout est maîtrisé", "Rien de nouveau pour l'instant.")
+							@hub("Cours", "book", "/lessons", "Tout est maîtrisé", "Rien de nouveau pour l'instant.", false)
 						}
 						if !d.Gate.Open() {
-							@hub("Tuteur", "chat", "/tutor", "Pas encore ouvert", "S'ouvre quand les cartes à faire d'abord sont terminées.")
+							@hub("Tuteur", "chat", "/tutor", "Verrouillé", lockedText, true)
 						} else if d.Next != nil && d.Next.State.Studied() {
-							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, fmt.Sprintf("Tu y es à %d %%.", d.Next.State.Percent()))
+							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, fmt.Sprintf("Tu y es à %d %%.", d.Next.State.Percent()), false)
 						} else if d.Next != nil {
-							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, "Il t'interroge sur la fiche, une question à la fois.")
+							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, "Il t'interroge sur la fiche, une question à la fois.", false)
 						} else {
-							@hub("Tuteur", "chat", "/tutor", "Rien à travailler", "Tout est maîtrisé pour l'instant.")
+							@hub("Tuteur", "chat", "/tutor", "Rien à travailler", "Tout est maîtrisé pour l'instant.", false)
 						}
 						if d.Exam != "" {
-							@hub("Examen", "award", "/exams", d.Exam, "Sur papier, chronométré.")
+							@hub("Examen", "award", "/exams", d.Exam, "Sur papier, chronométré.", false)
 						} else if d.ExamNeed > 0 {
-							@hub("Examen", "award", "/exams", "Pas encore d'examen", "Prochain examen conseillé après "+plural(d.ExamNeed, "leçon travaillée", "leçons travaillées")+" de plus.")
+							@hub("Examen", "award", "/exams", "Pas encore d'examen", "Prochain examen conseillé après "+plural(d.ExamNeed, "leçon travaillée", "leçons travaillées")+" de plus.", false)
 						} else {
-							@hub("Examen", "award", "/exams", "Aucun examen à passer", "Reviens après de nouvelles leçons.")
+							@hub("Examen", "award", "/exams", "Aucun examen à passer", "Reviens après de nouvelles leçons.", false)
 						}
 					</div>
 				</section>

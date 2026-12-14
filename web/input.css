@@ -371,6 +371,8 @@
   .check input { @apply size-5 shrink-0; accent-color: var(--success); }
   /* an administrator opens everything: the courses to tick do not matter then */
   form:has(input[name="admin"][value="1"]:checked) .invite-courses { opacity: .45; pointer-events: none; }
+  /* a place that is not open yet: grey, with its lock */
+  .hub-locked { filter: grayscale(1); opacity: .6; }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }
