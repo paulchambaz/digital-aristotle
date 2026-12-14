@@ -260,6 +260,19 @@ func (a *Web) Mount(mux *http.ServeMux) {
 				next(w, r, u, open[i])
 			})
 		}
+		// The page of one course: what to ask, what was asked, how to go back.
+		showCustom := func(w http.ResponseWriter, r *http.Request, u User, c Course, problem string, status int) {
+			allowed, err := a.Store.CanCustomize(u)
+			if err == nil {
+				var d customData
+				if d, err = a.customData(u, c, allowed); err == nil {
+					d.Problem = problem
+					render(w, r, status, customPage(d))
+					return
+				}
+			}
+			fail(w, err)
+		}
 		customize := func(w http.ResponseWriter, r *http.Request, u User, c Course, do func() error) {
 			allowed, err := a.Store.CanCustomize(u)
 			if err == nil && !allowed {
@@ -273,16 +286,20 @@ func (a *Web) Mount(mux *http.ServeMux) {
 				if allowed {
 					reason = personalize.Reason(err)
 				}
-				a.showAccount(w, r, u, accountNotes{Problem: reason, Course: c.Name}, http.StatusForbidden)
+				showCustom(w, r, u, c, reason, http.StatusForbidden)
 				return
 			}
 			if err != nil {
 				fail(w, err)
 				return
 			}
-			http.Redirect(w, r, "/account?checking="+c.Name+"#cours-"+c.Name, http.StatusSeeOther)
+			http.Redirect(w, r, "/account/courses/"+c.Name, http.StatusSeeOther)
 		}
-		mux.HandleFunc("GET /account/course/{course}", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+		mux.HandleFunc("GET /account/courses/{course}", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+			showCustom(w, r, u, c, "", http.StatusOK)
+		}))
+		// The card alone, which the page asks for again while Claude works.
+		mux.HandleFunc("GET /account/courses/{course}/card", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
 			allowed, err := a.Store.CanCustomize(u)
 			if err == nil {
 				var d customData
@@ -293,13 +310,13 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			}
 			fail(w, err)
 		}))
-		post("POST /account/course/{course}/customize", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+		post("POST /account/courses/{course}/customize", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
 			customize(w, r, u, c, func() error { return a.Personalize.Start(u.Name, c.Name, r.PostFormValue("request")) })
 		}))
-		post("POST /account/course/{course}/undo", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+		post("POST /account/courses/{course}/undo", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
 			customize(w, r, u, c, func() error { return a.Personalize.Undo(u.Name, c.Name) })
 		}))
-		post("POST /account/course/{course}/reset", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+		post("POST /account/courses/{course}/reset", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
 			customize(w, r, u, c, func() error { return a.Personalize.Reset(u.Name, c.Name) })
 		}))
 	}

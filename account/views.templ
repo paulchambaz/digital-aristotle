@@ -281,9 +281,24 @@ templ accountPage(d accountData) {
 			</form>
 		}
 		if len(d.Custom) > 0 {
-			<h2 class="-mb-2 mt-4 text-center text-2xl font-extrabold">Personnaliser mes cours</h2>
-			for _, c := range d.Custom {
-				@customCard(c)
+			@section("cours", "Mes cours", "Demande à Claude de changer ta copie d'un cours : son interface, son ton, ses exemples.") {
+				<ul class="flex flex-col gap-2">
+					for _, c := range d.Custom {
+						<li>
+							<a class="row" href={ templ.SafeURL("/account/courses/" + c.Course.Name) }>
+								<span>{ c.Course.Title }</span>
+								<span class="flex shrink-0 items-center gap-2">
+									if c.State.Running {
+										<span class="chip gold">en cours</span>
+									} else if c.Customized {
+										<span class="chip gold">personnalisé</span>
+									}
+									<span class="chip">Personnaliser</span>
+								</span>
+							</a>
+						</li>
+					}
+				</ul>
 			}
 		}
 		if d.Claude != nil {
@@ -349,21 +364,46 @@ func since(t time.Time) string {
 	return "depuis " + strconv.Itoa(m) + " min"
 }
 
-// customCard is the copy of one course: what to ask, what was asked, how to go back.
+// customPage is the page where a student changes their copy of one course.
+templ customPage(d customData) {
+	@centered("Personnaliser " + d.Course.Title) {
+		<p class="-mt-3 text-center"><a class="ghost" href="/account#cours">Retour au compte</a></p>
+		@customCard(d)
+		<section class="card flex flex-col gap-3">
+			<h2 class="text-xl font-extrabold">Ce que tu peux demander</h2>
+			<ul class="list-disc pl-5 text-sm text-ink-2">
+				<li><strong>L'interface</strong> : « mets les menus et les boutons en latin ». Les textes qui contiennent un nom ou un nombre, et les messages du tuteur, restent en français.</li>
+				<li><strong>Le tuteur</strong> : « sois plus strict », « donne plus d'exemples », « pose des questions plus courtes ». Il garde sa méthode.</li>
+				<li><strong>Les fiches et les cartes</strong> : « ajoute des exemples tirés de César », « ajoute une carte sur chaque exception ».</li>
+				<li><strong>Le titre du cours</strong> et le ton des consignes.</li>
+			</ul>
+			<h3 class="font-bold">Ce que Claude ne fera pas</h3>
+			<ul class="list-disc pl-5 text-sm text-ink-2">
+				<li>Supprimer ou renommer une leçon : ta progression en dépend.</li>
+				<li>Te donner les réponses, assouplir la correction ou les examens.</li>
+				<li>Toucher aux autres cours, aux autres élèves ou au serveur.</li>
+			</ul>
+		</section>
+	}
+}
+
+// customCard is the part that changes while Claude works.
 templ customCard(d customData) {
 	<section
-		id={ "cours-" + d.Course.Name }
-		class="card flex scroll-mt-24 flex-col gap-4"
+		id="carte"
+		class="card flex flex-col gap-4"
 		if d.State.Running {
-			hx-get={ "/account/course/" + d.Course.Name }
+			hx-get={ "/account/courses/" + d.Course.Name + "/card" }
 			hx-trigger="every 3s"
 			hx-swap="outerHTML"
 		}
 	>
 		<div class="flex flex-wrap items-center gap-2">
-			<h2 class="text-xl font-extrabold">{ d.Course.Title }</h2>
+			<h2 class="text-xl font-extrabold">Ma copie</h2>
 			if d.Customized {
-				<span class="chip gold">personnalisé</span>
+				<span class="chip gold">personnalisée</span>
+			} else {
+				<span class="chip">identique au cours d'origine</span>
 			}
 		</div>
 		if d.Problem != "" {
@@ -379,7 +419,7 @@ templ customCard(d customData) {
 					<p class="text-destructive" role="alert">{ d.State.Error }</p>
 				}
 				if d.State.Note != "" {
-					<p class="text-ink-2">{ d.State.Note }</p>
+					<p class="text-sm text-ink-2">{ d.State.Note }</p>
 				}
 				<div class="rounded-2xl p-4 text-sm" style="background:color-mix(in srgb, var(--gold) 16%, var(--surface)); border:2.5px solid var(--gold)">
 					<p class="font-extrabold">Attention</p>
@@ -391,10 +431,10 @@ templ customCard(d customData) {
 						<li>Tu peux annuler la dernière modification, ou tout remettre à zéro.</li>
 					</ul>
 				</div>
-				<form method="post" action={ "/account/course/" + d.Course.Name + "/customize" } class="flex flex-col gap-3">
+				<form method="post" action={ "/account/courses/" + d.Course.Name + "/customize" } class="flex flex-col gap-3">
 					<label class="flex flex-col gap-2">
 						<span class="font-bold">Que veux-tu changer ?</span>
-						<textarea class="input min-h-24" name="request" maxlength={ strconv.Itoa(personalize.MaxRequest) } required placeholder="Par exemple : mets l'interface en latin. Ou : explique avec plus d'exemples, et sois plus strict."></textarea>
+						<textarea class="input min-h-24" style="font-size:.875rem;line-height:1.5" name="request" maxlength={ strconv.Itoa(personalize.MaxRequest) } required placeholder="Par exemple : mets l'interface en latin. Ou : explique avec plus d'exemples, et sois plus strict."></textarea>
 					</label>
 					<button class="cta self-start" type="submit">Modifier mon cours</button>
 				</form>
@@ -407,7 +447,14 @@ templ customCard(d customData) {
 						<li class="tile text-sm">
 							<p class="font-semibold">{ d.History[i].Time.Local().Format("02/01/2006 15:04") } · { d.History[i].Request }</p>
 							<p class="mt-1 text-ink-2">{ d.History[i].Summary }</p>
-							<p class="mt-1 text-ink-3">{ plural(len(d.History[i].Files), "fichier changé", "fichiers changés") }</p>
+							<details class="mt-1 text-ink-3">
+								<summary class="cursor-pointer">{ plural(len(d.History[i].Files), "fichier changé", "fichiers changés") }</summary>
+								<ul class="mt-1 list-disc pl-5">
+									for _, f := range d.History[i].Files {
+										<li>{ f }</li>
+									}
+								</ul>
+							</details>
 						</li>
 					}
 				</ol>
@@ -416,11 +463,11 @@ templ customCard(d customData) {
 		if d.Customized && !d.State.Running {
 			<div class="flex flex-wrap gap-3 border-t-2 border-line pt-4">
 				if len(d.History) > 0 {
-					<form method="post" action={ "/account/course/" + d.Course.Name + "/undo" } data-confirm="Annuler la dernière modification ?">
+					<form method="post" action={ "/account/courses/" + d.Course.Name + "/undo" } data-confirm="Annuler la dernière modification ?">
 						<button class="ghost" type="submit">Annuler la dernière modification</button>
 					</form>
 				}
-				<form method="post" action={ "/account/course/" + d.Course.Name + "/reset" } data-confirm="Remettre le cours d'origine ? Toutes tes modifications seront perdues. Ta progression est conservée.">
+				<form method="post" action={ "/account/courses/" + d.Course.Name + "/reset" } data-confirm="Remettre le cours d'origine ? Toutes tes modifications seront perdues. Ta progression est conservée.">
 					<button class="ghost" type="submit">Remettre le cours d'origine</button>
 				</form>
 			</div>

@@ -191,3 +191,9 @@ covered by a final sitting at `exam_threshold` percent. Files are in `<data>/exa
 `/map` draws the graph as a skill tree, from the centre or in columns, each node with its
 status and level. A node page shows its curve and one per subskill. `/profile` gathers the
 tutor's summary, the nodes to review and the written work: scores, time, weakest nodes.
+
+## Account settings and customizing a course
+
+The account page holds the settings of each student (look, cards, tutor, dictation, exams), stored by user in `accounts.db` as short lists of choices, and the connection of the server to Claude Code (administrators).
+
+A student allowed by an administrator can ask Claude to change **their own copy** of a course (`data/users/<user>/<course>/course/`): the interface texts (`ui.json`, replaced in the pages by `web.Interface` from the list in `web/ui-catalog.json`, written with `just strings`), the tutor's personal notes (`tuteur.md`), sheets, cards. Claude runs confined to a working copy (file tools only, nothing outside the folder), the result is checked (`builder.Check`, no lesson removed from the graph), and only then replaces the copy. The last three modifications can be undone, and a reset gives the course of everybody back; progress is never touched.

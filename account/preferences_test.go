@@ -175,17 +175,17 @@ func TestCustomizeRoutes(t *testing.T) {
 	}
 	ask := url.Values{"request": {"sois plus strict"}}
 	// Not allowed by an administrator yet.
-	if rec := do("paul", "POST", "/account/course/latin/customize", ask); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "administrateur") {
+	if rec := do("paul", "POST", "/account/courses/latin/customize", ask); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "administrateur") {
 		t.Fatal(rec.Code, rec.Body)
 	}
 	// Allowed, but a course that is not theirs is not found.
 	if err := s.SetCanCustomize("paul", true); err != nil {
 		t.Fatal(err)
 	}
-	if rec := do("eve", "POST", "/account/course/latin/customize", ask); rec.Code != http.StatusNotFound {
+	if rec := do("eve", "POST", "/account/courses/latin/customize", ask); rec.Code != http.StatusNotFound {
 		t.Fatal("a course that is not open:", rec.Code)
 	}
-	if rec := do("paul", "POST", "/account/course/latin/customize", ask); rec.Code != http.StatusSeeOther {
+	if rec := do("paul", "POST", "/account/courses/latin/customize", ask); rec.Code != http.StatusSeeOther {
 		t.Fatal(rec.Code, rec.Body)
 	}
 	for range 100 {
@@ -197,10 +197,16 @@ func TestCustomizeRoutes(t *testing.T) {
 	if !svc.Customized("paul", "latin") {
 		t.Fatal("no copy:", svc.State("paul", "latin"))
 	}
-	if body := do("paul", "GET", "/account", nil).Body.String(); !strings.Contains(body, "personnalisé") || !strings.Contains(body, "sois plus strict") || !strings.Contains(body, "Remettre le cours d'origine") {
+	if body := do("paul", "GET", "/account", nil).Body.String(); !strings.Contains(body, "personnalisé") || !strings.Contains(body, `href="/account/courses/latin"`) {
 		t.Fatal(body)
 	}
-	if rec := do("paul", "POST", "/account/course/latin/reset", nil); rec.Code != http.StatusSeeOther || svc.Customized("paul", "latin") {
+	if body := do("paul", "GET", "/account/courses/latin", nil).Body.String(); !strings.Contains(body, "sois plus strict") || !strings.Contains(body, "Remettre le cours d'origine") || !strings.Contains(body, "tuteur.md") {
+		t.Fatal(body)
+	}
+	if rec := do("eve", "GET", "/account/courses/latin", nil); rec.Code != http.StatusNotFound {
+		t.Fatal("the page of a course that is not open:", rec.Code)
+	}
+	if rec := do("paul", "POST", "/account/courses/latin/reset", nil); rec.Code != http.StatusSeeOther || svc.Customized("paul", "latin") {
 		t.Fatal(rec.Code)
 	}
 }
