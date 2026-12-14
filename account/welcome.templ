@@ -180,12 +180,12 @@ templ connectBox(d welcomeData) {
 				</form>
 				<p class="flex flex-wrap gap-3">
 					@stepLink(2, "Retour", false)
-					if d.Admin {
-						<form method="post" action="/bienvenue/skip">
-							<button class="ghost" type="submit">Passer, pour tester</button>
-						</form>
-					}
 				</p>
+		}
+		if d.Admin && !d.Connected() {
+			<form method="post" action="/bienvenue/skip">
+				<button class="ghost" type="submit">Passer, pour tester</button>
+			</form>
 		}
 	</div>
 }
