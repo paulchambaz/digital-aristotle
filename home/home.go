@@ -25,8 +25,9 @@ type data struct {
 	Streak   int
 	Fresh    bool // nothing done yet
 	Gate     cards.Gate
-	Next     *study.View // node to work on once the gate is open
-	After    *study.View // node to work on after the gate, shown while it is closed
+	Next     *study.View   // node to work on once the gate is open
+	After    *study.View   // node to work on after the gate, shown while it is closed
+	Reading  study.Reading // how far the sheet of the lesson shown by the card Cours was read
 	Why      string
 	Deck     study.Deck
 	Exam     string // what the written work asks for, if anything
@@ -77,6 +78,16 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 					fail(w, r, err)
 					return
 				}
+			}
+		}
+		shown := d.After // the lesson that the card Cours is about
+		if shown == nil {
+			shown = d.Next
+		}
+		if shown != nil {
+			if d.Reading, err = progress.Reading(shown.Node.ID); err != nil {
+				fail(w, r, err)
+				return
 			}
 		}
 		situation, err := exams.Situation()

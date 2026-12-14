@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"digital-aristotle/cards"
+	"digital-aristotle/study"
 	"digital-aristotle/viz"
 	"digital-aristotle/web"
 )
@@ -106,6 +107,17 @@ templ figure(value, label, detail string) {
 		if detail != "" {
 			<p class="text-sm text-ink-2">{ detail }</p>
 		}
+	</div>
+}
+
+// readingBar says how far the sheet of the lesson was read.
+templ readingBar(r study.Reading) {
+	<div>
+		<p class="flex items-baseline justify-between gap-3 text-sm text-ink-2">
+			<span>Fiche</span>
+			<span class="tnum">{ fmt.Sprint(r.Percent()) } % lu</span>
+		</p>
+		<div class="bar mt-1 !h-2"><i style={ fmt.Sprintf("width:%d%%", r.Percent()) }></i></div>
 	</div>
 }
 
@@ -244,9 +256,14 @@ templ page(d data) {
 							@hub("Cartes", "cards", "/cards", "Tout est à jour", "Rien à revoir pour l'instant.", false)
 						}
 						if !d.Gate.Open() && d.After != nil {
-							@hub("Cours", "book", "/lessons", "Verrouillé", lockedText, true)
+							@hub("Cours", "book", "/lessons", "Verrouillé", lockedText, true) {
+								<p class="font-bold">{ d.After.Node.Title }</p>
+								@readingBar(d.Reading)
+							}
 						} else if d.Next != nil {
-							@hub("Cours", "book", "/lessons", d.Next.Node.Title, fmt.Sprintf("%s, environ %d min.", d.Why, d.minutes()), false)
+							@hub("Cours", "book", "/lessons", d.Next.Node.Title, fmt.Sprintf("%s, environ %d min.", d.Why, d.minutes()), false) {
+								@readingBar(d.Reading)
+							}
 						} else {
 							@hub("Cours", "book", "/lessons", "Tout est maîtrisé", "Rien de nouveau pour l'instant.", false)
 						}
