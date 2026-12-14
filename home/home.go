@@ -55,16 +55,16 @@ type Tile struct {
 
 // Tiles are the four cards under the title. Each one tells something to act on or to look forward
 // to, and a bar that fills as the student works: nothing says "0" of something not started.
-func (d data) Tiles() []Tile {
+func (d data) Tiles(now time.Time) []Tile {
 	var tiles []Tile
 
 	today := d.Activity.Today + d.Activity.Due
 	switch {
 	case len(d.Gate.Todo) > 0 && !d.Gate.Open():
 		n := total(d.Gate)
-		tiles = append(tiles, Tile{"Cartes du jour", plural(n, "carte", "cartes"), fmt.Sprintf("environ %d min en tout", cards.Minutes(n)), -1})
+		tiles = append(tiles, Tile{"Cartes du jour", plural(n, "carte", "cartes"), fmt.Sprintf("environ %d min en tout", cards.Minutes(n)), 0})
 	case today == 0:
-		tiles = append(tiles, Tile{"Cartes du jour", "À jour", "rien à revoir pour l'instant", -1})
+		tiles = append(tiles, Tile{"Cartes du jour", "À jour", "rien à revoir pour l'instant", 1})
 	case d.Activity.Due == 0:
 		tiles = append(tiles, Tile{"Cartes du jour", "Terminées", fmt.Sprintf("%d faites aujourd'hui", d.Activity.Today), 1})
 	default:
@@ -72,14 +72,16 @@ func (d data) Tiles() []Tile {
 			fmt.Sprintf("environ %d min pour finir", cards.Minutes(d.Activity.Due)), float64(d.Activity.Today) / float64(today)})
 	}
 
-	tomorrow := 0
-	if len(d.Activity.Forecast) > 1 {
-		tomorrow = d.Activity.Forecast[1].N
+	week := 0
+	for i := range 7 {
+		if d.Activity.Days[now.AddDate(0, 0, -i).Format("2006-01-02")] > 0 {
+			week++
+		}
 	}
-	if tomorrow == 0 {
-		tiles = append(tiles, Tile{"Demain", "Journée libre", "aucune carte prévue", -1})
+	if week == 0 {
+		tiles = append(tiles, Tile{"Cette semaine", "Ça commence aujourd'hui", "un jour de travail suffit", 0})
 	} else {
-		tiles = append(tiles, Tile{"Demain", plural(tomorrow, "carte", "cartes"), "à revoir demain", -1})
+		tiles = append(tiles, Tile{"Cette semaine", fmt.Sprintf("%d %s sur 7", week, word(week, "jour", "jours")), "où tu as travaillé", float64(week) / 7})
 	}
 
 	total, learning, mastered := len(d.Views), 0, d.Mastered()

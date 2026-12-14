@@ -75,17 +75,18 @@ func TestMiniRadar(t *testing.T) {
 }
 
 func TestTiles(t *testing.T) {
+	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
 	views := []study.View{{Status: study.Mastered}, {Status: study.Learning}, {Status: study.Locked}, {Status: study.Locked}}
-	d := data{Views: views, Activity: viz.Activity{Due: 12, Today: 3, Forecast: []viz.Bar{{N: 12}, {N: 18}}},
+	d := data{Views: views, Activity: viz.Activity{Due: 12, Today: 3, Days: map[string]int{"2026-03-10": 4, "2026-03-08": 1, "2026-02-01": 9}},
 		Goals: []study.Milestone{{Title: "Cent mots", Have: 25, Goal: 100}}}
-	got := d.Tiles()
-	if got[0].Value != "3 sur 15" || got[0].Bar != 0.2 || got[1].Value != "18 cartes" ||
+	got := d.Tiles(now)
+	if got[0].Value != "3 sur 15" || got[0].Bar != 0.2 || got[1].Value != "2 jours sur 7" ||
 		got[2].Value != "1 leçon sur 4" || got[2].Detail != "maîtrisées, 1 en cours" || got[3].Value != "Cent mots" || got[3].Bar != 0.25 {
 		t.Errorf("%+v", got)
 	}
 	// Someone who has not begun is told what waits, never "0 of something".
-	fresh := data{Views: views[2:], Activity: viz.Activity{Due: 0}, Goals: d.Goals}.Tiles()
-	if fresh[0].Value != "À jour" || fresh[1].Value != "Journée libre" || fresh[2].Value != "2 leçons" || fresh[2].Detail != "à découvrir" {
+	fresh := data{Views: views[2:], Goals: d.Goals}.Tiles(now)
+	if fresh[0].Value != "À jour" || fresh[1].Value != "Ça commence aujourd'hui" || fresh[2].Value != "2 leçons" || fresh[2].Detail != "à découvrir" {
 		t.Errorf("%+v", fresh)
 	}
 }

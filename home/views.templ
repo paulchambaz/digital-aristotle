@@ -105,9 +105,7 @@ templ card(t Tile) {
 	<div class="tile min-w-0">
 		<p class="eyebrow">{ t.Label }</p>
 		<p class="mt-1 truncate text-xl font-extrabold" title={ t.Value }>{ t.Value }</p>
-		if t.Bar >= 0 {
-			<div class="bar mt-2"><i style={ fmt.Sprintf("width:%d%%", int(t.Bar*100)) }></i></div>
-		}
+		<div class="bar mt-2"><i style={ fmt.Sprintf("width:%d%%", int(t.Bar*100)) }></i></div>
 		<p class="mt-2 truncate text-sm text-ink-2" title={ t.Detail }>{ t.Detail }</p>
 	</div>
 }
@@ -252,7 +250,7 @@ templ page(d data) {
 				<section aria-labelledby="glance">
 					<h2 id="glance" class="sr-only">En un coup d'œil</h2>
 					<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-						for _, t := range d.Tiles() {
+						for _, t := range d.Tiles(time.Now()) {
 							@card(t)
 						}
 					</div>
