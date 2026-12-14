@@ -56,7 +56,8 @@ type store struct{ db *sql.DB }
 const schema = `
 CREATE TABLE IF NOT EXISTS node (id TEXT PRIMARY KEY, state TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, node TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS summary (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL);`
+CREATE TABLE IF NOT EXISTS summary (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reading (node TEXT NOT NULL, part INTEGER NOT NULL, total INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (node, part));`
 
 // The tutor writes from another process: wait for its transactions, and take the
 // write lock at once so that two saves cannot both pass the checks.

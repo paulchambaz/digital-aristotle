@@ -66,9 +66,10 @@ type sheetPageData struct {
 	Node     Node
 	Written  bool
 	HTML     string
-	Parts    []Part // the sheet, a part to a page
-	Refs     string // the paragraphs of the book the parts refer to
-	Current  int    // the part shown, from 1
+	Parts    []Part  // the sheet, a part to a page
+	Refs     string  // the paragraphs of the book the parts refer to
+	Current  int     // the part shown, from 1
+	Reading  Reading // how far the sheet was read, this part included
 	Error    string
 	Job      Job
 	Draft    string // compiled draft
@@ -95,6 +96,16 @@ func (h handlers) sheet(rw http.ResponseWriter, r *http.Request) {
 	d.Parts, d.Refs = SplitParts(d.HTML)
 	asked, _ := strconv.Atoi(r.URL.Query().Get("partie"))
 	d.Current = clampPart(asked, len(d.Parts))
+	if d.Written && d.Error == "" { // the book's passage is not the sheet: only the sheet is read
+		if err := h.progress.MarkRead(n.ID, d.Current, len(d.Parts)); err != nil {
+			fail(rw, r, err)
+			return
+		}
+		if d.Reading, err = h.progress.Reading(n.ID); err != nil {
+			fail(rw, r, err)
+			return
+		}
+	}
 	if !d.Written {
 		draft, job, err := h.writer.Draft(SheetKind, n.ID)
 		if err != nil {
@@ -183,6 +194,7 @@ type nodePageData struct {
 	Draft    []Card
 	Problems []string
 	Written  bool // the sheet exists
+	Reading  Reading
 	Exams    []string
 	Chapter  string
 }
@@ -212,6 +224,10 @@ func (h handlers) node(rw http.ResponseWriter, r *http.Request) {
 		d.DeckErr = err.Error()
 	}
 	if d.Written, err = h.progress.HasSheet(id); err != nil {
+		fail(rw, r, err)
+		return
+	}
+	if d.Reading, err = h.progress.Reading(id); err != nil {
 		fail(rw, r, err)
 		return
 	}

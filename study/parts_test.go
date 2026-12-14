@@ -45,7 +45,8 @@ func TestClampPart(t *testing.T) {
 
 func TestSheetByParts(t *testing.T) {
 	parts, refs := SplitParts(sample)
-	d := sheetPageData{Node: Node{ID: "a", Title: "A"}, Written: true, HTML: sample, Parts: parts, Refs: refs, Current: 2}
+	d := sheetPageData{Node: Node{ID: "a", Title: "A"}, Written: true, HTML: sample, Parts: parts, Refs: refs, Current: 2,
+		Reading: Reading{Read: map[int]bool{1: true, 2: true}, Total: 3}}
 	ctx := web.With(context.Background(), "/c/x", "x", "u", false)
 
 	var page, frag strings.Builder
@@ -64,6 +65,9 @@ func TestSheetByParts(t *testing.T) {
 		}
 		if !strings.Contains(body, `data-ref="3"`) || !strings.Contains(body, "Précédent") || !strings.Contains(body, "Suivant") {
 			t.Errorf("%s: the paragraphs it quotes, and the way on and back", name)
+		}
+		if strings.Count(body, "67 % lu") != 2 || strings.Count(body, `class="dot done"`) != 4 {
+			t.Errorf("%s: the share read, said above and below, and the parts read in the bar: %d", name, strings.Count(body, "67 % lu"))
 		}
 		if !strings.Contains(body, `aria-current="step"`) || !strings.Contains(body, "?partie=3") {
 			t.Errorf("%s: the bar of parts", name)

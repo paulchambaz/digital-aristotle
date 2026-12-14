@@ -104,6 +104,10 @@ func TestSheetDraft(t *testing.T) {
 	}
 	call("POST", "/progress/a/sheet/approve", 303, "")
 	call("GET", "/progress/a/sheet", 200, "Une règle importante.")
+	// Reading a sheet is remembered: this one is a single part, and it was shown.
+	if r, err := p.Reading("a"); err != nil || !r.Done() || r.Percent() != 100 {
+		t.Errorf("reading after the sheet was shown: %+v %v", r, err)
+	}
 	// Beside the tutor, only the sheet is sent, not a page.
 	call("GET", "/progress/a/sheet?fragment=1", 200, "Une règle importante.")
 	rec := httptest.NewRecorder()

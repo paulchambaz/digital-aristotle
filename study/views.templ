@@ -582,7 +582,7 @@ templ nodePage(d nodePageData) {
 				}
 			</section>
 			<ol class="mt-4 grid gap-3 sm:grid-cols-3">
-				@stage("1", "Lire", stageRead(d), web.Link(ctx, "/progress/"+d.View.Node.ID+"/sheet"), d.Written)
+				@stage("1", "Lire", stageRead(d), web.Link(ctx, "/progress/"+d.View.Node.ID+"/sheet"), d.Written && d.Reading.Done())
 				@stage("2", "Tuteur", stageTutor(d), "", d.tutored())
 				@stage("3", "Cartes", stageCards(d), "", d.Deck.Validated)
 			</ol>
@@ -648,6 +648,12 @@ templ nodePage(d nodePageData) {
 
 func stageRead(d nodePageData) string {
 	if d.Written {
+		switch p := d.Reading.Percent(); {
+		case d.Reading.Done():
+			return "Fiche lue en entier."
+		case p > 0:
+			return fmt.Sprintf("Fiche lue à %d %%.", p)
+		}
 		return "La fiche est écrite : un résumé fait pour retenir."
 	}
 	return "Le passage du livre, en attendant la fiche."
@@ -831,7 +837,12 @@ templ partsBar(d sheetPageData, withButtons, fragment bool) {
 	if len(d.Parts) > 1 {
 		<nav class={ "parts", templ.KV("parts-bottom", withButtons) } aria-label="Parties de la fiche">
 			<p class="flex flex-wrap items-baseline justify-between gap-x-4">
-				<span class="font-extrabold">Partie { strconv.Itoa(d.Current) } sur { strconv.Itoa(len(d.Parts)) }</span>
+				<span class="font-extrabold">
+					Partie { strconv.Itoa(d.Current) } sur { strconv.Itoa(len(d.Parts)) }
+					if d.Written {
+						<span class="font-semibold text-ink-2">· { strconv.Itoa(d.Reading.Percent()) } % lu</span>
+					}
+				</span>
 				<span class="min-w-0 truncate text-sm text-ink-2">{ d.partTitle(d.Current) }</span>
 			</p>
 			<ol class="parts-dots">
@@ -868,7 +879,7 @@ templ partsBar(d sheetPageData, withButtons, fragment bool) {
 // partLink is a dot of the bar: the part it leads to, and whether it is the one shown.
 templ partLink(d sheetPageData, n int, fragment bool) {
 	<a
-		class={ "dot", templ.KV("done", n < d.Current) }
+		class={ "dot", templ.KV("done", d.Reading.Read[n]) }
 		href={ templ.SafeURL(d.partURL(ctx, n, false)) }
 		title={ d.partTitle(n) }
 		if n == d.Current {
