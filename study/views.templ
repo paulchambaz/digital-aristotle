@@ -457,11 +457,15 @@ templ lessonBody(d lessonsData, v View, st lessonState) {
 		@lessonDot(st)
 		<span class="min-w-0">
 			<span class="block truncate">{ v.Node.Title }</span>
-			if after := d.after(v); after != "" {
-				<span class="block truncate text-sm font-normal text-ink-2">après : { after }</span>
-			} else if st.Key == "gated" {
-				<span class="block truncate text-sm font-normal text-ink-2">après les cartes</span>
-			}
+			<span class="block truncate text-sm font-normal text-ink-2">
+				if after := d.after(v); after != "" {
+					après : { after }
+				} else if st.Key == "gated" {
+					après les cartes
+				} else {
+					{ d.readText(v) }
+				}
+			</span>
 		</span>
 	</span>
 	switch st.Key {

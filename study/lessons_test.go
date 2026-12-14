@@ -11,7 +11,7 @@ func TestLessonFilters(t *testing.T) {
 	}
 	chapters := []Chapter{{Label: "Un", Views: views[:2], Mastered: 1}, {Label: "Deux", Views: views[2:]}}
 
-	all := newLessons(views, chapters, "", false)
+	all := newLessons(views, chapters, "", false, nil)
 	if len(all.Chapters) != 2 || all.Counts[""] != 4 || all.Counts["revoir"] != 1 || all.Counts["faire"] != 2 || all.Counts["acquises"] != 1 {
 		t.Fatalf("counts: %v, chapters: %d", all.Counts, len(all.Chapters))
 	}
@@ -22,7 +22,7 @@ func TestLessonFilters(t *testing.T) {
 		t.Error("a lesson with nothing missing waits for nothing")
 	}
 
-	todo := newLessons(views, chapters, "faire", false)
+	todo := newLessons(views, chapters, "faire", false, nil)
 	if len(todo.Chapters) != 2 || len(todo.Chapters[0].Shown) != 1 || todo.Chapters[0].Shown[0].Node.ID != "b" {
 		t.Fatalf("faire: %+v", todo.Chapters)
 	}
@@ -30,11 +30,11 @@ func TestLessonFilters(t *testing.T) {
 		t.Error("a filtered chapter is unfolded")
 	}
 
-	review := newLessons(views, chapters, "revoir", false)
+	review := newLessons(views, chapters, "revoir", false, nil)
 	if len(review.Chapters) != 1 || review.Chapters[0].Label != "Un" {
 		t.Fatalf("revoir keeps the chapters with a lesson to review: %+v", review.Chapters)
 	}
-	if got := newLessons(views, chapters, "n'importe quoi", false); got.Filter != "" || len(got.Chapters) != 2 {
+	if got := newLessons(views, chapters, "n'importe quoi", false, nil); got.Filter != "" || len(got.Chapters) != 2 {
 		t.Errorf("an unknown filter keeps everything: %q", got.Filter)
 	}
 }
@@ -72,5 +72,18 @@ func TestLessonStates(t *testing.T) {
 	}
 	if lessonLevel(learning) != 1 || open.style(mastered) != "--k:20" || open.style(fresh) != "" {
 		t.Errorf("level %d, style %q", lessonLevel(learning), open.style(mastered))
+	}
+}
+
+func TestReadText(t *testing.T) {
+	v := View{Node: Node{ID: "a"}}
+	d := lessonsData{Readings: map[string]Reading{"a": {Read: map[int]bool{1: true}, Total: 4}, "b": {Read: map[int]bool{1: true, 2: true}, Total: 2}}}
+	for id, want := range map[string]string{"a": "Fiche lue à 25 %", "b": "Fiche lue en entier", "c": "Fiche pas encore lue"} {
+		if got := d.readText(View{Node: Node{ID: id}}); got != want {
+			t.Errorf("%s: %q, want %q", id, got, want)
+		}
+	}
+	if (lessonsData{}).readText(v) != "Fiche pas encore lue" {
+		t.Error("nothing known, nothing read")
 	}
 }

@@ -36,13 +36,15 @@ type lessonsData struct {
 	Total    int
 	// Closed tells that the gate is closed: no new lesson is started until the cards are done.
 	Closed bool
-	titles map[string]string
+	// Readings is how far each sheet was read, by node.
+	Readings map[string]Reading
+	titles   map[string]string
 }
 
 // newLessons narrows the chapters to the lessons of the filter, by its key. An unknown key keeps all.
-func newLessons(views []View, chapters []Chapter, filter string, closed bool) lessonsData {
+func newLessons(views []View, chapters []Chapter, filter string, closed bool, readings map[string]Reading) lessonsData {
 	next, why := Next(views)
-	d := lessonsData{Next: next, Why: why, Closed: closed, Total: len(views), Counts: map[string]int{}, titles: map[string]string{}}
+	d := lessonsData{Next: next, Why: why, Closed: closed, Readings: readings, Total: len(views), Counts: map[string]int{}, titles: map[string]string{}}
 	i := slices.IndexFunc(lessonFilters, func(f lessonFilter) bool { return f.Key == filter })
 	if i < 0 {
 		i = 0
@@ -130,3 +132,15 @@ func (d lessonsData) style(v View) string {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// readText says how far the sheet of a lesson was read.
+func (d lessonsData) readText(v View) string {
+	r := d.Readings[v.Node.ID]
+	switch {
+	case r.Done():
+		return "Fiche lue en entier"
+	case r.Percent() > 0:
+		return "Fiche lue à " + itoa(r.Percent()) + " %"
+	}
+	return "Fiche pas encore lue"
+}
