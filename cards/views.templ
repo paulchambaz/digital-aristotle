@@ -356,10 +356,10 @@ func todoItem(t Todo) deckItem {
 
 // Todos are the decks to finish before the course goes on, as the tiles of the list of decks.
 templ Todos(todos []Todo) {
-	<ul class="decks">
+	<ul class="decks small">
 		for _, t := range todos {
 			<li>
-				@deckTile(todoItem(t), false)
+				@deckTile(todoItem(t), true)
 			</li>
 		}
 	</ul>

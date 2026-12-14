@@ -154,14 +154,10 @@
   .brand svg { color: var(--book); width: 1.5rem; height: 1.5rem; }
   .navlink { @apply relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-ink-2 transition-colors hover:bg-surface-2 hover:text-foreground; }
   .navlink[aria-current="page"] { background: var(--tonal); color: var(--foreground); box-shadow: inset 0 0 0 2px var(--primary-edge); }
-  /* the bar of a course lines up with the column of the page: the brand is only its star, the
-     course says where we are, and the labels come back as the room does */
-  .compact .navlink { @apply px-3; }
-  .compact nav:not(.acct) .navlink > span { @apply hidden lg:inline; }
-  .compact .acct .navlink > span { @apply hidden xl:inline; }
-  .compact .brand > span { display: none !important; } /* the course says where we are */
-  .coursechip { @apply max-w-40 shrink-0 truncate rounded-full px-3 py-1 text-sm font-extrabold text-foreground; background: var(--tonal); border: 2px solid var(--primary-edge); }
-  .coursechip:hover { filter: brightness(.97); }
+  /* the bar of a course lines up with the column of the page: the labels come back as the room does */
+  .compact .navlink { @apply px-2.5; }
+  .compact nav:not(.acct) .navlink > span { @apply hidden xl:inline; }
+  .compact .acct .navlink > span { @apply hidden 2xl:inline; }
   .topbar-in:not(.compact) .brand > span { @apply hidden sm:inline; }
   .topbar-in:not(.compact) .navlink { @apply px-3 sm:px-4; }
   .topbar-in:not(.compact) .navlink:not(:last-child) > span { @apply hidden sm:inline; }

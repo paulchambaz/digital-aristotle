@@ -70,7 +70,7 @@ templ skip() {
 
 // Brand is the name of the site with its star.
 templ Brand() {
-	<a class="brand" href="/">
+	<a class="brand" href="/" title="Mes matières">
 		@Icon("book-open")
 		<span class="hidden sm:inline">Digital Aristotle</span>
 	</a>
@@ -81,12 +81,7 @@ templ Nav() {
 	@skip()
 	<header class="topbar">
 		<div class="topbar-in compact">
-			<div class="flex shrink-0 items-center gap-3">
-				@Brand()
-				if t := Title(ctx); t != "" {
-					<a class="coursechip" href={ Link(ctx, "/") } title="Accueil de la matière">{ t }</a>
-				}
-			</div>
+			@Brand()
 			<nav class="ml-4 hidden items-center gap-1 md:flex" aria-label="Matière">
 				@item(URL(ctx, "/"), "Accueil", "home")
 				@item(URL(ctx, "/cards"), "Cartes", "cards")
@@ -96,7 +91,6 @@ templ Nav() {
 				@item(URL(ctx, "/exams"), "Examens", "award")
 			</nav>
 			<nav class="acct ml-auto flex items-center gap-1" aria-label="Compte">
-				@item("/", "Matières", "grid")
 				@item("/account", cmp.Or(of(ctx).user, "Compte"), "user")
 			</nav>
 		</div>
