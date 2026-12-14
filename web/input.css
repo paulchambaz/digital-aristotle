@@ -79,6 +79,7 @@
   --lilac: #7a55b8;
   --success: #2c7a4b;
   --destructive: #b3433a;
+  --book: #c8402c; /* the red of the book Aristotle holds */
   --ink-2: #6f5b48;
   --ink-3: #6b5744;
   --faint: rgba(79, 61, 46, 0.2);
@@ -108,6 +109,7 @@
     --lilac: #c5aef0;
     --success: #8fdcae;
     --destructive: #f4978c;
+    --book: #ee7a64;
     --ink-2: #cdc3a8;
     --ink-3: #bdb298;
     --faint: rgba(243, 234, 210, 0.2);
@@ -149,7 +151,7 @@
   .topbar { @apply sticky top-0 z-30 bg-surface; border-bottom: 3px dotted var(--line); }
   .topbar-in { @apply mx-auto flex h-16 w-full max-w-5xl items-center gap-5 px-4 md:px-6; }
   .brand { @apply flex shrink-0 items-center gap-2 text-xl font-extrabold whitespace-nowrap text-foreground; }
-  .brand svg { color: var(--success); width: 1.5rem; height: 1.5rem; }
+  .brand svg { color: var(--book); width: 1.5rem; height: 1.5rem; }
   .navlink { @apply relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-ink-2 transition-colors hover:bg-surface-2 hover:text-foreground; }
   .navlink[aria-current="page"] { background: var(--tonal); color: var(--foreground); box-shadow: inset 0 0 0 2px var(--primary-edge); }
   /* the bar of a course lines up with the column of the page: the brand is only its star, the
