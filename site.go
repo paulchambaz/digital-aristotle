@@ -78,6 +78,7 @@ func newSite(c config) (*site, error) {
 		Catalog: web.UICatalog})
 	s.accounts.Personalize = s.personalize
 	s.accounts.Connected = s.connected
+	s.accounts.Removed = s.removeUser
 	s.accounts.Onboarding = c.onboarding
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
 	if err != nil {
@@ -451,6 +452,23 @@ func copyAll(from, to string) error {
 	return os.WriteFile(to, data, 0o600)
 }
 
+// removeUser closes what a deleted account had open and erases what it did, with its Claude account.
+func (s *site) removeUser(name string) error {
+	if name == "" || strings.ContainsAny(name, `/\.`) {
+		return errors.New("nom de compte invalide")
+	}
+	s.mu.Lock()
+	for key, sp := range s.spaces {
+		if strings.HasPrefix(key, name+"/") {
+			sp.close()
+			delete(s.spaces, key)
+		}
+	}
+	delete(s.signed, name)
+	s.mu.Unlock()
+	return os.RemoveAll(filepath.Join(s.data, "users", name))
+}
+
 // inviteCommand prints a code to sign up with.
 func inviteCommand(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("invite", flag.ContinueOnError)
@@ -530,4 +548,28 @@ func recovering(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(w, r)
 	})
+}
+
+// resetCommand prints a link to choose a new password, for someone who lost theirs.
+func resetCommand(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
+	data := flags.String("data", "data", "directory of the accounts")
+	user := flags.String("user", "", "the account")
+	address := flags.String("url", "", "address of the site, to print the link instead of the code")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	store, err := account.Open(filepath.Join(*data, "accounts.db"))
+	if err != nil {
+		return err
+	}
+	code, err := store.ResetCode(*user)
+	if err == nil {
+		if *address != "" {
+			_, err = fmt.Fprintf(out, "%s/reset?code=%s\n", strings.TrimRight(*address, "/"), code)
+		} else {
+			_, err = fmt.Fprintln(out, code)
+		}
+	}
+	return errors.Join(err, store.Close())
 }

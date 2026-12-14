@@ -212,6 +212,7 @@ func main() {
 			"study":  func(args []string) error { return studyCommand(args, os.Stdin, os.Stdout) },
 			"invite": func(args []string) error { return inviteCommand(args, os.Stdout) },
 			"course": func(args []string) error { return courseCommand(args, os.Stdout) },
+			"reset":  func(args []string) error { return resetCommand(args, os.Stdout) },
 			// Writes the list of the texts of the site, which a student may have replaced.
 			"strings": func(args []string) error {
 				n, err := web.WriteCatalog(".", "web/ui-catalog.json")

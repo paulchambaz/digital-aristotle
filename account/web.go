@@ -32,6 +32,8 @@ type Web struct {
 	Claude *claude.Connections
 	// Onboarding makes each student go through the welcome tour, which ends with their Claude connected.
 	Onboarding bool
+	// Removed, if set, is called after an account was deleted, to remove what it did and to close it.
+	Removed func(name string) error
 	// Connected, if set, tells whether the Claude account of a student is signed in.
 	Connected func(ctx context.Context, user string) error
 	// Personalize, if set, lets the students change their copy of a course.
@@ -135,19 +137,53 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	}))
 
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, http.StatusOK, loginPage("", ""))
+		render(w, r, http.StatusOK, loginPage("", "", ""))
 	})
 	post("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PostFormValue("name")
 		token, err := a.Store.Login(name, r.PostFormValue("password"))
 		switch {
 		case errors.Is(err, ErrRefused):
-			render(w, r, http.StatusForbidden, loginPage(name, Reason(err)))
+			render(w, r, http.StatusForbidden, loginPage(name, Reason(err), ""))
 		case err != nil:
 			fail(w, r, err)
 		default:
 			a.enter(w, r, name, token)
 		}
+	})
+
+	// The page a person reaches with the link an administrator made for them.
+	mux.HandleFunc("GET /reset", func(w http.ResponseWriter, r *http.Request) {
+		code := r.URL.Query().Get("code")
+		name, err := a.Store.ResetName(code)
+		if errors.Is(err, ErrRefused) {
+			render(w, r, http.StatusForbidden, resetPage("", code, Reason(err)))
+			return
+		}
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		render(w, r, http.StatusOK, resetPage(name, code, ""))
+	})
+	post("POST /reset", func(w http.ResponseWriter, r *http.Request) {
+		code, password := r.PostFormValue("code"), r.PostFormValue("password")
+		name, _ := a.Store.ResetName(code)
+		var err error
+		if password != r.PostFormValue("again") {
+			err = refuse("les deux mots de passe diffèrent")
+		} else {
+			_, err = a.Store.Reset(code, password)
+		}
+		if errors.Is(err, ErrRefused) {
+			render(w, r, http.StatusForbidden, resetPage(name, code, Reason(err)))
+			return
+		}
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		render(w, r, http.StatusOK, loginPage(name, "", "Ton mot de passe est changé. Connecte-toi avec le nouveau."))
 	})
 
 	mux.HandleFunc("GET /signup", func(w http.ResponseWriter, r *http.Request) {
@@ -373,7 +409,51 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		if code := r.URL.Query().Get("code"); slices.ContainsFunc(d.Invites, func(i Invite) bool { return i.Code == code }) {
 			d.New = code
 		}
+		// The same for a link to choose a new password, made for one person.
+		if code := r.URL.Query().Get("reset"); code != "" {
+			if name, err := a.Store.ResetName(code); err == nil {
+				d.Reset, d.ResetName = code, name
+			}
+		}
 		render(w, r, http.StatusOK, adminPage(d))
+	}))
+	post("POST /admin/reset", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
+		code, err := a.Store.ResetCode(r.PostFormValue("user"))
+		if errors.Is(err, ErrRefused) {
+			http.Redirect(w, r, "/admin", http.StatusSeeOther)
+			return
+		}
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		http.Redirect(w, r, "/admin?reset="+code+"#reset", http.StatusSeeOther)
+	}))
+	post("POST /admin/delete", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+		name := r.PostFormValue("user")
+		// The name is typed again: a deleted account takes its progress with it.
+		switch {
+		case name == "" || r.PostFormValue("confirm") != name:
+			a.showAdmin(w, r, "Pour supprimer un compte, retape son nom dans la case.", http.StatusBadRequest)
+			return
+		case name == u.Name:
+			a.showAdmin(w, r, "Tu ne peux pas supprimer ton propre compte.", http.StatusBadRequest)
+			return
+		}
+		if err := a.Store.Delete(name); errors.Is(err, ErrRefused) {
+			a.showAdmin(w, r, Reason(err), http.StatusBadRequest)
+			return
+		} else if err != nil {
+			fail(w, r, err)
+			return
+		}
+		if a.Removed != nil {
+			if err := a.Removed(name); err != nil {
+				fail(w, r, err)
+				return
+			}
+		}
+		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	}))
 	post("POST /admin/access", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		if err := a.Store.SetAccess(r.PostFormValue("user"), r.PostForm["course"]); err != nil {
@@ -405,10 +485,24 @@ type member struct {
 }
 
 type adminData struct {
-	New     string // the code just made
-	Courses []Course
-	Members []member
-	Invites []Invite
+	Problem   string
+	Reset     string // the code to choose a new password just made, and for whom
+	ResetName string
+	New       string // the code just made
+	Courses   []Course
+	Members   []member
+	Invites   []Invite
+}
+
+// showAdmin draws the administration page with a problem told at its top.
+func (a *Web) showAdmin(w http.ResponseWriter, r *http.Request, problem string, status int) {
+	d, err := a.adminData()
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	d.Problem = problem
+	render(w, r, status, adminPage(d))
 }
 
 func (a *Web) adminData() (adminData, error) {

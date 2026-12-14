@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -290,4 +291,46 @@ func TestTourBeforeCourses(t *testing.T) {
 	b.do("POST", "/signup", signup("lea", code), 200, "Salve")
 	b.do("GET", "/c/latin/", nil, 200, "Salve")
 	b.do("POST", "/c/latin/progress/x/write", url.Values{}, 403)
+}
+
+func TestAdministeredAccounts(t *testing.T) {
+	data := t.TempDir()
+	s, visit := newTestSite(t, data)
+	admin, lea, stranger := visit(), visit(), visit()
+	invite := func(isAdmin bool) string {
+		code, err := s.accounts.Store.Invite(isAdmin, []string{"latin"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return code
+	}
+	admin.do("POST", "/signup", signup("paul", invite(true)), 200)
+	lea.do("POST", "/signup", signup("lea", invite(false)), 200)
+	if err := os.MkdirAll(filepath.Join(data, "users", "lea", "latin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	// A link to choose a new password, made for one person.
+	body := admin.do("POST", "/admin/reset", url.Values{"user": {"lea"}}, 200, "Lien pour lea")
+	code := regexp.MustCompile(`/reset\?code=([0-9a-f]+)`).FindStringSubmatch(body)
+	if code == nil {
+		t.Fatal("no link:", body)
+	}
+	lea.do("POST", "/admin/reset", url.Values{"user": {"paul"}}, 403)
+	lea.do("POST", "/admin/delete", url.Values{"user": {"paul"}, "confirm": {"paul"}}, 403)
+	stranger.do("GET", "/reset?code="+code[1], nil, 200, "lea", "Nouveau mot de passe")
+	stranger.do("GET", "/reset?code=nope", nil, 403, "ne marche plus")
+	stranger.do("POST", "/reset", url.Values{"code": {code[1]}, "password": {"nouveau-mdp-1"}, "again": {"autre-chose-1"}}, 403, "diffèrent")
+	stranger.do("POST", "/reset", url.Values{"code": {code[1]}, "password": {"nouveau-mdp-1"}, "again": {"nouveau-mdp-1"}}, 200, "Ton mot de passe est changé")
+	stranger.do("POST", "/reset", url.Values{"code": {code[1]}, "password": {"nouveau-mdp-2"}, "again": {"nouveau-mdp-2"}}, 403, "ne marche plus")
+	stranger.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"nouveau-mdp-1"}}, 200)
+
+	// Deleting needs the name typed again, never reaches oneself, and takes the data with it.
+	admin.do("POST", "/admin/delete", url.Values{"user": {"lea"}}, 400, "retape son nom")
+	admin.do("POST", "/admin/delete", url.Values{"user": {"paul"}, "confirm": {"paul"}}, 400, "propre compte")
+	admin.do("POST", "/admin/delete", url.Values{"user": {"lea"}, "confirm": {"lea"}}, 200)
+	if _, err := os.Stat(filepath.Join(data, "users", "lea")); err == nil {
+		t.Fatal("the data of a deleted account is still there")
+	}
+	stranger.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"nouveau-mdp-1"}}, 403, "faux")
 }

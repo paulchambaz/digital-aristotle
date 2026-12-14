@@ -65,15 +65,36 @@ templ submit(label string) {
 	<button class="cta mt-2 w-full" type="submit">{ label }</button>
 }
 
-templ loginPage(name, reason string) {
+templ loginPage(name, reason, notice string) {
 	@auth("Content de te revoir", "Reprends là où tu t'étais arrêté.") {
 		@problem(reason)
+		if notice != "" {
+			<p class="verdict ok mb-3 !text-base" role="status">{ notice }</p>
+		}
 		<form class="flex flex-col gap-4" method="post" action="/login">
 			@field("name", "Nom", "text", name, "username")
 			@field("password", "Mot de passe", "password", "", "current-password")
 			@submit("Se connecter")
 		</form>
 		<p class="mt-6 text-center text-sm text-ink-2">Tu as un code d'invitation ? <a class="text-gold-ink underline underline-offset-4" href="/signup">Créer un compte</a></p>
+		<p class="mt-2 text-center text-sm text-ink-2">Mot de passe oublié ? Demande un lien de réinitialisation à la personne qui gère le site.</p>
+	}
+}
+
+// resetPage is where a person chooses a new password with the link they were given.
+templ resetPage(name, code, reason string) {
+	@auth("Nouveau mot de passe", "Choisis un mot de passe pour ton compte.") {
+		@problem(reason)
+		if name != "" {
+			<form class="flex flex-col gap-4" method="post" action="/reset">
+				<input type="hidden" name="code" value={ code }/>
+				<p class="text-ink-2">Compte <strong>{ name }</strong></p>
+				@field("password", "Mot de passe (8 caractères au moins)", "password", "", "new-password")
+				@field("again", "Mot de passe, à nouveau", "password", "", "new-password")
+				@submit("Changer le mot de passe")
+			</form>
+		}
+		<p class="mt-6 text-center text-sm text-ink-2"><a class="text-gold-ink underline underline-offset-4" href="/login">Se connecter</a></p>
 	}
 }
 
@@ -629,6 +650,17 @@ templ adminPage(d adminData) {
 			<a class="ghost" href="/admin/courses">Gérer les matières</a>
 		</section>
 		<h2 class="h2">Comptes</h2>
+		if d.Problem != "" {
+			<p class="verdict no !text-base" role="alert">{ d.Problem }</p>
+		}
+		if d.Reset != "" {
+			<div id="reset" class="hero !p-5" role="status">
+				<p class="font-extrabold">Lien pour { d.ResetName } : envoie-le lui, il marche 24 heures.</p>
+				<p class="mt-2 flex flex-wrap items-center gap-3">
+					<button type="button" class="ghost" data-copy-url={ "/reset?code=" + d.Reset }>Copier le lien</button>
+				</p>
+			</div>
+		}
 		<ul class="flex flex-col gap-3">
 			for _, m := range d.Members {
 				<li class="card tight">
@@ -650,12 +682,23 @@ templ adminPage(d adminData) {
 							}
 						}
 					</form>
+					<div class="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+						<form method="post" action="/admin/reset">
+							<input type="hidden" name="user" value={ m.User.Name }/>
+							<button class="ghost !py-1.5" type="submit">Lien de réinitialisation</button>
+						</form>
+						<form class="ml-auto flex flex-wrap items-center gap-2" method="post" action="/admin/delete">
+							<input type="hidden" name="user" value={ m.User.Name }/>
+							<input class="input !w-44 !py-1.5" type="text" name="confirm" autocomplete="off" placeholder="retape le nom" aria-label={ "Retape " + m.User.Name + " pour supprimer le compte" }/>
+							<button class="ghost !py-1.5 !text-destructive" type="submit">Supprimer le compte</button>
+						</form>
+					</div>
 				</li>
 			}
 		</ul>
 		<h2 class="h2">Inviter</h2>
 		<p class="verdict no !text-base !font-semibold" role="note">
-			Inviter quelqu'un, c'est lui donner la main sur ce serveur : à travers le tuteur, un compte peut lancer des commandes comme l'utilisateur du serveur et lire les données des autres. N'invite que des personnes de confiance.
+			Chaque élève utilise son propre compte Claude, dans un espace séparé des autres. Invite quand même des personnes de confiance : un compte reste un accès à ton serveur.
 		</p>
 		if d.New != "" {
 			<div class="hero mt-4 !p-5" role="status">

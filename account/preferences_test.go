@@ -243,3 +243,67 @@ func TestOwnClaude(t *testing.T) {
 		t.Error("model not selected")
 	}
 }
+
+func TestResetAndDelete(t *testing.T) {
+	s := open(t)
+	if _, err := s.SignUp("zoe", "motdepasse1", mustInvite(t, s, false)); err != nil {
+		t.Fatal(err)
+	}
+	boss, err := s.SignUp("paul", "motdepasse1", mustInvite(t, s, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, _ := s.Login("zoe", "motdepasse1")
+	if _, err := s.ResetCode("nobody"); err == nil {
+		t.Error("code for nobody")
+	}
+	code, err := s.ResetCode("zoe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name, err := s.ResetName(code); err != nil || name != "zoe" {
+		t.Fatal(name, err)
+	}
+	if _, err := s.Reset(code, "court"); err == nil {
+		t.Error("short password accepted")
+	}
+	if name, err := s.Reset(code, "nouveau-mdp-1"); err != nil || name != "zoe" {
+		t.Fatal(name, err)
+	}
+	// Once only, and the sessions are over.
+	if _, err := s.Reset(code, "encore-un-mdp"); err == nil {
+		t.Fatal("a code works twice")
+	}
+	if _, ok, _ := s.Session(token); ok {
+		t.Fatal("old session still open")
+	}
+	if _, err := s.Login("zoe", "nouveau-mdp-1"); err != nil {
+		t.Fatal(err)
+	}
+	// A code that ran out.
+	code, _ = s.ResetCode("zoe")
+	s.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
+	if _, err := s.ResetName(code); err == nil {
+		t.Fatal("expired code accepted")
+	}
+	s.now = time.Now
+
+	if err := s.Delete("zoe"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Login("zoe", "nouveau-mdp-1"); err == nil {
+		t.Fatal("deleted account signs in")
+	}
+	if err := s.Delete(boss.Name); err == nil {
+		t.Fatal("last administrator deleted")
+	}
+}
+
+func mustInvite(t *testing.T, s *Store, admin bool) string {
+	t.Helper()
+	code, err := s.Invite(admin, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return code
+}
