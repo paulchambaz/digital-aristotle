@@ -15,6 +15,11 @@ whisper:
 build: generate
   go build -o target/digital-aristotle .
 
+# Read the manual
+man:
+  scdoc < man/digital-aristotle.1.scd > target/digital-aristotle.1
+  man target/digital-aristotle.1
+
 generate:
   templ generate
   tailwindcss -i web/input.css -o web/assets/app.css --minify

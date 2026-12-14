@@ -163,6 +163,8 @@ made before the accounts keeps its course in `/data/course`: move it to `/data/c
 
 ## Running the instance
 
+The manual, `man/digital-aristotle.1.scd`, says it all: `just man` (needs `scdoc`, in the dev shell).
+
 Put the site behind a proxy that does the HTTPS (Caddy, nginx, a certificate of your own) and
 passes `X-Forwarded-Proto`; the proxy must be on the same machine or on a private address, as
 `X-Forwarded-*` is believed from there only. Give the names of the site to `-hosts`

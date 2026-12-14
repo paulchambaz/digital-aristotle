@@ -98,7 +98,7 @@
         };
 
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap git just air hivemind ] ++ [ whisper ];
+          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap scdoc git just air hivemind ] ++ [ whisper ];
           WHISPER_MODEL_FILE = "${whisperModel}";
         };
       }
