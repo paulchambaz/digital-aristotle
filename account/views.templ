@@ -660,20 +660,22 @@ templ boxes(courses []Course, checked map[string]bool, disabled bool) {
 
 templ adminPage(d adminData) {
 	@page("Administration", true) {
-		<section class="card flex flex-wrap items-center justify-between gap-4">
-			<div>
-				<p class="font-extrabold">Matières</p>
-				<p class="text-sm text-ink-2">Créer une matière, la compléter avec Claude, la publier.</p>
-			</div>
-			<a class="ghost" href="/admin/courses">Gérer les matières</a>
-		</section>
-		<section class="card flex flex-wrap items-center justify-between gap-4">
-			<div>
-				<p class="font-extrabold">État du site</p>
-				<p class="text-sm text-ink-2">Claude, correcteur, voix, disque et sauvegardes.</p>
-			</div>
-			<a class="ghost" href="/admin/status">Voir l'état</a>
-		</section>
+		<div class="flex flex-col gap-3">
+			<section class="card flex flex-wrap items-center justify-between gap-4">
+				<div>
+					<p class="font-extrabold">Matières</p>
+					<p class="text-sm text-ink-2">Créer une matière, la compléter avec Claude, la publier.</p>
+				</div>
+				<a class="ghost" href="/admin/courses">Gérer les matières</a>
+			</section>
+			<section class="card flex flex-wrap items-center justify-between gap-4">
+				<div>
+					<p class="font-extrabold">État du site</p>
+					<p class="text-sm text-ink-2">Claude, correcteur, voix, disque et sauvegardes.</p>
+				</div>
+				<a class="ghost" href="/admin/status">Voir l'état</a>
+			</section>
+		</div>
 		<h2 class="h2">Comptes</h2>
 		if d.Problem != "" {
 			<p class="verdict no mb-4 !text-base" role="alert">{ d.Problem }</p>
