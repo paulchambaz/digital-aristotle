@@ -21,6 +21,7 @@ import (
 	"github.com/paulchambaz/flash"
 
 	"digital-aristotle/account"
+	"digital-aristotle/backup"
 	"digital-aristotle/builder"
 	"digital-aristotle/cards"
 	"digital-aristotle/claude"
@@ -597,4 +598,55 @@ func resetCommand(args []string, out io.Writer) error {
 		}
 	}
 	return errors.Join(err, store.Close())
+}
+
+// backupCommand writes an archive of the data, while the site runs.
+func backupCommand(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("backup", flag.ContinueOnError)
+	data := flags.String("data", "data", "directory of the accounts and of what they did")
+	to := flags.String("to", "", "file of the archive (default: backups/ in the data directory)")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	file := *to
+	if file == "" {
+		file = filepath.Join(*data, "backups", time.Now().Format("20060102-150405")+".tar.gz")
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(file, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := backup.Create(*data, f); err != nil {
+		return errors.Join(err, f.Close(), os.Remove(file))
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, file)
+	return err
+}
+
+// restoreCommand puts an archive back in an empty data directory.
+func restoreCommand(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("restore", flag.ContinueOnError)
+	data := flags.String("data", "data", "directory to fill, empty or missing")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() != 1 {
+		return errors.New("usage: digital-aristotle restore [-data dir] <archive>")
+	}
+	f, err := os.Open(flags.Arg(0))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if err := backup.Restore(f, *data); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, "restauré dans", *data)
+	return err
 }
