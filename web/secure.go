@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
+// The chat speaks in a WebSocket of the same address, which older browsers do not count as 'self'.
 const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
-	"media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
+	"media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
 	"form-action 'self'; frame-ancestors 'none'"
 
 // proxied reports whether the request comes from a proxy of this machine or of its private network,
@@ -49,7 +50,11 @@ func Client(r *http.Request) string {
 func Secure(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", policy)
+		socket := "ws://"
+		if Secured(r) {
+			socket = "wss://"
+		}
+		h.Set("Content-Security-Policy", policy+"; connect-src 'self' "+socket+r.Host)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "same-origin")

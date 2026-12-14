@@ -120,7 +120,7 @@ templ idle() {
 		</div>
 		<div class="flex min-h-64 flex-col gap-4 pb-4" role="log"></div>
 		<div class="flex flex-col gap-2 pt-2">
-			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20", Rows: 3})
+			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20", Attributes: templ.Attributes{"aria-label": "Message"}, Rows: 3})
 			<button type="button" class="cta self-end" disabled>Envoyer</button>
 		</div>
 	</section>
