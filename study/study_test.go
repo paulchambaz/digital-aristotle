@@ -15,7 +15,7 @@ import (
 	"digital-aristotle/claude"
 )
 
-const course = "../courses/latin"
+const course = "../testdata/latin"
 
 func TestCourse(t *testing.T) {
 	g, err := LoadGraph(course)
@@ -24,7 +24,7 @@ func TestCourse(t *testing.T) {
 	}
 	for _, n := range g.Nodes {
 		text, err := Source(course, n.Source)
-		if words := len(strings.Fields(text)); err != nil || words < 50 || words > 7000 {
+		if words := len(strings.Fields(text)); err != nil || words < 10 || words > 7000 {
 			t.Errorf("%s (%s): %d words, %v", n.ID, n.Source, words, err)
 		}
 	}

@@ -20,7 +20,7 @@ func needTypst(t *testing.T) {
 // Every node of the course must compile, without typst dropping any content.
 func TestSheets(t *testing.T) {
 	needTypst(t)
-	p, err := Open("../courses/latin", filepath.Join(t.TempDir(), "p.db"), nil)
+	p, err := Open("../testdata/latin", filepath.Join(t.TempDir(), "p.db"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestSheets(t *testing.T) {
 	if !strings.Contains(html, `class="sect" data-ref="1"`) || !strings.Contains(html, `<div data-ref="1">`) || !strings.Contains(html, "Écriture") {
 		t.Errorf("a reference to the book has no text: %s", html)
 	}
-	for _, id := range []string{"prononciation-accent", "conjugaison-1-actif"} {
+	for _, id := range []string{"prononciation-accent", "essai-01"} {
 		if pdf, err := p.SheetPDF(t.Context(), id); err != nil || !strings.HasPrefix(string(pdf), "%PDF") {
 			t.Errorf("%s: %v", id, err)
 		}
@@ -55,7 +55,7 @@ func TestSheets(t *testing.T) {
 func TestSheetDraft(t *testing.T) {
 	needTypst(t)
 	dir := tempCourse(t)
-	template, err := os.ReadFile("../courses/latin/typ/template.typ")
+	template, err := os.ReadFile("../testdata/latin/typ/template.typ")
 	if err != nil {
 		t.Fatal(err)
 	}

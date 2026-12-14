@@ -2,7 +2,7 @@
 
 A tutor for self-study, built on Claude Code. It keeps a graph of what you have to learn, tests
 you in conversation, schedules flashcards, and sets timed paper exams. The interface is in
-French. It comes with a Latin course.
+French. Courses are data and are not in this repository: build one on `/admin/courses`, or drop a folder in `courses/`.
 
 Each student uses their own Claude subscription, and their Claude runs in bubblewrap, seeing
 only their own folder.

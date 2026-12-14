@@ -17,7 +17,7 @@ func TestGreeting(t *testing.T) {
 	if info, err := LoadInfo(dir); err != nil || info.Greeting != "Ciao !" {
 		t.Fatal(info, err)
 	}
-	if info, err := LoadInfo("../courses/latin"); err != nil || info.Greeting != "Salve !" {
+	if info, err := LoadInfo("../testdata/latin"); err != nil || info.Greeting != "Salve !" {
 		t.Fatal("the latin greets in latin:", info, err)
 	}
 }

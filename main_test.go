@@ -15,12 +15,12 @@ import (
 
 func TestHome(t *testing.T) {
 	data := t.TempDir()
-	review, progress, closeAll, err := openState(data, "courses/latin", nil)
+	review, progress, closeAll, err := openState(data, "testdata/latin", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer closeAll()
-	command, err := tutor.WriteCommand("/bin/true", data, "courses/latin")
+	command, err := tutor.WriteCommand("/bin/true", data, "testdata/latin")
 	if err != nil {
 		t.Fatal(err)
 	}

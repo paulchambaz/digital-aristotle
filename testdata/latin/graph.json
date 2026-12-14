@@ -1,0 +1,137 @@
+{
+ "nodes": [
+  {
+   "id": "prononciation-accent",
+   "title": "Prononciation, quantité et accent tonique",
+   "source": "00-notions-preliminaires:1-3",
+   "requires": []
+  },
+  {
+   "id": "construction-latine",
+   "title": "Ordre des mots : la phrase latine face à la phrase française",
+   "source": "00-notions-preliminaires#LA CONSTRUCTION LATINE",
+   "requires": []
+  },
+  {
+   "id": "cas-et-declinaisons",
+   "title": "Les six cas et les cinq déclinaisons",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "prononciation-accent"
+   ]
+  },
+  {
+   "id": "declinaison-1",
+   "title": "Première déclinaison (rosa)",
+   "source": "01-declinaisons:26-27",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-01",
+   "title": "Essai 1",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-02",
+   "title": "Essai 2",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-03",
+   "title": "Essai 3",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-04",
+   "title": "Essai 4",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-05",
+   "title": "Essai 5",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-06",
+   "title": "Essai 6",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-07",
+   "title": "Essai 7",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-08",
+   "title": "Essai 8",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-09",
+   "title": "Essai 9",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-10",
+   "title": "Essai 10",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-11",
+   "title": "Essai 11",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-12",
+   "title": "Essai 12",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  },
+  {
+   "id": "essai-13",
+   "title": "Essai 13",
+   "source": "01-declinaisons:22-25",
+   "requires": [
+    "cas-et-declinaisons"
+   ]
+  }
+ ],
+ "exam_threshold": 70
+}

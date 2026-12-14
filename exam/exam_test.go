@@ -57,7 +57,7 @@ func open(t *testing.T, claude *fake) (*Service, *study.Progress, *time.Time) {
 		t.Skip("typst is not installed")
 	}
 	data := t.TempDir()
-	progress, err := study.Open("../courses/latin", filepath.Join(data, "progress.db"), func(string) (study.Deck, error) {
+	progress, err := study.Open("../testdata/latin", filepath.Join(data, "progress.db"), func(string) (study.Deck, error) {
 		return study.Deck{Exists: true, Validated: true}, nil
 	})
 	if err != nil {

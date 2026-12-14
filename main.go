@@ -38,7 +38,7 @@ var agentFiles embed.FS
 
 // template is the typst template every new course starts with.
 //
-//go:embed courses/latin/typ/template.typ
+//go:embed agents/builder/template.typ
 var template []byte
 
 // openState opens the cards and the progress kept in data.

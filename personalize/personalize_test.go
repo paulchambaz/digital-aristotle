@@ -52,7 +52,7 @@ func world(t *testing.T, a *agent) (*Service, *[]string) {
 			t.Fatal(err)
 		}
 	}
-	for dst, src := range map[string]string{"cours/00-notions-preliminaires.typ": "../courses/latin/cours/00-notions-preliminaires.typ", "typ/template.typ": "../courses/latin/typ/template.typ", "goals.json": "../courses/latin/goals.json"} {
+	for dst, src := range map[string]string{"cours/00-notions-preliminaires.typ": "../testdata/latin/cours/00-notions-preliminaires.typ", "typ/template.typ": "../testdata/latin/typ/template.typ", "goals.json": "../testdata/latin/goals.json"} {
 		data, err := os.ReadFile(src)
 		if err != nil {
 			t.Fatal(err)
@@ -61,7 +61,7 @@ func world(t *testing.T, a *agent) (*Service, *[]string) {
 			t.Fatal(err)
 		}
 	}
-	graph := `{"nodes":[{"id":"un","title":"Un","source":"00-notions-preliminaires:1-21","requires":[]},{"id":"deux","title":"Deux","source":"00-notions-preliminaires:1-21","requires":[]}]}`
+	graph := `{"nodes":[{"id":"un","title":"Un","source":"00-notions-preliminaires:1-3","requires":[]},{"id":"deux","title":"Deux","source":"00-notions-preliminaires:1-21","requires":[]}]}`
 	for name, body := range map[string]string{"course.json": `{"title":"Essai"}`, "graph.json": graph, "consignes.md": "Un cours."} {
 		if err := os.WriteFile(filepath.Join(shared, name), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -159,7 +159,7 @@ func TestCustomize(t *testing.T) {
 func TestBroken(t *testing.T) {
 	// Claude drops a lesson: the progress of the student would be lost, so nothing is applied.
 	a := &agent{work: func(dir string) error {
-		return os.WriteFile(filepath.Join(dir, "graph.json"), []byte(`{"nodes":[{"id":"un","title":"Un","source":"00-notions-preliminaires:1-21","requires":[]}]}`), 0o600)
+		return os.WriteFile(filepath.Join(dir, "graph.json"), []byte(`{"nodes":[{"id":"un","title":"Un","source":"00-notions-preliminaires:1-3","requires":[]}]}`), 0o600)
 	}}
 	s, applied := world(t, a)
 	if err := s.Start("paul", "essai", "supprime la leçon deux"); err != nil {

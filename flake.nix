@@ -72,9 +72,7 @@
               pkgs.dockerTools.fakeNss
             ];
             fakeRootCommands = ''
-              mkdir -p data tmp
-              cp -r ${./courses} data/courses
-              chmod -R u+w data/courses
+              mkdir -p data/courses tmp
               chown -R 65534:65534 data
               chmod 1777 tmp
             '';

@@ -55,7 +55,7 @@ func (b browser) do(method, path string, form url.Values, status int, want ...st
 func copyCourse(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.CopyFS(filepath.Join(dir, "latin"), os.DirFS("courses/latin")); err != nil {
+	if err := os.CopyFS(filepath.Join(dir, "latin"), os.DirFS("testdata/latin")); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -87,7 +87,7 @@ func signup(name, code string) url.Values {
 func TestAccounts(t *testing.T) {
 	data := t.TempDir()
 	// What was done before there were accounts.
-	_, progress, closeAll, err := openState(data, "courses/latin", nil)
+	_, progress, closeAll, err := openState(data, "testdata/latin", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +240,7 @@ func TestCheckLatin(t *testing.T) {
 		t.Skip("compiles every passage")
 	}
 	var out strings.Builder
-	if err := courseCommand([]string{"check", "courses/latin"}, &out); err != nil {
+	if err := courseCommand([]string{"check", "testdata/latin"}, &out); err != nil {
 		t.Fatal(out.String())
 	}
 }

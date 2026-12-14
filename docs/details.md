@@ -70,7 +70,7 @@ A course has six pages: Accueil, Cartes, Cours, Tuteur, Progrès, Examens.
 The map of `/progress` draws the graph of `<course>/graph.json`. A node is mastered only with every
 subskill at 4/5 and its deck validated. A node without a deck offers to have Claude write
 one: the draft stays in `<data>/drafts` until you approve it, then goes to `<course>/decks`.
-In Docker the courses are copied into the volume when it is created, and not updated after.
+In Docker the courses live in the `/data/courses` volume, which starts empty.
 
 ## Tutor
 
