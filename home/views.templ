@@ -251,13 +251,18 @@ templ page(d data) {
 				if !d.Fresh {
 					<section aria-labelledby="today">
 						<h2 id="today" class="eyebrow mb-2">Aujourd'hui</h2>
-						<div class="grid grid-cols-2 gap-3 md:grid-cols-3">
-							@figure(fmt.Sprint(d.Activity.Today), word(d.Activity.Today, "carte faite", "cartes faites"), plural(d.Activity.Due, "restante", "restantes"))
-							@figure(fmt.Sprintf("%d/%d", d.Mastered(), len(d.Views)), "leçons maîtrisées", "")
+						<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+							@figure(fmt.Sprint(d.Activity.Today), word(d.Activity.Today, "carte faite", "cartes faites"), d.cardsLeft())
+							@figure(fmt.Sprintf("%d/%d", d.Mastered(), len(d.Views)), "leçons maîtrisées", d.lessonsNext())
 							if d.Streak > 0 {
-								@figure(fmt.Sprint(d.Streak), word(d.Streak, "jour de suite", "jours de suite"), "")
+								@figure(fmt.Sprint(d.Streak), word(d.Streak, "jour de suite", "jours de suite"), d.streakNext())
 							} else {
-								@figure("0", "jour de suite", "Travaille aujourd'hui pour lancer ta série")
+								@figure(fmt.Sprint(d.Days), word(d.Days, "jour travaillé", "jours travaillés"), "Travaille aujourd'hui pour lancer une série")
+							}
+							if goal, ok := study.NextMilestone(d.Goals); ok {
+								@figure(fmt.Sprintf("%d/%d", goal.Have, goal.Goal), goal.Title, goal.Detail)
+							} else {
+								@figure(fmt.Sprintf("%d/%d", study.Reached(d.Goals), len(d.Goals)), "objectifs atteints", "Tous. Bravo.")
 							}
 						</div>
 					</section>

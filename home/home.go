@@ -25,6 +25,8 @@ type data struct {
 	Weeks    [][]viz.Cell
 	Streak   int
 	Fresh    bool // nothing done yet
+	Days     int  // days worked
+	Goals    []study.Milestone
 	Gate     cards.Gate
 	Next     *study.View   // node to work on once the gate is open
 	After    *study.View   // node to work on after the gate, shown while it is closed
@@ -43,6 +45,30 @@ func (d data) Mastered() (n int) {
 		}
 	}
 	return n
+}
+
+// cardsLeft says what remains of the cards.
+func (d data) cardsLeft() string {
+	if d.Activity.Due == 0 {
+		return "Rien à revoir pour l'instant"
+	}
+	return fmt.Sprintf("%d à revoir", d.Activity.Due)
+}
+
+// lessonsNext names the lesson to work on.
+func (d data) lessonsNext() string {
+	if d.Next != nil {
+		return "Prochaine : " + d.Next.Node.Title
+	}
+	return ""
+}
+
+// streakNext says what keeps the streak going.
+func (d data) streakNext() string {
+	if d.Activity.Today > 0 {
+		return "Reviens demain pour la garder"
+	}
+	return "Travaille aujourd'hui pour la garder"
 }
 
 // Mount adds the front page and the list of known words to mux.
@@ -69,6 +95,23 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 		d.Weeks = viz.Weeks(d.Activity.Days, now, 26)
 		d.Streak = viz.Streak(d.Activity.Days, now)
 		d.Fresh = len(d.Activity.Days) == 0 && d.Mastered() == 0
+		for _, n := range d.Activity.Days {
+			if n > 0 {
+				d.Days++
+			}
+		}
+		goals, _, err := study.LoadGoals(progress.Course)
+		if err != nil {
+			slog.Warn("goals", "course", progress.Course, "err", err) // the usual goals stand in
+		}
+		taken := 0
+		if progress.Taken != nil {
+			if taken, err = progress.Taken(); err != nil {
+				fail(w, r, err)
+				return
+			}
+		}
+		d.Goals = study.Milestones(goals, d.Views, progress.Chapters(d.Views), d.Activity, d.Streak, taken)
 		if !d.Gate.Open() {
 			d.After, _ = study.Next(d.Views)
 		}
