@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log"
+	"log/slog"
 	"math"
 	"net/http"
 	"os"
@@ -470,7 +470,7 @@ func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
 	}
 	grade, err := s.grader.Grade(r.Context(), card.Concept, card.Reference, answer)
 	if err != nil {
-		log.Printf("cards: grade: %v", err)
+		slog.Warn(fmt.Sprintf("cards: grade: %v", err))
 		render(w, r, http.StatusBadGateway, questionPage(question{Name: s.Name(deck), Deck: deck, Card: card, Answer: answer, Error: "Le correcteur ne répond pas : rien n'est enregistré, ta réponse est gardée. Réessaie.", Tally: s.withBoard(s.tally(deck, 1), deck, card.ID)}))
 		return
 	}
@@ -585,7 +585,7 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if err := c.Render(r.Context(), w); err != nil {
-		log.Printf("cards: render: %v", err)
+		slog.Warn(fmt.Sprintf("cards: render: %v", err))
 	}
 }
 

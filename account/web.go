@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -101,7 +101,7 @@ func (a *Web) Open(u User) ([]Course, error) {
 func (a *Web) missed(from string, err error) {
 	if errors.Is(err, ErrRefused) {
 		if merr := a.Store.Missed(from); merr != nil {
-			log.Printf("account: attempts of %s: %v", from, merr)
+			slog.Warn(fmt.Sprintf("account: attempts of %s: %v", from, merr))
 		}
 	}
 }
@@ -377,7 +377,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		post("POST /account/claude/test", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 			notes := accountNotes{Tested: true}
 			if err := a.Claude.Of(u.Name).Client.Check(r.Context()); err != nil {
-				log.Printf("account: claude check of %s: %v", u.Name, err)
+				slog.Warn(fmt.Sprintf("account: claude check of %s: %v", u.Name, err))
 				notes.TestError = claude.Explain(err)
 			}
 			a.showAccount(w, r, u, notes, http.StatusOK)
@@ -565,7 +565,7 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if err := c.Render(r.Context(), w); err != nil {
-		log.Printf("account: render: %v", err)
+		slog.Warn(fmt.Sprintf("account: render: %v", err))
 	}
 }
 
@@ -624,7 +624,7 @@ func (a *Web) claudeData(ctx context.Context, u User, notes accountNotes) *claud
 	}
 	status, err := conn.Client.Status(ctx)
 	if err != nil {
-		log.Printf("account: claude status: %v", err)
+		slog.Warn(fmt.Sprintf("account: claude status: %v", err))
 		d.StatusErr = "Impossible de lire l'état de Claude Code."
 	}
 	d.Status = status

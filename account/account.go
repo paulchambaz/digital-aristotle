@@ -94,6 +94,9 @@ func Open(file string) (*Store, error) {
 	return &Store{db: db, now: time.Now}, os.Chmod(file, 0o600)
 }
 
+// Ping says whether the database answers.
+func (s *Store) Ping() error { return s.db.Ping() }
+
 // Close closes the database.
 func (s *Store) Close() error { return s.db.Close() }
 

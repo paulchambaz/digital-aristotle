@@ -4,7 +4,7 @@ package home
 import (
 	"digital-aristotle/web"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"slices"
 	"time"
@@ -132,7 +132,7 @@ func render(w http.ResponseWriter, r *http.Request, c templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if err := c.Render(r.Context(), w); err != nil {
-		log.Printf("home: render: %v", err)
+		slog.Warn(fmt.Sprintf("home: render: %v", err))
 	}
 }
 

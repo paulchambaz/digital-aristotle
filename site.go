@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -223,7 +223,7 @@ func (s *site) table(user, course string) map[string]string {
 	var table map[string]string
 	if data, err := os.ReadFile(file); err == nil {
 		if problems := personalize.CheckStrings(data, web.UICatalog); len(problems) > 0 {
-			log.Printf("ui.json of %s/%s: %s", user, course, problems[0])
+			slog.Warn(fmt.Sprintf("ui.json of %s/%s: %s", user, course, problems[0]))
 		} else if err := json.Unmarshal(data, &table); err != nil {
 			table = nil
 		}
@@ -281,7 +281,7 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 	prefs := func() account.Preferences {
 		p, err := s.accounts.Store.Preferences(user)
 		if err != nil {
-			log.Printf("preferences of %s: %v", user, err)
+			slog.Warn(fmt.Sprintf("preferences of %s: %v", user, err))
 			return account.Default()
 		}
 		return p
@@ -340,7 +340,7 @@ func (s *site) resume() error {
 		dir := filepath.Dir(f)
 		user, course := filepath.Base(filepath.Dir(dir)), filepath.Base(dir)
 		if _, err := s.space(user, course); err != nil {
-			log.Print(err) // one broken course does not stop the site
+			slog.Warn("failure", "err", err) // one broken course does not stop the site
 		}
 	}
 	return nil
@@ -391,8 +391,24 @@ func (s *site) handler() http.Handler {
 	s.builder.Mount(mux, s.accounts)
 	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", web.AssetHandler()))
+	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("/", web.NotFound)
-	return recovering(web.Secure(http.NewCrossOriginProtection().Handler(account.Looked(mux))))
+	return recovering(web.Logged(web.Secure(http.NewCrossOriginProtection().Handler(account.Looked(mux)))))
+}
+
+// health says that the site answers: its accounts are readable and its data can be written.
+func (s *site) health(w http.ResponseWriter, r *http.Request) {
+	probe := filepath.Join(s.data, ".health")
+	err := s.accounts.Store.Ping()
+	if err == nil {
+		err = os.WriteFile(probe, nil, 0o600)
+	}
+	if err != nil {
+		slog.Error("health", "err", err)
+		http.Error(w, "down", http.StatusServiceUnavailable)
+		return
+	}
+	_, _ = io.WriteString(w, "ok\n")
 }
 
 // legacy is what the site kept at the root of data before the accounts.
@@ -427,7 +443,7 @@ func (s *site) adopt(u account.User) error {
 			return err
 		}
 	}
-	log.Printf("data of before the accounts moved to %s", to)
+	slog.Warn(fmt.Sprintf("data of before the accounts moved to %s", to))
 	return nil
 }
 
@@ -552,7 +568,7 @@ func recovering(next http.Handler) http.Handler {
 			if v == http.ErrAbortHandler {
 				panic(v)
 			}
-			log.Printf("panic on %s %s: %v\n%s", r.Method, r.URL.Path, v, debug.Stack())
+			slog.Error(fmt.Sprintf("panic on %s %s: %v\n%s", r.Method, r.URL.Path, v, debug.Stack()))
 			web.Error(w, r, http.StatusInternalServerError, "Quelque chose s'est mal passé. Réessaie ; si cela continue, préviens l'administrateur.")
 		}()
 		next.ServeHTTP(w, r)

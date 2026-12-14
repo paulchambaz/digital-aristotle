@@ -5,7 +5,7 @@ import (
 	"digital-aristotle/web"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -95,7 +95,7 @@ func (h handlers) sheet(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if d.HTML, err = h.progress.Sheet(r.Context(), n.ID); err != nil {
-		log.Printf("study: sheet %s: %v", n.ID, err)
+		slog.Warn(fmt.Sprintf("study: sheet %s: %v", n.ID, err))
 		d.Error = err.Error()
 	}
 	d.Parts, d.Refs = SplitParts(d.HTML)
@@ -276,7 +276,7 @@ func render(rw http.ResponseWriter, r *http.Request, c templ.Component) {
 	rw.Header().Set("Content-Type", "text/html; charset=utf-8")
 	rw.Header().Set("Cache-Control", "no-store")
 	if err := c.Render(r.Context(), rw); err != nil {
-		log.Printf("study: render: %v", err)
+		slog.Warn(fmt.Sprintf("study: render: %v", err))
 	}
 }
 

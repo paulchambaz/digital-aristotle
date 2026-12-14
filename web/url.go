@@ -2,7 +2,7 @@ package web
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -93,7 +93,7 @@ func Error(w http.ResponseWriter, r *http.Request, status int, message string) {
 
 // Fail logs an unexpected error and tells the reader without the detail.
 func Fail(w http.ResponseWriter, r *http.Request, err error) {
-	log.Print(err)
+	slog.Error("failure", "err", err)
 	Error(w, r, http.StatusInternalServerError, "Quelque chose s'est mal passé. Réessaie ; si cela continue, préviens l'administrateur.")
 }
 

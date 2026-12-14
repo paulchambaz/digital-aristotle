@@ -3,7 +3,7 @@ package study
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -43,7 +43,7 @@ func (p *Progress) annotate(ctx context.Context, html string) string {
 	}
 	if len(missing) > 0 {
 		if err := p.loadRefs(ctx, missing); err != nil {
-			log.Printf("study: book paragraphs: %v", err)
+			slog.Warn(fmt.Sprintf("study: book paragraphs: %v", err))
 		}
 	}
 	var tips strings.Builder

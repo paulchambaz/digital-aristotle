@@ -4,7 +4,7 @@ import (
 	"digital-aristotle/web"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -255,7 +255,7 @@ func render(w http.ResponseWriter, r *http.Request, c templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if err := c.Render(r.Context(), w); err != nil {
-		log.Printf("exam: render: %v", err)
+		slog.Warn(fmt.Sprintf("exam: render: %v", err))
 	}
 }
 

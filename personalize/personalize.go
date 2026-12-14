@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -197,7 +197,7 @@ func (s *Service) Start(user, course, request string) error {
 		st.Running, st.Note = false, note
 		switch {
 		case err != nil:
-			log.Printf("personalize %s: %v", k, err)
+			slog.Warn(fmt.Sprintf("personalize %s: %v", k, err))
 			st.Error = "Ta demande n'a pas pu être appliquée."
 			switch {
 			case errors.Is(err, Refused):

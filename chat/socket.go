@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,7 +27,7 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 	}
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
-		log.Print(err)
+		slog.Warn("failure", "err", err)
 		return
 	}
 	defer conn.CloseNow()
@@ -36,7 +37,7 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 	send := func(fragment templ.Component) {
 		var buf bytes.Buffer
 		if err := fragment.Render(ctx, &buf); err != nil {
-			log.Print(err)
+			slog.Warn("failure", "err", err)
 			return
 		}
 		write, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -87,13 +88,13 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 		c.mu.Lock()
 		c.Messages = append(c.Messages, question)
 		if err := c.save(); err != nil {
-			log.Print(err)
+			slog.Warn("failure", "err", err)
 		}
 		c.mu.Unlock()
 	}
 	send(turn(c.dom, question, id, c.agent.speaker(), hidden))
 	fail := func(err error) {
-		log.Print(err)
+		slog.Warn("failure", "err", err)
 		text := claude.Text(err, c.agent.speaker()+" n'a pas pu répondre. Renvoie ton message ; si cela continue, préviens un administrateur.")
 		send(update(id, message{Role: roleError, Text: text}, false))
 	}
@@ -122,7 +123,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 			if name = c.agent.known(name); name != "" && reaction == "" {
 				reaction = name
 				send(animSlot(c.dom, name))
-				log.Printf("chat %s: anim=%q sent after %s", c.id, name, time.Since(began).Round(time.Millisecond))
+				slog.Warn(fmt.Sprintf("chat %s: anim=%q sent after %s", c.id, name, time.Since(began).Round(time.Millisecond)))
 			}
 			text = rest
 		}
@@ -141,7 +142,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 		name, rest, _ := splitAnim(reply.Text)
 		answer.Text, answer.Anim = rest, c.agent.known(name)
 		if name != "" {
-			log.Printf("chat %s: anim=%q played=%q", c.id, name, answer.Anim)
+			slog.Warn(fmt.Sprintf("chat %s: anim=%q played=%q", c.id, name, answer.Anim))
 		}
 		if answer.Anim != reaction {
 			reaction = answer.Anim
@@ -154,11 +155,11 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	c.SessionID = reply.SessionID
 	c.Messages = append(c.Messages, answer)
 	if err := c.save(); err != nil {
-		log.Print(err)
+		slog.Warn("failure", "err", err)
 	}
 	if c.agent.After != nil {
 		if fragment, err := c.agent.After(ctx, c.id); err != nil {
-			log.Print(err)
+			slog.Warn("failure", "err", err)
 		} else if fragment != nil {
 			send(fragment)
 		}
@@ -250,7 +251,7 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 	if c.agent.Workdir != nil {
 		var err error
 		if dir, err = c.agent.Workdir(c.id); err != nil {
-			log.Printf("chat %s: compaction: %v", c.id, err)
+			slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
 			return
 		}
 	}
@@ -258,12 +259,12 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 	defer cancel()
 	system, err := c.systemText()
 	if err != nil {
-		log.Printf("chat %s: compaction: %v", c.id, err)
+		slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
 		return
 	}
 	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: "/compact", SessionID: session, Dir: dir, System: system}, func(string) {})
 	if err != nil {
-		log.Printf("chat %s: compaction: %v", c.id, err)
+		slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
 		return
 	}
 	c.mu.Lock()
@@ -272,6 +273,6 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 		c.SessionID = reply.SessionID
 	}
 	if err := c.save(); err != nil {
-		log.Print(err)
+		slog.Warn("failure", "err", err)
 	}
 }

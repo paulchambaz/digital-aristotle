@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"regexp"
@@ -145,7 +145,7 @@ func Handler(c Client) http.Handler {
 		}
 		text, err := c.Transcribe(r.Context(), wav, lang)
 		if err != nil {
-			log.Printf("voice: %v", err)
+			slog.Warn(fmt.Sprintf("voice: %v", err))
 			msg := "La transcription a échoué."
 			if errors.Is(err, ErrDown) {
 				msg = ErrDown.Error() + "."

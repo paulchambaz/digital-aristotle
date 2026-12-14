@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"math"
 	"os"
 	"slices"
@@ -117,7 +117,7 @@ func (s *Service) write(id string, p Plan, prompt string) {
 			req.Prompt = "Le fichier est refusé :\n- " + strings.Join(problems, "\n- ") + "\nCorrige et rends le fichier en entier."
 		}
 		// The problems may quote the correction: they stay in the log.
-		log.Printf("exam %s: refused: %s", id, strings.Join(problems, "; "))
+		slog.Warn(fmt.Sprintf("exam %s: refused: %s", id, strings.Join(problems, "; ")))
 		return errors.New("le sujet écrit ne respectait pas les règles (détail dans le journal du serveur)")
 	}()
 	if _, uerr := s.update(id, []Status{Writing}, func(e *Exam) error {
@@ -127,7 +127,7 @@ func (s *Service) write(id string, p Plan, prompt string) {
 		}
 		return nil
 	}); uerr != nil {
-		log.Printf("exam %s: %v", id, uerr)
+		slog.Warn(fmt.Sprintf("exam %s: %v", id, uerr))
 	}
 }
 

@@ -340,3 +340,11 @@ func TestAdministeredAccounts(t *testing.T) {
 	}
 	stranger.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"nouveau-mdp-1"}}, 403, "faux")
 }
+
+func TestHealth(t *testing.T) {
+	s, visit := newTestSite(t, t.TempDir())
+	b := visit()
+	b.do("GET", "/health", nil, 200, "ok")
+	_ = s.accounts.Store.Close()
+	b.do("GET", "/health", nil, 503)
+}

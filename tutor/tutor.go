@@ -8,7 +8,7 @@ import (
 	"digital-aristotle/web"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -260,7 +260,7 @@ func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusForbidden)
 		if err := blocked(reason, gate.Todo).Render(r.Context(), w); err != nil {
-			log.Printf("tutor: render: %v", err)
+			slog.Warn(fmt.Sprintf("tutor: render: %v", err))
 		}
 	})
 	mux.HandleFunc("GET /progress/{node}/tutor", func(w http.ResponseWriter, r *http.Request) {
@@ -288,7 +288,7 @@ func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(status)
 		if err := page(node, v.State.Skills, saved(v.State), widget, reason, todo).Render(r.Context(), w); err != nil {
-			log.Printf("tutor: render: %v", err)
+			slog.Warn(fmt.Sprintf("tutor: render: %v", err))
 		}
 	})
 }

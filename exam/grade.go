@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
@@ -38,12 +38,12 @@ func (s *Service) Grade(id string, blank bool) error {
 		if err == nil {
 			return
 		}
-		log.Printf("exam %s: grading: %v", id, err)
+		slog.Warn(fmt.Sprintf("exam %s: grading: %v", id, err))
 		if _, uerr := s.update(id, []Status{Grading}, func(e *Exam) error {
 			e.Status, e.Error = Stopped, claude.Text(err, err.Error())
 			return nil
 		}); uerr != nil {
-			log.Printf("exam %s: %v", id, uerr)
+			slog.Warn(fmt.Sprintf("exam %s: %v", id, uerr))
 		}
 	})
 	return nil
@@ -175,7 +175,7 @@ func (s *Service) record(id string, marks []Mark, notes string) error {
 		}
 		why := fmt.Sprintf("Examen du %s : %d %% sur cette leçon, à retravailler.", e.Started.Local().Format("02/01/2006"), score.Percent())
 		if err := s.progress.Reopen(node, why); err != nil {
-			log.Printf("exam %s: reopen %s: %v", id, node, err)
+			slog.Warn(fmt.Sprintf("exam %s: reopen %s: %v", id, node, err))
 		}
 	}
 	return nil

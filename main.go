@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -194,6 +195,10 @@ func instructions(course, file string) (string, error) {
 // by pointing its own domain at this machine (DNS rebinding).
 func localOnly(hosts []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			next.ServeHTTP(w, r) // asked by address, by whoever watches the site
+			return
+		}
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
 			host = r.Host
@@ -244,6 +249,9 @@ func main() {
 	ollamaModel := flag.String("ollama-model", "d3:4b", "Ollama model grading the cards")
 	flag.Parse()
 	c.onboarding = true
+	level := slog.LevelInfo
+	_ = level.UnmarshalText([]byte(os.Getenv("LOG_LEVEL"))) // debug, info, warn or error
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 
 	var err error
 	if c.data, err = filepath.Abs(*data); err != nil {
@@ -266,6 +274,6 @@ func main() {
 		log.Fatal(err)
 	}
 	server := &http.Server{Addr: *addr, Handler: localOnly(strings.Split(*hosts, ","), site.handler()), ReadHeaderTimeout: 10 * time.Second}
-	log.Printf("listening on http://%s", *addr)
+	slog.Info(fmt.Sprintf("listening on http://%s", *addr))
 	log.Fatal(server.ListenAndServe())
 }

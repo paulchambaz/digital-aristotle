@@ -7,7 +7,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -342,7 +342,7 @@ func (s *Service) schedule(e Exam) {
 		if wait := when.Sub(s.now()); wait > 0 {
 			s.timers[e.ID] = append(s.timers[e.ID], time.AfterFunc(wait, func() {
 				if out, err := exec.Command(s.Notify, message).CombinedOutput(); err != nil {
-					log.Printf("exam: notify: %v: %s", err, out)
+					slog.Warn(fmt.Sprintf("exam: notify: %v: %s", err, out))
 				}
 			}))
 		}
