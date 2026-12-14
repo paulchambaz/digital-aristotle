@@ -310,23 +310,22 @@
   .sky .tools button { @apply grid size-11 place-items-center rounded-full bg-surface text-xl text-foreground hover:bg-surface-2; box-shadow: 0 3px 0 var(--line); border: 2.5px solid var(--line); }
   .sky .panel { @apply absolute inset-x-3 bottom-3 rounded-3xl bg-surface p-4 text-foreground md:inset-x-auto md:right-3 md:bottom-3 md:w-80; box-shadow: var(--lift); border: 2.5px solid var(--line); }
   .sky .panel[hidden] { display: none; }
-  /* the tutor: the sheet, when asked, is a panel on the left, over the page, from under the bar of the
-     site to the bottom of the screen. The conversation stays in sight on its right, dimmed, and can be
-     neither used nor scrolled while the sheet is read (the script makes it inert). */
+  /* the tutor: the sheet, when asked, is a card over the right of the page, rounded, wide, from under the
+     bar of the site to the bottom of the screen. The conversation stays in sight, dimmed, on its left, and
+     can be neither used nor scrolled while the sheet is read (the script makes it inert). */
   .tutor-grid { @apply grid gap-6; }
   .tutor-fiche {
-    @apply fixed z-40 overflow-y-auto overscroll-contain px-4 pb-16;
-    top: 4rem; bottom: 0; left: 0; width: min(30rem, 92vw);
-    border-right: 2.5px solid var(--line); box-shadow: 10px 0 30px rgb(0 0 0 / .1);
-    background: var(--background) radial-gradient(var(--dots) 1.6px, transparent 1.6px) 0 0 / 24px 24px;
+    @apply fixed z-40 overflow-y-auto overscroll-contain rounded-[2rem] px-6 pb-8;
+    top: 4.75rem; bottom: 1rem; right: 1rem; width: min(46rem, calc(100vw - 2rem));
+    background: var(--surface); border: 2.5px solid var(--line-strong); box-shadow: 0 10px 40px rgb(0 0 0 / .18);
   }
   [data-tutor][data-pane="chat"] .tutor-fiche { display: none; }
   [data-tutor][data-pane="fiche"] .tutor-chat { opacity: .55; pointer-events: none; user-select: none; }
   body:has([data-tutor][data-pane="fiche"]) { overflow: hidden; }
   @media (prefers-reduced-motion: no-preference) { .tutor-fiche { animation: slide-in .2s ease-out both; } }
-  @keyframes slide-in { from { transform: translateX(-1.5rem); opacity: 0; } }
+  @keyframes slide-in { from { transform: translateX(1.5rem); opacity: 0; } }
   .tutor-fiche-in { @apply w-full; }
-  .tutor-fiche-bar { @apply sticky top-0 z-10 flex items-center justify-between gap-3 py-3; background: color-mix(in srgb, var(--background) 92%, transparent); backdrop-filter: blur(6px); }
+  .tutor-fiche-bar { @apply sticky top-0 z-10 flex items-center justify-between gap-3 py-4; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(6px); }
   .say .sect[data-ref] { @apply ml-0.5 inline-block cursor-help rounded-full px-2 text-sm font-bold whitespace-nowrap; color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 22%, transparent); }
   .toasts { @apply pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 md:bottom-8; }
   .toast { @apply rounded-full px-5 py-2.5 font-extrabold; background: var(--foreground); color: var(--background); box-shadow: 0 4px 0 rgb(0 0 0 / .2); }
