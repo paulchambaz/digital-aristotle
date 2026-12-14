@@ -2,7 +2,6 @@ package cards
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/paulchambaz/flash"
 
@@ -124,12 +123,12 @@ type tile struct {
 var stages = [3]string{"Nouvelle", "En apprentissage", "À revoir"}
 var dots = [3]string{"var(--accent)", "var(--lilac)", "var(--gold)"}
 
-// entry is a deck of the list: what it asks today, and how its cards are spread.
-type entry struct {
-	Deck, Name, Detail string
-	Reason             string // why it is not open yet, for the decks to come
-	Owed, New          int    // cards to review, cards never seen
-	Learning, Total    int
+// group is a part of the list of decks, under its own title.
+type group struct {
+	Key, Title string
+	Tiles      []deckItem
+	Small      bool // dense tiles, for the packs of vocabulary
+	Fold       bool // folded until opened
 }
 
 func count(n int, one, many string) string {
@@ -139,118 +138,120 @@ func count(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// detail says what the deck asks of the student.
-func (e entry) detail() string {
-	var parts []string
-	if e.Owed > 0 {
-		parts = append(parts, count(e.Owed, "carte à revoir", "cartes à revoir"))
-	}
-	if e.New > 0 {
-		parts = append(parts, count(e.New, "nouvelle", "nouvelles"))
-	}
-	if len(parts) == 0 {
-		return "à jour"
-	}
-	return strings.Join(parts, ", ")
-}
-
-// spread is the share of the cards that are new, being learnt, and known, in percent.
-func (e entry) spread() (n, l, k int) {
-	if e.Total == 0 {
-		return 0, 0, 0
-	}
-	n, l = e.New*100/e.Total, e.Learning*100/e.Total
-	return n, l, 100 - n - l
-}
-
-func (e entry) spreadText() string {
-	return fmt.Sprintf("%d nouvelles, %d en apprentissage, %d en révision sur %d", e.New, e.Learning, e.Total-e.New-e.Learning, e.Total)
-}
-
 // todo is the cards the decks ask for, and the minutes they take at about eight seconds each.
-func todo(list []entry) (cards, minutes int) {
-	for _, e := range list {
-		cards += e.Owed + e.New
+func todo(list []deckItem) (cards, minutes int) {
+	for _, t := range list {
+		cards += t.Owed + t.New
 	}
 	return cards, max(1, (cards*8+59)/60)
 }
 
-templ entries(list []entry) {
-	<ul class="flex flex-col gap-2">
-		for _, e := range list {
-			<li>
-				if e.Reason != "" {
-					<p class="row opacity-80">
-						<span class="flex min-w-0 items-center gap-3">
-							<span class="text-ink-3">
-								@web.Icon("lock")
-							</span>
-							<span class="min-w-0">
-								<span class="block truncate">{ e.Name }</span>
-								<span class="block text-sm font-normal text-ink-2">{ e.Reason }</span>
-							</span>
-						</span>
-					</p>
-				} else {
-					<a class="row" href={ web.Link(ctx, "/cards/" + e.Deck) }>
-						<span class="min-w-0">
-							<span class="block truncate">{ e.Name }</span>
-							if e.Total > 0 {
-								{{ n, l, k := e.spread() }}
-								<span class="deckbar mt-1.5" role="img" aria-label={ e.spreadText() }>
-									<i class="n" style={ fmt.Sprintf("width:%d%%", n) }></i>
-									<i class="l" style={ fmt.Sprintf("width:%d%%", l) }></i>
-									<i class="k" style={ fmt.Sprintf("width:%d%%", k) }></i>
-								</span>
-							}
-						</span>
-						<span class="flex shrink-0 items-center gap-2 text-ink-2">
-							{ e.Detail }
-							@web.Icon("arrow")
-						</span>
-					</a>
+// firstNew is the first deck that is open and not begun, nil when there is none.
+func firstNew(groups []group) *deckItem {
+	for _, g := range groups {
+		for i := range g.Tiles {
+			if g.Tiles[i].State == stateNew {
+				return &g.Tiles[i]
+			}
+		}
+	}
+	return nil
+}
+
+func (t deckItem) style() string {
+	if t.State == stateDone {
+		return fmt.Sprintf("--k:%d", t.Known)
+	}
+	return ""
+}
+
+// deckTile is a deck as a small card back, in the colours of its state.
+templ deckTile(t deckItem, small bool) {
+	if t.State == stateLocked {
+		<div class={ "dtile locked", templ.KV("sm", small) } role="img" aria-label={ t.Title + ", verrouillé. " + t.Reason } title={ t.Reason }>
+			<span class="plate">
+				<span class="name">{ t.Title }</span>
+				if t.Sub != "" {
+					<span class="sub">{ t.Sub }</span>
 				}
+			</span>
+			<span class="mark">
+				@web.Icon("lock")
+			</span>
+		</div>
+	} else {
+		<a class={ "dtile", t.State, templ.KV("sm", small) } href={ web.Link(ctx, "/cards/" + t.Deck) } style={ t.style() } title={ t.detail() }>
+			<span class="plate">
+				<span class="name">{ t.Title }</span>
+				if t.Sub != "" {
+					<span class="sub">{ t.Sub }</span>
+				}
+			</span>
+			if t.State == stateDue {
+				<span class="badge" aria-label={ t.detail() }>{ fmt.Sprint(t.Owed + t.New) }</span>
+			}
+			if t.State == stateDone {
+				<span class="mark">
+					@web.Icon("check")
+				</span>
+			}
+		</a>
+	}
+}
+
+templ tiles(list []deckItem, small bool) {
+	<ul class={ "decks", templ.KV("small", small) }>
+		for _, t := range list {
+			<li>
+				@deckTile(t, small)
 			</li>
 		}
 	</ul>
 }
 
-templ listPage(due, fresh, available, later []entry) {
+templ listPage(toReview []deckItem, groups []group) {
 	@page("Cartes") {
-		if len(due) > 0 {
-			{{ n, minutes := todo(due) }}
+		if len(toReview) > 0 {
+			{{ n, minutes := todo(toReview) }}
 			<p class="lede !mt-0">{ count(n, "carte à faire", "cartes à faire") } · environ { fmt.Sprint(minutes) } min. Réviser un peu chaque jour vaut mieux qu'une longue séance.</p>
-			<p class="mt-4"><a class="cta" href={ web.Link(ctx, "/cards/" + due[0].Deck) }>Tout réviser</a></p>
-			<h2 class="h2">À revoir maintenant</h2>
-			@entries(due)
-		} else if len(fresh) > 0 {
-			<div class="verdict ok flex items-center gap-4">@web.MascotHead("h-16 w-16 shrink-0") Tout est à jour. Reviens demain !</div>
-		} else if len(available) == 0 {
+			<p class="mt-4"><a class="cta" href={ web.Link(ctx, "/cards/" + toReview[0].Deck) }>Tout réviser</a></p>
+			<h2 class="h2">À réviser</h2>
+			@tiles(toReview, false)
+		} else if next := firstNew(groups); next != nil {
+			<p class="lede !mt-0">Rien à revoir pour l'instant. Tu peux commencer un nouveau paquet.</p>
+			<p class="mt-4"><a class="cta" href={ web.Link(ctx, "/cards/" + next.Deck) }>Commencer : { next.Title }</a></p>
+		} else if len(groups) > 0 {
+			<div class="verdict ok flex items-center gap-4">@web.MascotHead("h-16 w-16 shrink-0") Rien à réviser maintenant. Reviens demain !</div>
+		} else {
 			<div class="card flex items-center gap-5">
 				@web.Mascot("h-24 w-18 shrink-0")
 				<div>
-					<p class="font-extrabold">Rien à réviser pour l'instant.</p>
+					<p class="font-extrabold">Aucun paquet pour l'instant.</p>
 					<p class="mt-1 text-ink-2">Les cartes arrivent avec les leçons. On commence par l'accueil.</p>
 					<a class="cta mt-4" href={ web.Link(ctx, "/") }>Aller à l'accueil</a>
 				</div>
 			</div>
 		}
-		if len(available) > 0 {
-			<h2 class="h2">À commencer</h2>
-			@entries(available)
+		for _, g := range groups {
+			if g.Fold {
+				<details class="mt-10">
+					<summary class="h2 !my-0 cursor-pointer">{ g.Title } <small class="text-sm font-normal text-ink-2">{ count(len(g.Tiles), "paquet", "paquets") }</small></summary>
+					<div class="mt-3">
+						@tiles(g.Tiles, g.Small)
+					</div>
+				</details>
+			} else {
+				<h2 class="h2">{ g.Title } <small>{ count(len(g.Tiles), "paquet", "paquets") }</small></h2>
+				@tiles(g.Tiles, g.Small)
+			}
 		}
-		if len(later) > 0 {
-			<h2 class="h2">Bientôt</h2>
-			@entries(later)
-		}
-		if len(fresh) > 0 {
-			<details class="mt-8">
-				<summary class="cursor-pointer py-2 text-ink-2">{ fmt.Sprintf("Paquets à jour (%d)", len(fresh)) }</summary>
-				<div class="mt-2">
-					@entries(fresh)
-				</div>
-			</details>
-		}
+		<p class="mt-10 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2" aria-label="Légende">
+			<span class="flex items-center gap-2"><i class="key due"></i> à réviser</span>
+			<span class="flex items-center gap-2"><i class="key new"></i> à commencer</span>
+			<span class="flex items-center gap-2"><i class="key fresh"></i> en cours</span>
+			<span class="flex items-center gap-2"><i class="key done" style="--k:30"></i><i class="key done" style="--k:85"></i> validé, du plus fragile au mieux su</span>
+			<span class="flex items-center gap-2"><i class="key locked"></i> verrouillé</span>
+		</p>
 	}
 }
 

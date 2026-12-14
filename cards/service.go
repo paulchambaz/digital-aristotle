@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -107,6 +108,79 @@ func (s *Service) courseDecks() ([]string, error) {
 	return names, err
 }
 
+// A deckItem is a deck of the list. Its state tells where it stands: due (cards to review), new (open,
+// not begun), fresh (begun, nothing due), done (every card learnt), locked (not open yet).
+type deckItem struct {
+	Deck, Title, Sub string
+	State            string
+	Reason           string // why it is locked
+	Owed, New        int    // cards to review, cards never seen
+	Known            int    // how well a deck done is held, 0 to 100
+}
+
+// Tile states.
+const (
+	stateDue    = "due"
+	stateNew    = "new"
+	stateFresh  = "fresh"
+	stateDone   = "done"
+	stateLocked = "locked"
+)
+
+// known is how well a deck done is held, from 0 to 100: how often its cards were answered right, and
+// how long they stay in memory (a month is as good as it gets). A done deck is never under 20.
+func known(st flash.DeckStats) int {
+	level := 0.5*st.SuccessRate + 0.5*min(st.AvgStability/30, 1)
+	return 20 + int(math.Round(65*level))
+}
+
+// titles are the name of a deck on its tile, and a few words more.
+func (s *Service) titles(deck string) (title, sub string) {
+	if m := packName.FindStringSubmatch(deck); m != nil {
+		if m[3] != "" {
+			return "Paquet " + m[2], "sens inverse"
+		}
+		return "Paquet " + m[2], ""
+	}
+	return s.Name(deck), ""
+}
+
+// detail says what a tile asks, in a few words.
+func (t deckItem) detail() string {
+	switch t.State {
+	case stateDue:
+		return count(t.Owed+t.New, "carte à voir", "cartes à voir")
+	case stateNew:
+		return "à commencer"
+	case stateFresh:
+		return "en cours"
+	case stateDone:
+		return "validé"
+	}
+	return "verrouillé"
+}
+
+// closed says why a deck that was never begun cannot be started, empty if it can. It does not read the
+// cards of the packs of vocabulary, of which there are hundreds.
+func (s *Service) closed(name string, g Gate, validated map[string]bool) (string, error) {
+	switch {
+	case strings.HasPrefix(name, "rare-"):
+		return "", nil
+	case vocabPack.MatchString(name):
+		if g.Current == "" || name == g.Current {
+			return "", nil
+		}
+		return "Valide d'abord le paquet en cours.", nil
+	}
+	if base, ok := strings.CutSuffix(name, "-fr"); ok && vocabPack.MatchString(base) {
+		if validated[base] {
+			return "", nil
+		}
+		return "Ce sens s'ouvre quand le paquet est validé.", nil
+	}
+	return s.refusal(name, g)
+}
+
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	items, err := s.decks.List()
 	if err != nil {
@@ -123,9 +197,8 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	begun := map[string]bool{}
-	stats := map[string]flash.DeckStats{}
-	var started []flash.DeckListItem
+	begun := map[string]flash.DeckStats{}
+	due := map[string]int{}
 	for _, d := range items {
 		st, err := s.decks.Stats(d.Name)
 		if err != nil {
@@ -133,51 +206,61 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if st.Total > st.New {
-			begun[d.Name] = true
-			stats[d.Name] = st
-			started = append(started, d)
-		}
-	}
-	var available []string
-	var later []entry // what is not open yet, and why, for the packs of vocabulary only
-	for _, name := range course {
-		if begun[name] || strings.HasPrefix(name, "rare-") {
-			continue
-		}
-		if vocabPack.MatchString(name) && name != gate.Current {
-			if name == gate.Current+"-fr" {
-				if reason, err := s.refusal(name, gate); err == nil && reason != "" {
-					later = append(later, entry{Deck: name, Name: s.Name(name), Reason: reason})
-				}
+			begun[d.Name] = st
+			due[d.Name] = d.Due
+			if !slices.Contains(course, d.Name) {
+				course = append(course, d.Name) // a deck that left the course keeps its progress
 			}
+		}
+	}
+	slices.Sort(course)
+	validated := map[string]bool{}
+	for _, name := range gate.Known {
+		validated[name] = true
+	}
+	var toReview []deckItem
+	byKind := map[string][]deckItem{}
+	for _, name := range course {
+		t := deckItem{Deck: name}
+		t.Title, t.Sub = s.titles(name)
+		if st, ok := begun[name]; ok {
+			t.Owed, t.New = st.Due-st.New, st.New
+			switch {
+			case due[name] > 0:
+				t.State = stateDue
+			case st.New == 0 && st.Learning == 0:
+				t.State, t.Known = stateDone, known(st)
+			default:
+				t.State = stateFresh
+			}
+		} else {
+			reason, err := s.closed(name, gate, validated)
+			if err != nil {
+				fail(w, r, err)
+				return
+			}
+			t.State = stateNew
+			if reason != "" {
+				t.State, t.Reason = stateLocked, reason
+			}
+		}
+		if t.State == stateDue {
+			toReview = append(toReview, t)
 			continue
 		}
-		reason, err := s.refusal(name, gate)
-		if err != nil {
-			fail(w, r, err)
-			return
+		kind := "lecons"
+		if m := packName.FindStringSubmatch(name); m != nil {
+			kind = map[string]string{"vocab": "vocabulaire", "rare": "rares"}[m[1]]
 		}
-		if reason == "" {
-			available = append(available, name)
-		}
+		byKind[kind] = append(byKind[kind], t)
 	}
-	// A pack comes before its reverse, as on the front page.
-	slices.SortFunc(started, func(a, b flash.DeckListItem) int { return strings.Compare(a.Name, b.Name) })
-	var due, fresh, offered []entry
-	for _, d := range started {
-		st := stats[d.Name]
-		e := entry{Deck: d.Name, Name: s.Name(d.Name), Owed: st.Due - st.New, New: st.New, Learning: st.Learning, Total: st.Total}
-		e.Detail = e.detail()
-		if d.Due > 0 {
-			due = append(due, e)
-		} else {
-			fresh = append(fresh, e)
+	var groups []group
+	for _, g := range []group{{Key: "lecons", Title: "Leçons"}, {Key: "vocabulaire", Title: "Vocabulaire", Small: true}, {Key: "rares", Title: "Mots rares", Small: true, Fold: true}} {
+		if g.Tiles = byKind[g.Key]; len(g.Tiles) > 0 {
+			groups = append(groups, g)
 		}
 	}
-	for _, name := range available {
-		offered = append(offered, entry{Deck: name, Name: s.Name(name)})
-	}
-	render(w, r, http.StatusOK, listPage(due, fresh, offered, later))
+	render(w, r, http.StatusOK, listPage(toReview, groups))
 }
 
 func (s *Service) allowed(w http.ResponseWriter, r *http.Request, deck string) bool {

@@ -329,6 +329,41 @@
   .toast { @apply rounded-full px-5 py-2.5 font-extrabold; background: var(--foreground); color: var(--background); box-shadow: 0 4px 0 rgb(0 0 0 / .2); }
   @media (prefers-reduced-motion: no-preference) { .toast { animation: rise .25s ease-out both; } }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+  /* The decks of the list: small card backs, as when a deck is reviewed. */
+  .decks { @apply grid gap-3; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  .decks.small { @apply gap-2; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+  .dtile {
+    --stripe: var(--surface-2); --edge: var(--line);
+    @apply relative flex aspect-[3/2] w-full flex-col items-center justify-center rounded-2xl p-2 text-center transition-transform;
+    border: 2.5px solid var(--edge); box-shadow: 0 4px 0 var(--edge);
+    background: repeating-linear-gradient(45deg, var(--stripe) 0 9px, var(--surface) 9px 18px);
+  }
+  .dtile::after { content: ""; @apply pointer-events-none absolute rounded-xl; inset: 5px; border: 2px dashed color-mix(in srgb, var(--edge) 70%, transparent); }
+  a.dtile:hover { transform: translateY(-2px); }
+  a.dtile:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--edge); }
+  .dtile .plate { @apply relative z-10 flex max-w-full flex-col items-center rounded-xl px-2.5 py-1; background: var(--surface); }
+  .dtile .name { @apply text-[0.9375rem] leading-tight font-extrabold; }
+  .dtile .sub { @apply text-xs leading-tight text-ink-2; }
+  .dtile.sm { @apply rounded-xl p-1; box-shadow: 0 3px 0 var(--edge); }
+  .dtile.sm::after { inset: 3px; border-width: 1.5px; @apply rounded-lg; }
+  .dtile.sm .plate { @apply px-1.5 py-0.5; }
+  .dtile.sm .name { @apply text-[0.8125rem]; }
+  .dtile.sm .sub { @apply text-[0.6875rem]; }
+  .dtile .badge { @apply absolute z-20 grid min-w-7 place-items-center rounded-full px-1.5 text-sm font-extrabold; top: -.5rem; right: -.4rem; height: 1.6rem; background: var(--gold); color: #3a2a05; border: 2px solid var(--surface); }
+  .dtile .mark { @apply absolute z-20 grid size-5 place-items-center rounded-full; right: .35rem; bottom: .3rem; background: var(--surface); color: var(--ink-2); }
+  .dtile .mark svg { @apply size-3.5; }
+  .dtile.due { --stripe: color-mix(in srgb, var(--gold) 34%, var(--surface)); --edge: var(--gold); }
+  .dtile.new { --stripe: var(--surface-2); --edge: var(--line-strong); }
+  .dtile.fresh { --stripe: color-mix(in srgb, var(--accent) 16%, var(--surface)); --edge: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  /* a deck done goes from a pale beige to a green as it is better known (--k, from 0 to 100) */
+  .dtile.done { --stripe: color-mix(in srgb, var(--success) calc(var(--k) * 1%), var(--surface-2)); --edge: color-mix(in srgb, var(--success) calc(var(--k) * 0.8%), var(--line)); }
+  .dtile.done .mark { background: color-mix(in srgb, var(--success) calc(var(--k) * 1%), var(--surface)); color: var(--surface); }
+  .dtile.locked { @apply cursor-not-allowed opacity-55 grayscale; --stripe: var(--surface-2); box-shadow: none; }
+  .key { @apply inline-block size-4 rounded-md align-middle; border: 2px solid var(--line); background: var(--surface-2); }
+  .key.due { background: color-mix(in srgb, var(--gold) 45%, var(--surface)); border-color: var(--gold); }
+  .key.fresh { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+  .key.done { background: color-mix(in srgb, var(--success) calc(var(--k) * 1%), var(--surface-2)); }
+  .key.locked { opacity: .5; filter: grayscale(1); }
   .deckbar { @apply flex h-2 w-28 max-w-full overflow-hidden rounded-full; background: var(--surface-2); }
   .deckbar .n { background: var(--accent); }
   .deckbar .l { background: var(--lilac); }

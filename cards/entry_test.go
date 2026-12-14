@@ -1,27 +1,57 @@
 package cards
 
-import "testing"
+import (
+	"testing"
 
-func TestEntry(t *testing.T) {
-	e := entry{Owed: 25, New: 1, Learning: 4, Total: 25}
-	if got := e.detail(); got != "25 cartes à revoir, 1 nouvelle" {
-		t.Errorf("detail: %q", got)
+	"github.com/paulchambaz/flash"
+)
+
+func TestDeckItem(t *testing.T) {
+	for state, want := range map[string]string{stateNew: "à commencer", stateFresh: "en cours", stateDone: "validé", stateLocked: "verrouillé"} {
+		if got := (deckItem{State: state}).detail(); got != want {
+			t.Errorf("%s: %q", state, got)
+		}
 	}
-	if got := (entry{Total: 10}).detail(); got != "à jour" {
-		t.Errorf("a deck with nothing to do is up to date: %q", got)
+	if got := (deckItem{State: stateDue, Owed: 20, New: 5}).detail(); got != "25 cartes à voir" {
+		t.Errorf("due: %q", got)
 	}
-	n, l, k := e.spread()
-	if n+l+k != 100 || n != 4 || l != 16 {
-		t.Errorf("spread: %d %d %d", n, l, k)
-	}
-	if n, l, k := (entry{}).spread(); n+l+k != 0 {
-		t.Error("an empty deck has no spread")
-	}
-	cards, minutes := todo([]entry{{Owed: 25, New: 0}, {Owed: 25, New: 5}})
+	cards, minutes := todo([]deckItem{{Owed: 25}, {Owed: 25, New: 5}})
 	if cards != 55 || minutes != 8 {
 		t.Errorf("todo: %d cards, %d minutes", cards, minutes)
 	}
 	if _, minutes := todo(nil); minutes != 1 {
 		t.Error("a session is a minute at least")
+	}
+}
+
+func TestKnown(t *testing.T) {
+	if got := known(flash.DeckStats{}); got != 20 {
+		t.Errorf("a deck barely held is pale, not blank: %d", got)
+	}
+	if got := known(flash.DeckStats{SuccessRate: 1, AvgStability: 90}); got != 85 {
+		t.Errorf("a deck held well is green: %d", got)
+	}
+	low, high := known(flash.DeckStats{SuccessRate: 0.6, AvgStability: 3}), known(flash.DeckStats{SuccessRate: 0.95, AvgStability: 25})
+	if low >= high {
+		t.Errorf("better known, greener: %d %d", low, high)
+	}
+	if got := (deckItem{State: stateDone, Known: 72}).style(); got != "--k:72" {
+		t.Errorf("style: %q", got)
+	}
+	if (deckItem{State: stateNew, Known: 72}).style() != "" {
+		t.Error("only a deck done has a colour of its own")
+	}
+}
+
+func TestFirstNew(t *testing.T) {
+	groups := []group{
+		{Tiles: []deckItem{{Deck: "a", State: stateLocked}, {Deck: "b", State: stateDone}}},
+		{Tiles: []deckItem{{Deck: "c", State: stateNew}, {Deck: "d", State: stateNew}}},
+	}
+	if got := firstNew(groups); got == nil || got.Deck != "c" {
+		t.Errorf("first new: %+v", got)
+	}
+	if firstNew(groups[:1]) != nil || firstNew(nil) != nil {
+		t.Error("nothing open to begin")
 	}
 }
