@@ -146,12 +146,13 @@ func environ(env []string) []string {
 }
 
 type event struct {
-	Type      string `json:"type"`
-	Result    string `json:"result"`
-	IsError   bool   `json:"is_error"`
-	Subtype   string `json:"subtype"`
-	SessionID string `json:"session_id"`
-	Parent    string `json:"parent_tool_use_id"`
+	Type      string   `json:"type"`
+	Result    string   `json:"result"`
+	IsError   bool     `json:"is_error"`
+	Subtype   string   `json:"subtype"`
+	Errors    []string `json:"errors"` // what Claude Code says when the run itself failed
+	SessionID string   `json:"session_id"`
+	Parent    string   `json:"parent_tool_use_id"`
 	Event     struct {
 		Type         string `json:"type"`
 		ContentBlock struct {
@@ -193,7 +194,7 @@ func parse(r io.Reader, onText func(string)) (Reply, error) {
 				}
 			case e.Type == "result":
 				if e.IsError || e.Subtype != "success" {
-					msg := e.Result
+					msg := strings.TrimSpace(e.Result + "\n" + strings.Join(e.Errors, "\n"))
 					if msg == "" {
 						msg = e.Subtype
 					}

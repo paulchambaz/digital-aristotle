@@ -133,3 +133,13 @@ func TestSandboxEscape(t *testing.T) {
 		t.Fatal("cannot write in its own folder:", err)
 	}
 }
+
+// Claude Code reports a conversation it does not know in "errors", with an empty "result".
+func TestSessionFallbackFromErrors(t *testing.T) {
+	c := scripted(t, `case "$*" in *--resume*) echo '{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["No conversation found with session ID: abc"]}' ;;
+*) echo '{"type":"result","subtype":"success","is_error":false,"result":"bonjour","session_id":"new"}' ;; esac`)
+	reply, err := c.Ask(t.Context(), Request{Prompt: "salut", SessionID: "abc", Dir: t.TempDir()}, func(string) {})
+	if err != nil || reply.Text != "bonjour" {
+		t.Fatal(reply, err)
+	}
+}
