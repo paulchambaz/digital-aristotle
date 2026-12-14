@@ -106,6 +106,25 @@ templ figure(value, label, detail string) {
 	</div>
 }
 
+// hub is one of the places to go from the front page: what is there now, and the way in.
+templ hub(title, icon, path string) {
+	<section class="card flex flex-col gap-3" aria-label={ title }>
+		<h3 class="flex items-center gap-2 text-lg font-extrabold">
+			<span class="grid size-8 place-items-center rounded-full text-ink-2" style="background:var(--surface-2)">
+				@web.Icon(icon)
+			</span>
+			{ title }
+		</h3>
+		<div class="flex flex-1 flex-col gap-2">
+			{ children... }
+		</div>
+		<a class="ghost self-start" href={ web.Link(ctx, path) }>
+			Ouvrir
+			@web.Icon("arrow")
+		</a>
+	</section>
+}
+
 templ page(d data) {
 	@web.Layout("Accueil") {
 		@web.Nav()
@@ -135,9 +154,6 @@ templ page(d data) {
 										<a class="cta" href={ web.Link(ctx, "/cards/" + d.Gate.Todo[0].Deck) }>{ verb(d.Gate) } { plural(d.Gate.Todo[0].N, "carte", "cartes") }</a>
 										<span class="chip">environ { fmt.Sprint(cardMinutes(total(d.Gate))) } min en tout</span>
 									</p>
-									<div class="mt-6">
-										@cards.Todos(d.Gate.Todo)
-									</div>
 								} else if d.Next != nil {
 									<p class="eyebrow">{ d.Why }</p>
 									<p class="mt-1 text-2xl font-extrabold md:text-3xl">{ d.Next.Node.Title }</p>
@@ -165,29 +181,6 @@ templ page(d data) {
 						</div>
 					</div>
 				</section>
-				if d.After != nil || d.Exam != "" {
-					<section aria-labelledby="then" class="flex flex-col gap-2">
-						<h2 id="then" class="eyebrow">Ensuite</h2>
-						if d.After != nil {
-							<p class="tile flex items-center gap-3">
-								<span class="text-ink-3">
-									@web.Icon("lock")
-								</span>
-								<span class="min-w-0 flex-1 font-bold">{ d.After.Node.Title }</span>
-								<span class="chip shrink-0">après les cartes</span>
-							</p>
-						}
-						if d.Exam != "" {
-							<a class="row" href={ web.Link(ctx, "/exams") }>
-								<span class="flex items-center gap-3">
-									@web.Icon("award")
-									<span>{ d.Exam }</span>
-								</span>
-								@web.Icon("arrow")
-							</a>
-						}
-					</section>
-				}
 				if !d.Fresh {
 					<section aria-labelledby="today">
 						<h2 id="today" class="eyebrow mb-2">Aujourd'hui</h2>
@@ -218,6 +211,60 @@ templ page(d data) {
 						</div>
 					</section>
 				}
+				<section aria-labelledby="where" class="flex flex-col gap-2">
+					<h2 id="where" class="eyebrow">Où aller</h2>
+					<div class="grid gap-4 md:grid-cols-2">
+						@hub("Cartes", "cards", "/cards") {
+							if !d.Gate.Open() {
+								<p class="text-ink-2">{ plural(total(d.Gate), "carte à faire", "cartes à faire") } avant la suite du cours.</p>
+								@cards.Todos(d.Gate.Todo)
+							} else if d.Activity.Due > 0 {
+								<p class="text-ink-2">{ plural(d.Activity.Due, "carte à revoir", "cartes à revoir") } aujourd'hui, environ { fmt.Sprint(cardMinutes(d.Activity.Due)) } min.</p>
+							} else {
+								<p class="text-ink-2">Tout est à jour : rien à revoir pour l'instant.</p>
+							}
+						}
+						@hub("Cours", "book", "/lessons") {
+							if !d.Gate.Open() && d.After != nil {
+								<p class="flex items-center gap-2 font-bold">
+									<span class="text-ink-3">
+										@web.Icon("lock")
+									</span>
+									{ d.After.Node.Title }
+								</p>
+								<p class="text-ink-2">S'ouvre après les cartes.</p>
+							} else if d.Next != nil {
+								<p class="font-bold">{ d.Next.Node.Title }</p>
+								<p class="text-ink-2">{ d.Why }, environ { fmt.Sprint(d.minutes()) } min.</p>
+							} else {
+								<p class="text-ink-2">Tout est maîtrisé pour l'instant.</p>
+							}
+						}
+						@hub("Tuteur", "chat", "/tutor") {
+							if !d.Gate.Open() {
+								<p class="text-ink-2">Le tuteur s'ouvre quand les cartes à faire d'abord sont terminées.</p>
+							} else if d.Next != nil {
+								<p class="font-bold">{ d.Next.Node.Title }</p>
+								if d.Next.State.Studied() {
+									<p class="text-ink-2">Tu y es à { fmt.Sprint(d.Next.State.Percent()) } %.</p>
+								} else {
+									<p class="text-ink-2">Il t'interroge sur la fiche, une question à la fois.</p>
+								}
+							} else {
+								<p class="text-ink-2">Rien de nouveau à travailler.</p>
+							}
+						}
+						@hub("Examen", "award", "/exams") {
+							if d.Exam != "" {
+								<p class="font-bold">{ d.Exam }</p>
+							} else if d.ExamNeed > 0 {
+								<p class="text-ink-2">Prochain examen conseillé après { plural(d.ExamNeed, "leçon travaillée", "leçons travaillées") } de plus.</p>
+							} else {
+								<p class="text-ink-2">Aucun examen à passer pour l'instant.</p>
+							}
+						}
+					</div>
+				</section>
 			</div>
 		</main>
 	}

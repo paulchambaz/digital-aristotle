@@ -87,8 +87,8 @@ templ Nav() {
 				@item(URL(ctx, "/cards"), "Cartes", "cards")
 				@item(URL(ctx, "/lessons"), "Cours", "book")
 				@item(URL(ctx, "/tutor"), "Tuteur", "chat")
-				@item(URL(ctx, "/progress"), "Progrès", "chart")
 				@item(URL(ctx, "/exams"), "Examens", "award")
+				@item(URL(ctx, "/progress"), "Progrès", "chart")
 			</nav>
 			<nav class="acct ml-auto flex items-center gap-1" aria-label="Compte">
 				@item("/account", cmp.Or(of(ctx).user, "Compte"), "user")
@@ -100,8 +100,8 @@ templ Nav() {
 		@tab(URL(ctx, "/cards"), "Cartes", "cards")
 		@tab(URL(ctx, "/lessons"), "Cours", "book")
 		@tab(URL(ctx, "/tutor"), "Tuteur", "chat")
-		@tab(URL(ctx, "/progress"), "Progrès", "chart")
 		@tab(URL(ctx, "/exams"), "Examens", "award")
+		@tab(URL(ctx, "/progress"), "Progrès", "chart")
 	</nav>
 }
 

@@ -30,6 +30,7 @@ type data struct {
 	Why      string
 	Deck     study.Deck
 	Exam     string // what the written work asks for, if anything
+	ExamNeed int    // lessons to work on before an exam is useful
 }
 
 // Mastered counts the nodes mastered.
@@ -93,6 +94,7 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 			fail(w, r, err)
 			return
 		}
+		d.ExamNeed = situation.Need
 		unfinished := slices.ContainsFunc(all, func(e exam.Exam) bool { return e.Status == exam.Stopped })
 		switch {
 		case unfinished:
