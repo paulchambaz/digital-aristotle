@@ -349,17 +349,17 @@ templ refusedPage(deck, reason string, gate Gate) {
 	}
 }
 
+// todoItem is a thing to do to open the gate, as a deck to review.
+func todoItem(t Todo) deckItem {
+	return deckItem{Deck: t.Deck, Title: t.Title, Sub: t.Sub, State: stateDue, Owed: t.N, Detail: t.Text}
+}
+
+// Todos are the decks to finish before the course goes on, as the tiles of the list of decks.
 templ Todos(todos []Todo) {
-	<ul class="flex flex-col gap-1">
+	<ul class="decks">
 		for _, t := range todos {
 			<li>
-				<a class="row" href={ web.Link(ctx, "/cards/" + t.Deck) }>
-					<span>{ t.Name }</span>
-					<span class="flex shrink-0 items-center gap-2 text-ink-2">
-						{ t.Text }
-						@web.Icon("arrow")
-					</span>
-				</a>
+				@deckTile(todoItem(t), false)
 			</li>
 		}
 	</ul>

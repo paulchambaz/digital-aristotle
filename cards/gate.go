@@ -14,6 +14,7 @@ import (
 type Todo struct {
 	Deck, Text string
 	Name       string // of the deck
+	Title, Sub string // of the deck, as on its tile
 	N          int    // cards to review, or to start
 }
 
@@ -123,6 +124,7 @@ func (s *Service) Gate() (Gate, error) {
 	g.Todo = append(g.Todo, vocabulary...)
 	for i := range g.Todo {
 		g.Todo[i].Name = s.Name(g.Todo[i].Deck)
+		g.Todo[i].Title, g.Todo[i].Sub = s.titles(g.Todo[i].Deck)
 	}
 	return g, nil
 }

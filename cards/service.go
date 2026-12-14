@@ -116,6 +116,7 @@ type deckItem struct {
 	Reason           string // why it is locked
 	Owed, New        int    // cards to review, cards never seen
 	Known            int    // how well a deck done is held, 0 to 100
+	Detail           string // what the deck asks, when its state does not say it
 }
 
 // Tile states.
@@ -147,6 +148,9 @@ func (s *Service) titles(deck string) (title, sub string) {
 
 // detail says what a tile asks, in a few words.
 func (t deckItem) detail() string {
+	if t.Detail != "" {
+		return t.Detail
+	}
 	switch t.State {
 	case stateDue:
 		return count(t.Owed+t.New, "carte à voir", "cartes à voir")

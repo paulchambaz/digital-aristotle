@@ -330,8 +330,8 @@
   @media (prefers-reduced-motion: no-preference) { .toast { animation: rise .25s ease-out both; } }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
   /* The decks of the list: small card backs, as when a deck is reviewed. */
-  .decks { @apply grid gap-3; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
-  .decks.small { @apply gap-2; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+  .decks { @apply grid gap-3; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 11rem)); }
+  .decks.small { @apply gap-2; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 7.5rem)); }
   .dtile {
     --stripe: var(--surface-2); --edge: var(--line);
     @apply relative flex aspect-[3/2] w-full flex-col items-center justify-center rounded-2xl p-2 text-center transition-transform;
