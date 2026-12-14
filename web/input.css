@@ -79,7 +79,7 @@
   --lilac: #7a55b8;
   --success: #2c7a4b;
   --destructive: #b3433a;
-  --book: #c8402c; /* the red of the book Aristotle holds */
+  --book: #4f3d2e; /* the colour of the logo */
   --ink-2: #6f5b48;
   --ink-3: #6b5744;
   --faint: rgba(79, 61, 46, 0.2);
@@ -109,7 +109,7 @@
     --lilac: #c5aef0;
     --success: #8fdcae;
     --destructive: #f4978c;
-    --book: #ee7a64;
+    --book: #f3ead2;
     --ink-2: #cdc3a8;
     --ink-3: #bdb298;
     --faint: rgba(243, 234, 210, 0.2);
