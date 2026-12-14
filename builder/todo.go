@@ -17,21 +17,26 @@ const maintenanceTodo = `# À faire
 - [ ] Relire le cours et la vérification, noter ici ce qui manque ou est faux
 - [ ] Ajouter ou transcrire les ressources manquantes (sources/ puis matiere/cours/)
 - [ ] Compléter les fiches et les cartes des leçons qui n'en ont pas
+- [ ] Écrire goals.json s'il manque : au moins 10 objectifs sur 3 thèmes, aux cibles atteignables
 - [ ] La vérification passe
 `
 
 const defaultTodo = `# À faire
 
-- [ ] Trouver les sources du cours (libres de droits ou déposées dans sources/) et dire d'où elles viennent
-- [ ] Transcrire le texte source dans matiere/cours/
+- [ ] Cadrer la matière avec l'administrateur : public, niveau, étendue, langue enseignée
+- [ ] Trouver les sources (libres de droits ou déposées dans sources/), dire d'où vient chacune et sous quelle licence
+- [ ] Transcrire le texte source fidèlement dans matiere/cours/, un fichier par chapitre, et relire les passages douteux
+- [ ] Écrire course.json : titre, auteur du livre et, pour une langue, la salutation de l'accueil (« Ciao ! »)
 - [ ] Proposer le découpage en nœuds et obtenir l'accord de l'administrateur
-- [ ] Écrire graph.json
-- [ ] Écrire consignes.md
+- [ ] Écrire graph.json : les nœuds, leur passage du livre et leurs prérequis
+- [ ] Écrire consignes.md : public, notations, et une puce par rôle (Tuteur, Cartes, Fiches, Examens)
+- [ ] Écrire goals.json : au moins 10 objectifs sur 3 thèmes, aux cibles atteignables et aux titres propres à la matière
 - [ ] Écrire la fiche de chaque nœud
 - [ ] Écrire les cartes de chaque nœud
-- [ ] Vocabulaire : paquets vocab-NNN et leur sens inverse (langues seulement)
+- [ ] Langues seulement : le vocabulaire, paquets vocab-NNN et leur sens inverse vocab-NNN-fr
 - [ ] La vérification passe
-- [ ] Publier
+- [ ] Essayer un nœud comme un élève : fiche, cartes, tuteur, examen
+- [ ] Publier, puis ouvrir la matière aux comptes qui doivent la voir
 `
 
 // Item is one line of the list.
