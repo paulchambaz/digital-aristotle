@@ -83,12 +83,12 @@ func TestLessonPage(t *testing.T) {
 
 	// The radar and the cards of the page of the lessons, as in the list of decks.
 	body = renderLesson(t, cases["learning"].d, false)
-	for _, want := range []string{`class="radar`, `class="dtile new"`, "objectif : 4 sur 5", "1 sur 4"} {
+	for _, want := range []string{`class="radar`, `class="dtile new"`, "1 sur 4"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a lesson being learnt: no %q", want)
 		}
 	}
-	if body = renderLesson(t, nodePageData{View: View{Node: node, Status: Available}}, false); strings.Contains(body, `class="radar`) || !strings.Contains(body, "Pas encore évaluées") || !strings.Contains(body, "Pas encore de cartes") {
+	if body = renderLesson(t, nodePageData{View: View{Node: node, Status: Available}}, false); strings.Contains(body, `class="radar`) || !strings.Contains(body, "à la première séance") || !strings.Contains(body, "Pas encore de cartes") {
 		t.Error("a lesson not begun: no radar, and it says so")
 	}
 	// Two skills only: no radar, the list is enough.
@@ -96,9 +96,11 @@ func TestLessonPage(t *testing.T) {
 		t.Error("a radar needs three skills")
 	}
 
-	// The skills are the radar, and nothing else: no list to say the same thing again.
-	if body = renderLesson(t, cases["learning"].d, false); strings.Contains(body, "Compétence 1") && !strings.Contains(body, "<title>Compétence 1") {
-		t.Error("the skills are not listed under the radar")
+	// The radar is in the step of the tutor, and the skills are not listed again under it.
+	body = renderLesson(t, cases["learning"].d, false)
+	step := body[strings.Index(body, `font-bold">Tuteur</span>`):]
+	if !strings.Contains(step[:strings.Index(step, "Cartes")], `class="radar`) || strings.Contains(body, "Sous-compétences") {
+		t.Error("the radar belongs to the step of the tutor, and there is no list of skills")
 	}
 
 	// The curve is for a lesson with a story.

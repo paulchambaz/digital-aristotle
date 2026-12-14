@@ -121,7 +121,7 @@ func TestAccounts(t *testing.T) {
 	stranger.do("POST", "/signup", signup("eve", code), 403, "invitation")
 
 	// The earlier work is now the admin's.
-	admin.do("GET", "/c/latin/progress/"+first, nil, 200, "Sous-compétences", `href="/c/latin/progress/`+first+`/sheet"`)
+	admin.do("GET", "/c/latin/progress/"+first, nil, 200, "Parcours", `href="/c/latin/progress/`+first+`/sheet"`)
 	admin.do("GET", "/c/latin/lessons", nil, 200, "Toutes les leçons", `href="/c/latin/progress/`+first+`"`, `href="/c/latin/progress/`+first+`/sheet"`, `href="/c/latin/lessons"`)
 	if _, err := os.Stat(filepath.Join(data, "backup-before-accounts", "progress.db")); err != nil {
 		t.Fatal(err)
@@ -148,7 +148,7 @@ func TestAccounts(t *testing.T) {
 	admin.do("GET", "/admin?code=nimporte", nil, 200, "personnes de confiance")
 	admin.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 200)
 	// Her own work, empty, and no say in the course.
-	child.do("GET", "/c/latin/progress/"+first, nil, 200, "Pas encore évaluées")
+	child.do("GET", "/c/latin/progress/"+first, nil, 200, "à la première séance")
 	child.do("POST", "/c/latin/progress/"+first+"/write", url.Values{}, 403)
 
 	child.do("POST", "/logout", url.Values{}, 200, `action="/login"`)

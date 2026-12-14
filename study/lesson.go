@@ -143,7 +143,7 @@ func (d nodePageData) tutorText() string {
 	case d.View.Status == Mastered:
 		return "Maîtrisée : toutes les sous-compétences à 4 sur 5."
 	case d.View.State.Studied():
-		return fmt.Sprintf("Niveau moyen %d %% : continue jusqu'à 4 sur 5 partout.", d.View.State.Percent())
+		return "Continue jusqu'à 4 sur 5 partout."
 	}
-	return "Une séance de questions jusqu'à la maîtrise."
+	return "Le tuteur établit tes sous-compétences à la première séance."
 }

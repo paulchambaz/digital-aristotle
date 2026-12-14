@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"math"
 	"slices"
 	"strconv"
 
@@ -603,11 +602,22 @@ templ nodePage(d nodePageData) {
 								</span>
 							}
 						}
-						@lstep("2", "Tuteur", d.tutorText(), url("/progress/"+d.View.Node.ID+"/tutor"), d.tutored(), d.State.Inert) {
-							if len(d.View.State.Skills) > 0 {
-								@viz.Segments(int(math.Round(float64(d.View.State.Percent()) / 20)))
+						<li>
+							if d.State.Inert {
+								<div class="row l l-gated lstep !flex-col !items-stretch" aria-disabled="true">
+									@lstepBody("2", "Tuteur", d.tutorText(), d.tutored(), true)
+									@tutorRadar(d)
+								</div>
+							} else {
+								<a class="row l lstep !flex-col !items-stretch" href={ web.Link(ctx, "/progress/" + d.View.Node.ID + "/tutor") }>
+									<span class="flex items-center justify-between gap-3">
+										@lstepBody("2", "Tuteur", d.tutorText(), d.tutored(), false)
+										@web.Icon("arrow")
+									</span>
+									@tutorRadar(d)
+								</a>
 							}
-						}
+						</li>
 						<li class={ "row l lstep !items-start", templ.KV("l-gated", d.State.Inert && d.Tile == nil) }>
 							@lstepBody("3", "Cartes", d.cardsText(), d.Deck.Validated, false)
 							if d.Tile != nil {
@@ -617,17 +627,6 @@ templ nodePage(d nodePageData) {
 							}
 						</li>
 					</ol>
-				</section>
-				<section aria-labelledby="skills">
-					<h2 id="skills" class="eyebrow mb-2">Sous-compétences <span class="font-normal normal-case">· objectif : 4 sur 5</span></h2>
-					switch {
-						case len(d.View.State.Skills) == 0:
-							<p class="tile text-ink-2">Pas encore évaluées : le tuteur les établit à la première séance.</p>
-						case len(d.View.State.Skills) >= 3:
-							<div class="card mx-auto max-w-2xl !p-4">
-								@viz.Skills(radarLevels(d.View.State.Skills))
-							</div>
-					}
 				</section>
 				if !d.Notes.Empty() {
 					<section aria-labelledby="notes">
@@ -732,6 +731,15 @@ templ lstep(n, title, info, href string, done, inert bool) {
 			</a>
 		}
 	</li>
+}
+
+// tutorRadar is the levels of the skills of the lesson, the goal being the dotted line. It needs three skills.
+templ tutorRadar(d nodePageData) {
+	if len(d.View.State.Skills) >= 3 {
+		<span class="mx-auto block w-full max-w-xl">
+			@viz.Skills(radarLevels(d.View.State.Skills))
+		</span>
+	}
 }
 
 templ lstepBody(n, title, info string, done, lock bool) {
