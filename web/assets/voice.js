@@ -3,6 +3,9 @@
 // talking; what is left at the end is the last segment only.
 //
 //   - the button of the field: one click starts, the next one stops; the text is put in the field.
+// While the student talks, the text comes into the field: a segment that is not over yet is written down
+// again every second or two, and its text is replaced by the final one when the pause comes.
+//
 //   - the space bar held for half a second in the field: starts; letting go stops, writes down the
 //     rest, and sends the message.
 {
@@ -12,6 +15,7 @@
   const LONGEST = 15; // s, a segment is cut there even if the student does not pause
   const SHORTEST = 0.25; // s of speech: less is a click, not a word
   const PREROLL = 0.15; // s kept before the first sound
+  const LIVE = 1; // s of new speech between two drafts of the segment going on
   const IDLE = 60000; // ms after which the microphone is let go
 
   const WORKLET = `registerProcessor("tap", class extends AudioWorkletProcessor {
@@ -114,22 +118,78 @@
       while (j.chunks.length > 1 && j.total - j.chunks[0].length >= PREROLL * RATE) j.total -= j.chunks.shift().length;
     } else if ((j.voiced >= SHORTEST * RATE && j.quiet >= CUT * RATE) || j.total >= LONGEST * RATE) {
       cut(j, SHORTEST);
+    } else if (j.voiced >= SHORTEST * RATE && !j.drafting && !j.results.includes(null) && j.total - j.draftAt >= LIVE * RATE) {
+      draft(j);
     }
   }
 
-  // cut sends the segment heard so far, if it holds speech.
+  // samples is what has been heard of the segment going on.
+  function samples(j) {
+    const all = new Float32Array(j.total);
+    let at = 0;
+    for (const c of j.chunks) {
+      all.set(c, at);
+      at += c.length;
+    }
+    return all;
+  }
+
+  // draft writes down the segment going on, which is not over: its text shows until the final one comes.
+  // Whisper does one thing at a time, so a draft is not asked for while a final text is awaited.
+  function draft(j) {
+    const of = j.draftOf;
+    j.drafting = true;
+    j.draftAt = j.total;
+    write(j.form, wav(samples(j)))
+      .then((text) => {
+        if (j.draftOf === of && !j.over) {
+          j.draft = text;
+          paint(j);
+        }
+      })
+      .catch(() => {})
+      .finally(() => (j.drafting = false));
+  }
+
+  // paint shows in the field what has been written down so far, in the order it was said: the final
+  // texts, then the draft of the segment going on if everything before it is final.
+  function paint(j) {
+    const parts = [];
+    for (const r of j.results) {
+      if (r === null) break;
+      parts.push(r);
+    }
+    if (parts.length === j.results.length) parts.push(j.draft);
+    const text = parts.filter(Boolean).join(" ");
+    const lead = j.before && !/\s$/.test(j.before) ? " " : "";
+    const tail = j.after && !/^\s/.test(j.after) ? " " : "";
+    const head = j.before + (text ? lead + text : "");
+    j.field.value = head + (text ? tail : "") + j.after;
+    j.field.setSelectionRange(head.length, head.length);
+    j.field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // cut sends the segment heard so far, if it holds speech; its text takes the place of the draft.
   function cut(j, least) {
     if (j.voiced >= least * RATE) {
-      const all = new Float32Array(j.total);
-      let at = 0;
-      for (const c of j.chunks) {
-        all.set(c, at);
-        at += c.length;
-      }
-      j.sent.push(write(j.form, wav(all)));
+      const i = j.results.push(null) - 1;
+      j.sent.push(
+        write(j.form, wav(samples(j)))
+          .catch((err) => {
+            j.error = err.message;
+            return "";
+          })
+          .then((text) => {
+            j.results[i] = text;
+            if (!j.over) paint(j);
+            return text;
+          }),
+      );
     }
     j.chunks = [];
-    j.total = j.voiced = j.quiet = 0;
+    j.total = j.voiced = j.quiet = j.draftAt = 0;
+    j.draft = "";
+    j.draftOf++;
   }
 
   function wav(samples) {
@@ -170,7 +230,10 @@
   // start returns false when the recording was stopped before the microphone was there.
   async function start(f, mode) {
     if (job || busy) return false;
-    const mine = (job = { form: f, mode, chunks: [], total: 0, voiced: 0, quiet: 0, sum: 0, count: 0, phase: 0, noise: 0.004, sent: [], level: 0, opening: true });
+    const field = f.querySelector("textarea");
+    const mine = (job = { form: f, mode, field, before: field.value.slice(0, field.selectionStart), after: field.value.slice(field.selectionEnd),
+      chunks: [], total: 0, voiced: 0, quiet: 0, sum: 0, count: 0, phase: 0, noise: 0.004, level: 0, opening: true,
+      sent: [], results: [], draft: "", draftOf: 0, drafting: false, draftAt: 0, error: "" });
     try {
       await open();
     } catch (err) {
@@ -179,6 +242,7 @@
       return false;
     }
     mine.opening = false;
+    field.readOnly = true; // the dictation owns the field until it ends
     f.classList.add("voice-on");
     f.querySelector("[data-voice-toggle]")?.setAttribute("aria-pressed", "true");
     say(f, "J'écoute…", "live");
@@ -201,42 +265,39 @@
     f.classList.remove("voice-on");
     f.style.removeProperty("--level");
     f.querySelector("[data-voice-toggle]")?.setAttribute("aria-pressed", "false");
+    const field = j.field;
     if (how === "drop") {
+      j.over = true;
+      field.value = j.before + j.after;
+      field.setSelectionRange(j.before.length, j.before.length);
+      field.readOnly = false;
       busy = false;
       say(f, "");
       later();
       return;
     }
     cut(j, SHORTEST * 0.6);
+    j.draft = "";
+    paint(j);
     say(f, "Transcription…", "wait");
     try {
       const text = (await Promise.all(j.sent)).join(" ").replace(/\s+/g, " ").trim();
+      j.over = true;
+      paint(j);
       if (!text) {
-        say(f, "Je n'ai rien entendu.", "error");
+        say(f, j.error || "Je n'ai rien entendu.", "error");
       } else {
-        insert(f.querySelector("textarea"), text);
-        say(f, "");
+        say(f, j.error, j.error ? "error" : "");
         const sending = [...f.querySelectorAll("[type=submit]")].some((b) => b.disabled);
         if (how === "send" && !sending) f.requestSubmit();
       }
-    } catch (err) {
-      say(f, err.message, "error");
     } finally {
+      j.over = true;
+      field.readOnly = false;
+      field.focus();
       busy = false;
       later();
     }
-  }
-
-  // insert puts text at the cursor, apart from the words around it.
-  function insert(field, text) {
-    const at = field.selectionEnd;
-    const before = field.value.slice(0, at);
-    const after = field.value.slice(at);
-    const lead = before && !/\s$/.test(before) ? " " : "";
-    const tail = after && !/^\s/.test(after) ? " " : "";
-    field.setRangeText(lead + text + tail, at, at, "end");
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-    field.focus();
   }
 
   // ---- the button
