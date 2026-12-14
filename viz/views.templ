@@ -46,10 +46,23 @@ func ringsLabel(rings []Ring) string {
 
 var months = [...]string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."}
 
+// activeDays says what the heat map shows, for who cannot see it.
+func activeDays(weeks [][]Cell) string {
+	n := 0
+	for _, w := range weeks {
+		for _, c := range w {
+			if c.N > 0 {
+				n++
+			}
+		}
+	}
+	return fmt.Sprintf("Activité des %d dernières semaines : %d jours avec du travail", len(weeks), n)
+}
+
 // Heatmap is the work of each day, weeks in columns.
 templ Heatmap(weeks [][]Cell) {
 	{{ pitch, left, top := 15, 26, 16 }}
-	<svg class="heat mx-auto w-full" style={ fmt.Sprintf("max-width:%dpx", (left+len(weeks)*pitch)*18/10) } viewBox={ fmt.Sprintf("0 0 %d %d", left+len(weeks)*pitch, top+7*pitch) } role="img" aria-label="Activité des dernières semaines">
+	<svg class="heat mx-auto w-full" style={ fmt.Sprintf("max-width:%dpx", (left+len(weeks)*pitch)*18/10) } viewBox={ fmt.Sprintf("0 0 %d %d", left+len(weeks)*pitch, top+7*pitch) } role="img" aria-label={ activeDays(weeks) }>
 		for d, name := range []string{"L", "M", "M", "J", "V", "S", "D"} {
 			if d%2 == 0 {
 				<text class="axis" x="0" y={ strconv.Itoa(top + d*pitch + 10) } style="font-size:7px">{ name }</text>

@@ -168,7 +168,7 @@ templ listPage(d progressData) {
 			<p class="lede">Où tu en es sur la carte, ta régularité, et ce qui fragilise ton acquis.</p>
 			<div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
 				@stat("Leçons", percent(d.mastered(), len(d.Views)), fmt.Sprintf("%d sur %d maîtrisées", d.mastered(), len(d.Views)), "star", web.URL(ctx, "/lessons"))
-				@stat("Série", fmt.Sprint(d.Streak), "jours de suite", "flame", "")
+				@stat("Série", fmt.Sprint(d.Streak), "jours de suite", "flame", web.URL(ctx, "/progress?vue=stats"))
 				@stat("Vocabulaire", fmt.Sprint(d.Activity.Words), "mots validés", "book", web.URL(ctx, "/vocab"))
 				@stat("À revoir", fmt.Sprint(d.Activity.Due), "cartes dues", "cards", web.URL(ctx, "/cards"))
 			</div>

@@ -142,7 +142,10 @@ func TestAccounts(t *testing.T) {
 	child.do("GET", "/admin/courses", nil, 403)
 	child.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 403)
 	child.do("GET", "/admin/chat/builder/latin/ws", nil, 403)
-	admin.do("GET", "/admin", nil, 200, "lea")
+	admin.do("GET", "/admin", nil, 200, "lea", "personnes de confiance")
+	// A new code is shown once it is made, with its link.
+	admin.do("POST", "/admin/invite", url.Values{"course": {"latin"}}, 200, "Code créé", "/signup?code=")
+	admin.do("GET", "/admin?code=nimporte", nil, 200, "personnes de confiance")
 	admin.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 200)
 	// Her own work, empty, and no say in the course.
 	child.do("GET", "/c/latin/progress/"+first, nil, 200, "Pas encore évaluées")
@@ -154,6 +157,13 @@ func TestAccounts(t *testing.T) {
 		child.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"nope-nope"}}, 403, "faux")
 	}
 	child.do("POST", "/login", url.Values{"name": {"lea"}, "password": {"motdepasse"}}, 403, "trop")
+
+	// A password is typed twice; the page says when it changed.
+	change := func(again string) url.Values {
+		return url.Values{"old": {"motdepasse"}, "password": {"nouveaumdp1"}, "again": {again}}
+	}
+	admin.do("POST", "/account/password", change("autrechose1"), 403, "diffèrent")
+	admin.do("POST", "/account/password", change("nouveaumdp1"), 200, "Mot de passe changé")
 
 	// Another site cannot post a form.
 	req, err := http.NewRequest("POST", admin.base+"/logout", nil)

@@ -38,12 +38,26 @@ library: typed answers, spaced repetition, state in `<data>/decks`. It is indepe
 other flash installation. A deck is synced from its file each time a question is shown;
 **changing the answer of a card resets its progress**, removing a card deletes it.
 
+A deck of cards is listed with what it asks and how its cards are spread; the reverse of a pack is
+shown, with the reason, until the pack is validated.
+
 Grading needs the d3 decision model on Ollama (`d3:4b`, endpoint `/v1/systemone`): `-ollama-url` (or `OLLAMA_URL`), `-ollama-model`, and `OLLAMA_USER`/`OLLAMA_PASSWORD`
 if it is behind basic auth. The dev shell reads them from `.env`, which is not committed.
 
+## Navigation
+
+A course has six pages: Accueil, Cartes, Cours, Tuteur, Progrès, Examens.
+
+- **Cours** (`/lessons`) lists the lessons in the order of the book, with a filter (to review, to do,
+  mastered), and leads to the next one or to a sheet to read again.
+- **Progrès** (`/progress`) is the follow-up, in three views chosen by `?vue=`: the map of the lessons
+  (`carte`, the default, which `/map` redirects to), the figures (`stats`: regularity, chapters,
+  forecast of the reviews, goals) and the gaps (`lacunes`: lessons to review, failed at the exams,
+  noted by the tutor, or still low after two sessions).
+
 ## Progress
 
-`/progress` shows the graph of `<course>/graph.json`. A node is mastered only with every
+The map of `/progress` draws the graph of `<course>/graph.json`. A node is mastered only with every
 subskill at 4/5 and its deck validated. A node without a deck offers to have Claude write
 one: the draft stays in `<data>/drafts` until you approve it, then goes to `<course>/decks`.
 In Docker the courses are copied into the volume when it is created, and not updated after.
@@ -51,7 +65,12 @@ In Docker the courses are copied into the volume when it is created, and not upd
 ## Tutor
 
 Each node has its own conversation, `/progress/<node>/tutor`; `/tutor` leads to the node to
-work on. Claude gets the method (`agents/aristotle`), the passage of the book, and with each
+work on. The sheet of the node opens beside the conversation (`Fiche` switch, loaded from
+`/progress/<node>/sheet?fragment=1`), the "§ N" the tutor writes show the paragraph of the book, the
+sentences the method understands (plus dur, dis-moi, enregistre…) are buttons, and a toast says which
+level moved after each turn. A long session is summarised by itself: after an answer, once ten
+exchanges have been added since the last summary, the server has Claude run `/compact` while the
+student reads. Nothing shows. Claude gets the method (`agents/aristotle`), the passage of the book, and with each
 message the gate, the saved state and the cards. It records levels, gaps and the summary
 with `<data>/bin/study`, written at startup (`digital-aristotle study` prints the usage),
 and Go refuses what breaks the rules. A locked node has no tutor, a new one neither while the

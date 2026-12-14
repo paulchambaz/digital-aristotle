@@ -177,7 +177,9 @@ templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string)
 				}
 			</div>
 		} else if !s.Complete {
-			@web.Empty("pen", "Rien à examiner pour l'instant", plural(s.Need, "leçon travaillée", "leçons travaillées")+" avant le premier examen : le tuteur t'interroge d'abord, l'écrit vient ensuite.")
+			<div class="mt-6">
+				@web.Empty("pen", "Rien à examiner pour l'instant", plural(s.Need, "leçon travaillée", "leçons travaillées")+" avant le premier examen : le tuteur t'interroge d'abord, l'écrit vient ensuite.")
+			</div>
 		}
 		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) {
 			<h2 class="h2">Passés</h2>

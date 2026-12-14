@@ -202,12 +202,18 @@ langue, une liste de fréquence en plus.
 
 ## État et lacunes
 
-- Aucune vraie séance, aucun vrai examen corrigé : rien n'est éprouvé en conditions
-  réelles.
-- Fiche et deck de grammaire seulement pour le premier nœud, 66 à écrire.
-- Des marques `// TODO-OCR` restent dans les cours.
+Le site existe : comptes, plusieurs matières, tuteur, cartes, fiches, examens papier, carte et
+suivi (voir README). La navigation a six entrées ; Progrès réunit la carte, les statistiques et les
+lacunes.
+
+- Aucune vraie séance, aucun vrai examen corrigé : rien n'est éprouvé en conditions réelles.
+- Fiche et deck de grammaire pour une partie seulement des 67 nœuds du latin.
+- Des marques `// TODO-OCR` peuvent rester dans les cours.
 - Pas encore de piste de lecture de vrais textes (par exemple César).
-- Le site n'est qu'un chat relié à Claude Code (`claude/claude.go`), sans outils ni méthode.
+- Le tuteur pose beaucoup de questions fermées (oui ou non) : à revoir dans `agents/aristotle`.
+- Le graphe du latin laisse disponibles dès le début des annexes sans prérequis (noms romains, poids
+  et mesures, calendrier) : à vérifier dans `courses/latin/graph.json`.
+- Pas de préférences par élève (objectif quotidien, rappels).
 
 ## Questions ouvertes pour le site
 

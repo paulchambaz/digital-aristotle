@@ -157,8 +157,8 @@
   .compact .navlink { @apply px-3; }
   .compact nav:not(.acct) .navlink > span { @apply hidden lg:inline; }
   .compact .acct .navlink > span { @apply hidden xl:inline; }
-  .compact .brand > span { @apply hidden; }
-  .coursechip { @apply truncate rounded-full px-3 py-1 text-sm font-extrabold text-foreground; background: var(--tonal); border: 2px solid var(--primary-edge); }
+  .compact .brand > span { display: none !important; } /* the course says where we are */
+  .coursechip { @apply max-w-40 shrink-0 truncate rounded-full px-3 py-1 text-sm font-extrabold text-foreground; background: var(--tonal); border: 2px solid var(--primary-edge); }
   .coursechip:hover { filter: brightness(.97); }
   .topbar-in:not(.compact) .brand > span { @apply hidden sm:inline; }
   .topbar-in:not(.compact) .navlink { @apply px-3 sm:px-4; }
@@ -274,7 +274,7 @@
   .sky.drag { cursor: grabbing; }
   .sky svg { @apply block h-full w-full; }
   .sky .star { display: none; }
-  .sky .lane { stroke: var(--ink-3); stroke-width: 1.4; fill: none; opacity: .22; transition: opacity .25s, stroke .25s; }
+  .sky .lane { stroke: var(--ink-3); stroke-width: 1.2; fill: none; opacity: .1; transition: opacity .25s, stroke .25s; }
   .sky .lane.open { stroke: var(--success); opacity: .5; stroke-width: 2; }
   .sky .ring { fill: none; stroke: var(--line); stroke-dasharray: 2 7; }
   .sky .core { fill: var(--tonal); stroke: none; }
@@ -297,8 +297,8 @@
   .sky .node .mark { fill: var(--foreground); font-size: 14px; font-weight: 700; pointer-events: none; }
   .sky .node.mastered .mark, .sky .node.stale .mark { fill: var(--surface); }
   .sky .node.locked .mark { display: none; }
-  .sky .node .label { fill: var(--foreground); font-size: 17px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .sky .node:not(.locked) .label, .sky.zoomed .node .label, .sky .node:hover .label, .sky .node:focus-visible .label, .sky .node.here .label, .sky .node.picked .label { opacity: 1; }
+  .sky .node .label { fill: var(--foreground); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .sky .node:not(.locked) .label, .sky.zoomed2 .node .label, .sky .node:hover .label, .sky .node:focus-visible .label, .sky .node.here .label, .sky .node.picked .label { opacity: 1; }
   .sky .node.locked .label { fill: var(--ink-2); }
   .sky .node.here .pulse { fill: none; stroke: var(--accent); stroke-width: 3; }
   .sky .node:not(.here) .pulse { display: none; }
