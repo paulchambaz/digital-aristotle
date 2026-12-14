@@ -38,10 +38,6 @@ invite-docker:
 invite: build
   target/digital-aristotle invite -admin
 
-# Sign the running container in with a Claude subscription (once per volume)
-login-docker:
-  docker exec -it digital-aristotle claude auth login --claudeai
-
 clean:
   rm -rf target
 

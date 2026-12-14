@@ -14,10 +14,20 @@ Signing up takes an invitation code. The first one is made in a terminal:
 
     ./target/digital-aristotle invite -admin      # or: go run . invite -admin
 
-An admin makes the other codes on `/admin`, and ticks which account may open which course;
-an admin opens all of them. When the first admin signs up, what was kept in `data/` before
+An admin makes the other codes on `/admin` (each one comes with the link to send, `/signup?code=…`;
+`invite -url https://site` prints the link instead of the code), and ticks which account may open
+which course; an admin opens all of them. When the first admin signs up, what was kept in `data/` before
 there were accounts is copied to `data/backup-before-accounts`, then moved to theirs, as the
 course `latin`.
+
+Nobody has a mail address: a password is reset with a link an admin makes for that person on
+`/admin` (or `digital-aristotle reset -user name -url https://site`), good for 24 hours and
+once. An admin can also delete an account, with its progress, its Claude login and everything it
+did; the last admin cannot be deleted.
+
+A new account first goes through a short tour with Aristotle (`/bienvenue`), which ends with the
+student connecting their own Claude account. Nothing else opens before, and the tour can be seen
+again from the account page.
 
 ## Courses
 
@@ -103,14 +113,25 @@ browser for the microphone, and it is let go after a minute without use.
 ## Claude Code
 
 Each message runs `claude --print --output-format stream-json`, resumes the session and
-streams only the answer over a WebSocket. It uses a Claude subscription login: `ANTHROPIC_API_KEY` and
-`ANTHROPIC_AUTH_TOKEN` are removed from its environment.
+streams only the answer over a WebSocket. **Every student uses their own Claude subscription**,
+connected from the tour or from their account page (it runs `claude auth login`). The server pays
+for nobody: `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the environment of
+Claude, and each account has its own login and sessions in `data/users/<name>/.account`
+(`CLAUDE_CONFIG_DIR` and `HOME` point there). The model is a setting of the student.
 
-**Claude runs with `--dangerously-skip-permissions`**: every tool, no prompt. Accounts keep
-strangers out of the site, but **anyone with an account can, through the tutor, run anything as
-the server's user** and read the data of the others. Only invite people you would give that to.
-The server listens on localhost and refuses unknown `Host` headers. Settings, plugins, hooks and
-CLAUDE.md files are disabled.
+The tutor needs a shell (the `study` command saves what was learned), so Claude runs with
+`--dangerously-skip-permissions`. **For a student it runs in bubblewrap** (`-sandbox`, on unless
+told otherwise): the system is read-only and the only folders it sees are the student's own
+`data/users/<name>`, the courses (read only) and the binary. It cannot read `accounts.db`, the
+login or the progress of anyone else. Without `bwrap`, a student's Claude does not start at all.
+Administrators, whose builder writes courses, run without it. Settings, plugins, hooks and CLAUDE.md
+files are disabled.
+
+What the student sees when Claude cannot answer (not connected, expired login, usage limit of their
+subscription, network) is said in plain French; the detail is in the log. Their cards keep working.
+
+The server listens on localhost and refuses unknown `Host` headers (`-hosts`). Behind a proxy that
+terminates TLS, send `X-Forwarded-Proto: https` so that the cookie is marked secure.
 
 ## Dropping a Claude somewhere
 
@@ -133,10 +154,11 @@ a skill are not supported yet. Agents are embedded at build time.
 ## Docker
 
     just run-docker      # http://127.0.0.1:8080
-    just login-docker    # from another terminal, once
-    just invite-docker   # the code of the first admin
+    just invite-docker   # the code of the first admin, who connects Claude in the tour
 
-The `/data` volume keeps the accounts, the courses, the Claude login and the sessions. A volume
+The `/data` volume keeps the accounts, the courses, the Claude logins and the sessions. The sandbox
+of the students needs unprivileged user namespaces: if `bwrap` fails in the container, run it with
+`--security-opt seccomp=unconfined` (and `apparmor=unconfined` where it applies). A volume
 made before the accounts keeps its course in `/data/course`: move it to `/data/courses/latin`.
 
 ## Development
