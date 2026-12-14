@@ -83,8 +83,8 @@ sends each piece to `POST /voice`, which has a Whisper server on this machine (w
 nothing leaves the computer) write it down; the text goes in the field of the conversation and
 Claude only ever sees text. Two ways: the microphone button (click to start, click to stop, then read
 and send), or the space bar held for half a second in the field (letting go writes down the rest and
-sends the message). The words of the lesson and the latest words the student knows are given to
-Whisper as a hint, as it has little Latin of its own.
+sends the message). Whisper is given the title of the lesson as a hint, in plain French: a list of Latin words made it
+complete short sounds with them.
 
     just                        # starts whisper-server on 127.0.0.1:8178 and gives its address to the site
 

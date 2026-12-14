@@ -15,6 +15,7 @@
   const LONGEST = 15; // s, a segment is cut there even if the student does not pause
   const SHORTEST = 0.25; // s of speech: less is a click, not a word
   const PREROLL = 0.15; // s kept before the first sound
+  const DRAFTS = 0.7; // s of speech before the first draft: on less, Whisper invents words
   const LIVE = 0.6; // s of new speech between two drafts of the segment going on
   const IDLE = 60000; // ms after which the microphone is let go
 
@@ -118,7 +119,7 @@
       while (j.chunks.length > 1 && j.total - j.chunks[0].length >= PREROLL * RATE) j.total -= j.chunks.shift().length;
     } else if ((j.voiced >= SHORTEST * RATE && j.quiet >= CUT * RATE) || j.total >= LONGEST * RATE) {
       cut(j, SHORTEST);
-    } else if (j.voiced >= SHORTEST * RATE && !j.drafting && !j.results.includes(null) && j.total - j.draftAt >= LIVE * RATE) {
+    } else if (j.voiced >= DRAFTS * RATE && !j.drafting && !j.results.includes(null) && j.total - j.draftAt >= LIVE * RATE) {
       draft(j);
     }
   }

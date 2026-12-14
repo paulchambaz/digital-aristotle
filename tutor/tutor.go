@@ -296,24 +296,14 @@ func partsText(parts []int) string {
 	return "les parties " + strings.Join(names[:len(names)-1], ", ") + " et " + names[len(names)-1]
 }
 
-// grammar is what a lesson says and a Whisper that knows no Latin writes badly.
-const grammar = "nominatif, vocatif, accusatif, génitif, datif, ablatif, déclinaison, conjugaison, gérondif, supin, participe"
-
-// vocabulary is what Whisper is told to expect: the lesson, its grammar, and the latest words the
-// student knows. It is short, as Whisper reads at most a few hundred words of it.
+// vocabulary is what Whisper is told before the student speaks. It reads it as the sentences that
+// came before, so it must look like what is said: plain French. A list of Latin words does harm: on a
+// short or unclear sound Whisper completes it with a word of the list ("sēsē" for "ça"), and so does a
+// word with a macron it never heard.
 func (t Tutor) vocabulary(r *http.Request) string {
-	parts := []string{}
+	text := "Conversation en français entre un élève et son professeur de latin."
 	if n, ok := t.Progress.Graph.Node(r.URL.Query().Get("node")); ok {
-		parts = append(parts, n.Title+".")
+		text += " Leçon : " + n.Title + "."
 	}
-	parts = append(parts, grammar+".")
-	if words, err := t.Review.Known(); err == nil {
-		words = words[max(0, len(words)-40):]
-		latin := make([]string, len(words))
-		for i, w := range words {
-			latin[i] = w.Latin
-		}
-		parts = append(parts, strings.Join(latin, ", ")+".")
-	}
-	return strings.Join(parts, " ")
+	return text
 }
