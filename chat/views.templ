@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"digital-aristotle/voice"
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/textarea"
 )
@@ -46,7 +47,7 @@ templ animSlot(dom, name string) {
 	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
 }
 
-templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string, voice string) {
+templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string, voiceURL string) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
 		<div class="mb-3 flex items-center justify-end">
 			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
@@ -63,7 +64,7 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			<form ws-send hx-trigger="load" hidden><input type="hidden" name="start" value="1"/></form>
 		}
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
-		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2" ws-send data-voice?={ voice != "" } data-voice-url={ voice }>
+		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
 				<div class="flex flex-wrap gap-2" role="group" aria-label="Raccourcis">
 					for _, q := range quick {
@@ -76,10 +77,15 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>Entrée pour envoyer · Maj+Entrée : nouvelle ligne</span>
 				<span class="voice-status" role="status" aria-live="polite" hidden></span>
 				<span class="ml-auto flex items-center gap-2">
-					if voice != "" {
+					if voiceURL != "" {
 						<button type="button" class="ghost !px-4 !py-3" data-voice-toggle aria-pressed="false" title="Dicter : clique, ou maintiens Espace" aria-label="Dicter">
 							@web.Icon("mic")
 						</button>
+						<select class="ghost !h-12 !px-3 !py-0" data-voice-lang aria-label="Langue parlée" title="Langue parlée">
+							for _, l := range voice.Languages {
+								<option value={ l.Code }>{ l.Name }</option>
+							}
+						</select>
 					}
 					if aside != "" {
 						<button type="button" class="ghost !py-3" data-pane-toggle="fiche" aria-pressed="false" aria-controls="fiche">{ aside }</button>

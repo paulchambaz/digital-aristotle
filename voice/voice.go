@@ -13,6 +13,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -22,18 +23,29 @@ const (
 	timeout = 60 * time.Second
 )
 
+// Language is what the student may speak, by the code Whisper knows it with.
+type Language struct{ Code, Name string }
+
+// Languages are the choices of the page; the first one is the default.
+var Languages = []Language{{"fr", "Français"}, {"la", "Latin"}}
+
+// Valid tells whether code is one of Languages.
+func Valid(code string) bool {
+	return slices.ContainsFunc(Languages, func(l Language) bool { return l.Code == code })
+}
+
 // Client talks to a whisper-server.
 type Client struct {
-	URL      string       // of the server, without the path: http://127.0.0.1:8178
-	Language string       // "fr" when empty
-	HTTP     *http.Client // http.DefaultClient with a timeout when nil
+	URL  string       // of the server, without the path: http://127.0.0.1:8178
+	HTTP *http.Client // http.DefaultClient with a timeout when nil
 }
 
 // ErrDown is returned when the server does not answer.
 var ErrDown = errors.New("Whisper ne répond pas : lance « just whisper »")
 
-// Transcribe returns the text of a WAV file. prompt is the vocabulary that Whisper should expect.
-func (c Client) Transcribe(ctx context.Context, wav []byte, prompt string) (string, error) {
+// Transcribe returns the text of a WAV file spoken in lang, one of Languages. Whisper is given nothing
+// else: a hint, which it reads as what was said before, made it complete short sounds with its words.
+func (c Client) Transcribe(ctx context.Context, wav []byte, lang string) (string, error) {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 	file, err := w.CreateFormFile("file", "voice.wav")
@@ -43,14 +55,7 @@ func (c Client) Transcribe(ctx context.Context, wav []byte, prompt string) (stri
 	if _, err := file.Write(wav); err != nil {
 		return "", err
 	}
-	lang := c.Language
-	if lang == "" {
-		lang = "fr"
-	}
-	for k, v := range map[string]string{"response_format": "json", "language": lang, "temperature": "0", "prompt": prompt} {
-		if v == "" {
-			continue
-		}
+	for k, v := range map[string]string{"response_format": "json", "language": lang, "temperature": "0"} {
 		if err := w.WriteField(k, v); err != nil {
 			return "", err
 		}
@@ -111,9 +116,9 @@ func Clean(text string) string {
 	return text
 }
 
-// Handler answers POST with the WAV of a segment, in the body, by {"text": …}. prompt gives the
-// vocabulary to expect for the request.
-func Handler(c Client, prompt func(*http.Request) string) http.Handler {
+// Handler answers POST with the WAV of a segment, in the body, by {"text": …}. The language is the
+// "lang" parameter, one of Languages.
+func Handler(c Client) http.Handler {
 	return http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reply := func(status int, v any) {
 			w.Header().Set("Content-Type", "application/json")
@@ -130,11 +135,15 @@ func Handler(c Client, prompt func(*http.Request) string) http.Handler {
 			reply(http.StatusBadRequest, map[string]string{"error": "Ce n'est pas un fichier WAV."})
 			return
 		}
-		var hint string
-		if prompt != nil {
-			hint = prompt(r)
+		lang := r.URL.Query().Get("lang")
+		if lang == "" {
+			lang = Languages[0].Code
 		}
-		text, err := c.Transcribe(r.Context(), wav, hint)
+		if !Valid(lang) {
+			reply(http.StatusBadRequest, map[string]string{"error": "Langue inconnue."})
+			return
+		}
+		text, err := c.Transcribe(r.Context(), wav, lang)
 		if err != nil {
 			log.Printf("voice: %v", err)
 			msg := "La transcription a échoué."

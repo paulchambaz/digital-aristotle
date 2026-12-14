@@ -217,7 +217,9 @@
   async function write(f, blob) {
     let res;
     try {
-      res = await fetch(f.dataset.voiceUrl, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: blob });
+      const url = new URL(f.dataset.voiceUrl, location.href);
+      url.searchParams.set("lang", f.querySelector("[data-voice-lang]")?.value || "fr");
+      res = await fetch(url, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: blob });
     } catch {
       throw new Error("Le serveur ne répond pas.");
     }
@@ -300,6 +302,17 @@
       later();
     }
   }
+
+  // ---- the language: it is kept from one page to the next
+
+  const langs = () => document.querySelectorAll("[data-voice-lang]");
+  const restore = () => langs().forEach((el) => {
+    const saved = localStorage.getItem("voice-lang");
+    if (saved && [...el.options].some((o) => o.value === saved)) el.value = saved;
+  });
+  document.addEventListener("DOMContentLoaded", restore);
+  document.addEventListener("htmx:load", restore);
+  document.addEventListener("change", (e) => e.target.matches?.("[data-voice-lang]") && localStorage.setItem("voice-lang", e.target.value));
 
   // ---- the button
 

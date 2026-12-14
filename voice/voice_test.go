@@ -15,7 +15,7 @@ func wav() []byte {
 	return b
 }
 
-func fake(t *testing.T, text string) *httptest.Server {
+func fake(t *testing.T, text, want string) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/inference" {
@@ -24,7 +24,7 @@ func fake(t *testing.T, text string) *httptest.Server {
 		if err := r.ParseMultipartForm(1 << 20); err != nil {
 			t.Error(err)
 		}
-		if r.FormValue("language") != "fr" || r.FormValue("prompt") != "rosa" {
+		if r.FormValue("language") != want || r.FormValue("prompt") != "" {
 			t.Errorf("fields %v", r.MultipartForm.Value)
 		}
 		if _, _, err := r.FormFile("file"); err != nil {
@@ -35,9 +35,9 @@ func fake(t *testing.T, text string) *httptest.Server {
 }
 
 func TestTranscribe(t *testing.T) {
-	srv := fake(t, " [BLANK_AUDIO] Bonjour   le monde (musique) ")
+	srv := fake(t, " [BLANK_AUDIO] Bonjour   le monde (musique) ", "la")
 	defer srv.Close()
-	got, err := Client{URL: srv.URL}.Transcribe(t.Context(), wav(), "rosa")
+	got, err := Client{URL: srv.URL}.Transcribe(t.Context(), wav(), "la")
 	if err != nil || got != "Bonjour le monde" {
 		t.Fatalf("got %q, %v", got, err)
 	}
@@ -57,9 +57,9 @@ func TestClean(t *testing.T) {
 }
 
 func TestHandler(t *testing.T) {
-	srv := fake(t, "salut")
+	srv := fake(t, "salut", "fr")
 	defer srv.Close()
-	h := Handler(Client{URL: srv.URL}, func(*http.Request) string { return "rosa" })
+	h := Handler(Client{URL: srv.URL})
 
 	post := func(body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", "/voice", strings.NewReader(body))
@@ -73,13 +73,17 @@ func TestHandler(t *testing.T) {
 	if w := post("pas du son"); w.Code != http.StatusBadRequest {
 		t.Errorf("not a wav: %d", w.Code)
 	}
+	r := httptest.NewRequest("POST", "/voice?lang=klingon", strings.NewReader(string(wav())))
+	if w := httptest.NewRecorder(); func() int { h.ServeHTTP(w, r); return w.Code }() != http.StatusBadRequest {
+		t.Error("unknown language accepted")
+	}
 }
 
 func TestHandlerDown(t *testing.T) {
-	srv := fake(t, "x")
+	srv := fake(t, "x", "fr")
 	srv.Close()
 	w := httptest.NewRecorder()
-	Handler(Client{URL: srv.URL}, nil).ServeHTTP(w, httptest.NewRequest("POST", "/voice", strings.NewReader(string(wav()))))
+	Handler(Client{URL: srv.URL}).ServeHTTP(w, httptest.NewRequest("POST", "/voice", strings.NewReader(string(wav()))))
 	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "just whisper") {
 		t.Errorf("down: %d %s", w.Code, w.Body)
 	}

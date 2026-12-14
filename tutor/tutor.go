@@ -207,7 +207,7 @@ func (t Tutor) context(node string, first bool) (string, error) {
 // Mount adds /tutor, which leads to the node to work on, and the page of each node.
 func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 	if t.Voice != nil {
-		mux.Handle("POST /voice", voice.Handler(*t.Voice, t.vocabulary))
+		mux.Handle("POST /voice", voice.Handler(*t.Voice))
 	}
 	mux.HandleFunc("GET /tutor", func(w http.ResponseWriter, r *http.Request) {
 		views, err := t.Progress.All()
@@ -294,16 +294,4 @@ func partsText(parts []int) string {
 		return "la partie " + names[0]
 	}
 	return "les parties " + strings.Join(names[:len(names)-1], ", ") + " et " + names[len(names)-1]
-}
-
-// vocabulary is what Whisper is told before the student speaks. It reads it as the sentences that
-// came before, so it must look like what is said: plain French. A list of Latin words does harm: on a
-// short or unclear sound Whisper completes it with a word of the list ("sēsē" for "ça"), and so does a
-// word with a macron it never heard.
-func (t Tutor) vocabulary(r *http.Request) string {
-	text := "Conversation en français entre un élève et son professeur de latin."
-	if n, ok := t.Progress.Graph.Node(r.URL.Query().Get("node")); ok {
-		text += " Leçon : " + n.Title + "."
-	}
-	return text
 }
