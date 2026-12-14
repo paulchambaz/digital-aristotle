@@ -97,6 +97,15 @@ func (a *Web) Open(u User) ([]Course, error) {
 	return out, nil
 }
 
+// missed counts a refusal against the address it came from.
+func (a *Web) missed(from string, err error) {
+	if errors.Is(err, ErrRefused) {
+		if merr := a.Store.Missed(from); merr != nil {
+			log.Printf("account: attempts of %s: %v", from, merr)
+		}
+	}
+}
+
 func setCookie(w http.ResponseWriter, r *http.Request, value string, age int) {
 	http.SetCookie(w, &http.Cookie{Name: cookie, Value: value, Path: "/", MaxAge: age, HttpOnly: true,
 		SameSite: http.SameSiteLaxMode, Secure: web.Secured(r)})
@@ -141,7 +150,13 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	})
 	post("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PostFormValue("name")
-		token, err := a.Store.Login(name, r.PostFormValue("password"))
+		from := web.Client(r)
+		var token string
+		err := a.Store.Tried(from)
+		if err == nil {
+			token, err = a.Store.Login(name, r.PostFormValue("password"))
+			a.missed(from, err)
+		}
 		switch {
 		case errors.Is(err, ErrRefused):
 			render(w, r, http.StatusForbidden, loginPage(name, Reason(err), ""))
@@ -170,10 +185,12 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		code, password := r.PostFormValue("code"), r.PostFormValue("password")
 		name, _ := a.Store.ResetName(code)
 		var err error
+		from := web.Client(r)
 		if password != r.PostFormValue("again") {
 			err = refuse("les deux mots de passe diffèrent")
-		} else {
+		} else if err = a.Store.Tried(from); err == nil {
 			_, err = a.Store.Reset(code, password)
+			a.missed(from, err)
 		}
 		if errors.Is(err, ErrRefused) {
 			render(w, r, http.StatusForbidden, resetPage(name, code, Reason(err)))
@@ -193,10 +210,12 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		name, code, password := r.PostFormValue("name"), r.PostFormValue("code"), r.PostFormValue("password")
 		var u User
 		err := error(nil)
+		from := web.Client(r)
 		if password != r.PostFormValue("again") {
 			err = refuse("les deux mots de passe diffèrent")
-		} else {
+		} else if err = a.Store.Tried(from); err == nil {
 			u, err = a.Store.SignUp(name, password, code)
+			a.missed(from, err)
 		}
 		if errors.Is(err, ErrRefused) {
 			render(w, r, http.StatusForbidden, signupPage(name, code, Reason(err)))

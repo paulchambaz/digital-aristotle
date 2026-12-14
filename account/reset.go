@@ -77,10 +77,7 @@ func (s *Store) Reset(code, password string) (string, error) {
 	if err := tx.Commit(); err != nil {
 		return "", err
 	}
-	s.mu.Lock()
-	delete(s.failed, name)
-	s.mu.Unlock()
-	return name, nil
+	return name, s.forgive("name:" + name)
 }
 
 // Delete removes an account, its sessions, its access and its settings. The last administrator

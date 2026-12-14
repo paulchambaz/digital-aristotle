@@ -26,8 +26,6 @@ const (
 	maxPassword = 256
 	lifetime    = 90 * 24 * time.Hour // of a session
 	inviteLife  = 14 * 24 * time.Hour
-	maxFailures = 5
-	lockout     = time.Minute
 )
 
 // Iterations of PBKDF2, a variable so that tests are not slow.
@@ -65,13 +63,7 @@ type Store struct {
 	db  *sql.DB
 	now func() time.Time
 
-	mu     sync.Mutex
-	failed map[string]failure // by name
-}
-
-type failure struct {
-	count int
-	last  time.Time
+	mu sync.Mutex // one login at a time, so that the count holds
 }
 
 const schema = `
@@ -79,6 +71,7 @@ CREATE TABLE IF NOT EXISTS user (name TEXT PRIMARY KEY, salt BLOB NOT NULL, hash
 CREATE TABLE IF NOT EXISTS session (token TEXT PRIMARY KEY, user TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS invite (code TEXT PRIMARY KEY, admin INTEGER NOT NULL, courses TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS reset (code TEXT PRIMARY KEY, user TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS attempt (key TEXT PRIMARY KEY, count INTEGER NOT NULL, last INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS access (user TEXT NOT NULL, course TEXT NOT NULL, PRIMARY KEY (user, course));
 CREATE TABLE IF NOT EXISTS preference (user TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user, key));`
 
@@ -95,7 +88,10 @@ func Open(file string) (*Store, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
-	return &Store{db: db, now: time.Now, failed: map[string]failure{}}, os.Chmod(file, 0o600)
+	if _, err := db.Exec(`DELETE FROM attempt WHERE last < ?`, time.Now().Add(-24*time.Hour).Unix()); err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+	return &Store{db: db, now: time.Now}, os.Chmod(file, 0o600)
 }
 
 // Close closes the database.
@@ -241,20 +237,24 @@ func (s *Store) Login(name, password string) (string, error) {
 	// One attempt at a time, so that the count holds.
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	f := s.failed[name]
-	if s.now().Sub(f.last) >= lockout {
-		f.count = 0
-	}
-	if f.count >= maxFailures {
-		return "", refuse("trop d'essais, attends une minute")
-	}
-	if _, err := s.verify(name, password); err != nil {
-		if errors.Is(err, ErrRefused) {
-			s.failed[name] = failure{f.count + 1, s.now()}
+	key := "name:" + name
+	if blocked, err := s.blocked(key, nameFailures, nameWindow); err != nil || blocked {
+		if err == nil {
+			err = errTooMany
 		}
 		return "", err
 	}
-	delete(s.failed, name)
+	if _, err := s.verify(name, password); err != nil {
+		if errors.Is(err, ErrRefused) {
+			if merr := s.miss(key, nameWindow); merr != nil {
+				return "", merr
+			}
+		}
+		return "", err
+	}
+	if err := s.forgive(key); err != nil {
+		return "", err
+	}
 	return s.Start(name)
 }
 
