@@ -4,9 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    # Claude Code, kept up to date by its own flake: the Docker image uses it.
+    claude-code.url = "github:sadjow/claude-code-nix";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, flake-utils, claude-code }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs {
@@ -60,7 +62,7 @@
               app # for "digital-aristotle invite" with docker exec
               entrypoint
               whisper
-              pkgs.claude-code
+              claude-code.packages.${system}.default
               pkgs.bashInteractive
               pkgs.coreutils
               pkgs.findutils
