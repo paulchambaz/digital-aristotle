@@ -65,23 +65,23 @@ func TestAbandon(t *testing.T) {
 
 func TestRequest(t *testing.T) {
 	s, _, _, _ := ready(t)
-	if _, err := s.Request("", nil); !errors.Is(err, study.ErrRefused) {
+	if _, err := s.Request("", nil, 0); !errors.Is(err, study.ErrRefused) {
 		t.Error("no lesson accepted:", err)
 	}
-	if _, err := s.Request("", []string{"nope"}); !errors.Is(err, study.ErrRefused) {
+	if _, err := s.Request("", []string{"nope"}, 0); !errors.Is(err, study.ErrRefused) {
 		t.Error("unknown lesson accepted:", err)
 	}
 	var many []string
 	for _, n := range s.progress.Graph.Nodes[:bigEvery+1] {
 		many = append(many, n.ID)
 	}
-	if _, err := s.Request("", many); !errors.Is(err, study.ErrRefused) {
+	if _, err := s.Request("", many, 0); !errors.Is(err, study.ErrRefused) {
 		t.Error("too many lessons accepted:", err)
 	}
-	if _, err := s.Request(Final, []string{node}); !errors.Is(err, study.ErrRefused) {
+	if _, err := s.Request(Final, []string{node}, 0); !errors.Is(err, study.ErrRefused) {
 		t.Error("a final sitting on one lesson:", err)
 	}
-	if p, err := s.Request("", []string{node, node}); err != nil || p.Kind != Mini || len(p.Nodes) != 1 {
+	if p, err := s.Request("", []string{node, node}, 0); err != nil || p.Kind != Mini || len(p.Nodes) != 1 {
 		t.Error(p, err)
 	}
 }
@@ -155,12 +155,18 @@ func TestKinds(t *testing.T) {
 
 func TestRandom(t *testing.T) {
 	s, mux, _, now := ready(t)
-	p, err := s.Random(5)
+	p, err := s.Random(5, 20)
 	if err != nil || len(p.Nodes) != 1 || p.Nodes[0] != node {
 		t.Fatal(p, err) // one lesson worked on: that one
 	}
+	if p.Minutes != 20 {
+		t.Fatal("time not chosen:", p)
+	}
+	if _, err := s.Request("", []string{node}, 3); !errors.Is(err, study.ErrRefused) {
+		t.Fatal("3 minutes accepted:", err)
+	}
 	// With an exam waiting, the draw is refused on the list.
-	rec := do(mux, http.MethodPost, "/exams", url.Values{"random": {"3"}})
+	rec := do(mux, http.MethodPost, "/exams", url.Values{"draw": {"1"}, "count": {"3"}})
 	if loc := rec.Header().Get("Location"); !strings.HasPrefix(loc, "/exams?error=") {
 		t.Fatal(rec.Code, loc)
 	}

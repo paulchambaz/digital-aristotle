@@ -169,9 +169,10 @@ templ step(n, icon, title, text string) {
 	</li>
 }
 
-// composer is the form of the student's own exam: the lessons ticked, or some drawn at random.
+// composer is the form of the student's own exam: the lessons ticked, or some drawn at random,
+// in the time chosen.
 templ composer(s Situation, titles map[string]string) {
-	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-2">
+	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-4">
 		<input type="hidden" name="composer" value="1"/>
 		<fieldset class="flex flex-col gap-2">
 			<legend class="mb-2 font-bold">Coche les leçons <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>
@@ -183,21 +184,27 @@ templ composer(s Situation, titles map[string]string) {
 				</label>
 			}
 		</fieldset>
-		<button type="submit" class="cta mt-3 self-start">Faire écrire cet examen</button>
-	</form>
-	<form method="post" action={ web.Link(ctx, "/exams") } class="mt-5 flex flex-wrap items-center gap-3 border-t-2 border-line pt-4">
-		<label class="font-bold" for="random">Ou laisse le hasard choisir</label>
-		<select id="random" name="random" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)">
-			for _, n := range []int{2, 3, 4, 6, 8, 12} {
-				if n <= len(s.Studied) {
-					<option value={ strconv.Itoa(n) } selected?={ n == 3 }>{ plural(n, "leçon", "leçons") }</option>
+		<div class="flex flex-wrap items-center gap-3">
+			<label class="font-bold" for="minutes">Temps</label>
+			<select id="minutes" name="minutes" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)">
+				<option value="0" selected>Selon le nombre de leçons</option>
+				for _, m := range []int{10, 15, 20, 30, 45, 60, 90} {
+					<option value={ strconv.Itoa(m) }>{ strconv.Itoa(m) } minutes</option>
 				}
-			}
-			if len(s.Studied) < 2 {
-				<option value="1">1 leçon</option>
-			}
-		</select>
-		<button type="submit" class="ghost">Tirer au hasard</button>
+			</select>
+		</div>
+		<div class="flex flex-wrap items-center gap-3">
+			<button type="submit" class="cta">Faire écrire cet examen</button>
+			<span class="text-ink-3">ou</span>
+			<select name="count" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)" aria-label="Nombre de leçons tirées au hasard">
+				for _, n := range []int{1, 2, 3, 4, 6, 8, 12} {
+					if n <= max(1, len(s.Studied)) {
+						<option value={ strconv.Itoa(n) } selected?={ n == min(3, len(s.Studied)) }>{ plural(n, "leçon", "leçons") }</option>
+					}
+				}
+			</select>
+			<button type="submit" name="draw" value="1" class="ghost">Tirer au hasard</button>
+		</div>
 	</form>
 }
 

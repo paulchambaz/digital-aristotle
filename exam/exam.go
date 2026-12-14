@@ -49,6 +49,8 @@ const (
 	penaltyPerMinute = 1.0
 	weakPercent      = 60 // a lesson scored below is reopened
 	bigEvery         = 15 // lessons studied between two big exams, and the most a big exam covers
+	minMinutes       = 5  // the shortest exam asked for, and the longest
+	maxMinutes       = 90
 	finalSlice       = 12 // lessons of one final sitting
 	miniFrom         = 2  // lessons never examined before a mini exam is due
 	warning          = 5 * time.Minute
@@ -376,7 +378,7 @@ func (s *Service) Threshold() int { return cmp.Or(s.progress.Graph.ExamThreshold
 
 // Request is the plan of an exam the student asked for on the lessons chosen. Only the
 // final sitting is not told by the number of lessons, and it is the proposed one, as is.
-func (s *Service) Request(kind Kind, nodes []string) (Plan, error) {
+func (s *Service) Request(kind Kind, nodes []string, minutes int) (Plan, error) {
 	nodes = slices.Compact(slices.Sorted(slices.Values(nodes)))
 	if len(nodes) == 0 {
 		return Plan{}, refuse("choisis au moins une leçon")
@@ -394,7 +396,14 @@ func (s *Service) Request(kind Kind, nodes []string) (Plan, error) {
 		if len(nodes) > bigEvery {
 			return Plan{}, refuse("%d leçons au plus par examen", bigEvery)
 		}
-		return plan("", nodes), nil
+		p := plan("", nodes)
+		if minutes != 0 {
+			if minutes < minMinutes || minutes > maxMinutes {
+				return Plan{}, refuse("la durée va de %d à %d minutes", minMinutes, maxMinutes)
+			}
+			p.Minutes = minutes
+		}
+		return p, nil
 	}
 	situation, err := s.Situation()
 	if err != nil {
@@ -408,7 +417,7 @@ func (s *Service) Request(kind Kind, nodes []string) (Plan, error) {
 }
 
 // Random is the plan of an exam on n lessons drawn at random among those worked on.
-func (s *Service) Random(n int) (Plan, error) {
+func (s *Service) Random(n, minutes int) (Plan, error) {
 	situation, err := s.Situation()
 	if err != nil {
 		return Plan{}, err
@@ -421,7 +430,7 @@ func (s *Service) Random(n int) (Plan, error) {
 		return Plan{}, refuse("aucune leçon travaillée à examiner")
 	}
 	rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-	return s.Request("", ids[:min(max(n, 1), len(ids), bigEvery)])
+	return s.Request("", ids[:min(max(n, 1), len(ids), bigEvery)], minutes)
 }
 
 // plan sizes an exam on the nodes chosen.

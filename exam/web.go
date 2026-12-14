@@ -141,12 +141,13 @@ func (s *Service) Mount(mux *http.ServeMux) {
 		}
 		var p Plan
 		var err error
-		if r.PostForm.Has("random") {
-			n, _ := strconv.Atoi(r.PostFormValue("random"))
-			p, err = s.Random(n)
+		minutes, _ := strconv.Atoi(r.PostFormValue("minutes")) // 0 is the usual length
+		if r.PostForm.Has("draw") {
+			n, _ := strconv.Atoi(r.PostFormValue("count"))
+			p, err = s.Random(n, minutes)
 		} else if r.PostForm.Has("composer") {
 			// The form was sent: the lessons ticked are what is asked for, even none.
-			p, err = s.Request(Kind(r.PostFormValue("kind")), r.PostForm["node"])
+			p, err = s.Request(Kind(r.PostFormValue("kind")), r.PostForm["node"], minutes)
 		} else {
 			var situation Situation
 			if situation, err = s.Situation(); err == nil {
