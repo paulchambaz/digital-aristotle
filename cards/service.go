@@ -244,9 +244,6 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 				t.State, t.Reason = stateLocked, reason
 			}
 		}
-		if t.State == stateLocked && strings.HasPrefix(name, "rare-") {
-			continue // not even listed, there are hundreds
-		}
 		if t.State == stateDue {
 			toReview = append(toReview, t)
 			continue
@@ -263,7 +260,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 			groups = append(groups, g)
 		}
 	}
-	render(w, r, http.StatusOK, listPage(toReview, groups, s.rareReason(gate) != ""))
+	render(w, r, http.StatusOK, listPage(toReview, groups))
 }
 
 func (s *Service) allowed(w http.ResponseWriter, r *http.Request, deck string) bool {

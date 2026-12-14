@@ -157,7 +157,7 @@ func TestGate(t *testing.T) {
 	}
 }
 
-// The rare words wait for the whole vocabulary: closed, and not even listed, until then.
+// The rare words wait for the whole vocabulary: listed, but closed, until then.
 func TestRareWords(t *testing.T) {
 	course := t.TempDir()
 	for _, name := range []string{"vocab-001", "rare-001", "rare-001-fr"} {
@@ -183,15 +183,16 @@ func TestRareWords(t *testing.T) {
 			t.Errorf("%s while the vocabulary is not done: %d", deck, rec.Code)
 		}
 	}
-	if body := get("/cards").Body.String(); strings.Contains(body, `href="/cards/rare-001"`) || !strings.Contains(body, "Les mots rares s'ouvrent") {
-		t.Error("the rare words are not offered, and the page says when they open")
+	// Listed, greyed, and not a link.
+	if body := get("/cards").Body.String(); strings.Contains(body, `href="/cards/rare-001"`) || !strings.Contains(body, "Mots rares") || !strings.Contains(body, "Les mots rares s&#39;ouvrent") {
+		t.Error("the rare words are listed, locked, with the reason")
 	}
 	answer(t, s, "vocab-001", 1, true)
 	answer(t, s, "vocab-001", 2, true)
 	if rec := get("/cards/rare-001"); rec.Code != 200 {
 		t.Errorf("rare words once the vocabulary is validated: %d", rec.Code)
 	}
-	if body := get("/cards").Body.String(); !strings.Contains(body, `href="/cards/rare-001"`) || strings.Contains(body, "Les mots rares s'ouvrent") {
-		t.Error("the rare words are listed once open")
+	if body := get("/cards").Body.String(); !strings.Contains(body, `href="/cards/rare-001"`) || strings.Contains(body, "Les mots rares s&#39;ouvrent") {
+		t.Error("the rare words are links once open")
 	}
 }
