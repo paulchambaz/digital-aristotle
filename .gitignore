@@ -9,3 +9,4 @@
 *.db-*
 *.cfg
 /.env
+*.blend1

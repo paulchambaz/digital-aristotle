@@ -102,7 +102,10 @@ func (p *Progress) Sheet(ctx context.Context, id string) (string, error) {
 		return "", err
 	}
 	out, _, err := p.compile(ctx, file, source, "html")
-	return body(out), err
+	if err != nil {
+		return "", err
+	}
+	return p.annotate(ctx, body(out)), nil
 }
 
 // SheetPDF renders it as PDF.

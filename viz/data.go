@@ -120,6 +120,12 @@ func Recall(elapsed, stability float64) float64 {
 	return math.Pow(1+factor*max(elapsed, 0)/stability, -decay)
 }
 
+// Level is the level, from 0 to 5, of one skill.
+type Level struct {
+	Label string
+	Value int
+}
+
 // Axis is a part of the radar: how much is mastered and how much is begun.
 type Axis struct {
 	Label      string
@@ -144,4 +150,16 @@ type Activity struct {
 	Due       int // cards to review now
 	Today     int // reviews done today
 	Words     int // words of the validated vocabulary packs
+}
+
+// Active tells whether any day of the weeks has work in it.
+func Active(weeks [][]Cell) bool {
+	for _, w := range weeks {
+		for _, c := range w {
+			if c.N > 0 {
+				return true
+			}
+		}
+	}
+	return false
 }

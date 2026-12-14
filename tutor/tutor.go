@@ -3,6 +3,7 @@
 package tutor
 
 import (
+	"context"
 	"digital-aristotle/web"
 	"encoding/json"
 	"fmt"
@@ -17,12 +18,15 @@ import (
 
 	"digital-aristotle/cards"
 	"digital-aristotle/chat"
-	"digital-aristotle/home"
 	"digital-aristotle/study"
 )
 
 // Agent is the name of the tutor agent.
 const Agent = "aristotle"
+
+// Reactions are the names the tutor may start an answer with, as <anim=name>. The page plays only
+// the ones that Aristotle has an animation for.
+var Reactions = []string{"despair", "eureka", "facepalm", "applause", "think", "shock", "laugh", "anger", "sleep", "shrug", "listen", "lecture", "no", "yes", "cheer", "shy", "dizzy", "panic", "read", "proud"}
 
 // Tutor ties the agent to the cards and the progress.
 type Tutor struct {
@@ -82,6 +86,13 @@ func (t Tutor) Chat(a chat.Agent) chat.Agent {
 		}
 		return err
 	}
+	a.Start = "Ouvre la séance : c'est à toi de parler en premier, selon la section « Commencer une séance ». L'élève a lu la fiche et n'a pas encore fait les cartes : c'est normal, elles viennent après toi."
+	a.After = func(ctx context.Context, node string) (templ.Component, error) {
+		v, err := t.Progress.Show(node)
+		return skillsCard(v.State.Skills, true), err
+	}
+	a.Anims = Reactions
+	a.Speaker = "Aristote"
 	a.System = t.system
 	a.Context = t.context
 	return a
@@ -171,7 +182,7 @@ func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 			fail(w, r, err)
 			return
 		}
-		if v, _ := home.Next(views); v != nil {
+		if v, _ := study.Next(views); v != nil {
 			web.Redirect(w, r, "/progress/"+v.Node.ID+"/tutor")
 			return
 		}
@@ -222,7 +233,7 @@ func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(status)
-		if err := page(node, widget, reason, todo).Render(r.Context(), w); err != nil {
+		if err := page(node, v.State.Skills, widget, reason, todo).Render(r.Context(), w); err != nil {
 			log.Printf("tutor: render: %v", err)
 		}
 	})

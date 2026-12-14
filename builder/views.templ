@@ -11,7 +11,7 @@ import (
 templ page(title string) {
 	@web.Layout(title) {
 		@web.TopNav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			<h1 class="title mb-6">{ title }</h1>
 			{ children... }
 		</main>
@@ -107,7 +107,7 @@ templ coursePage(name string, published bool, report *Report, todo []Item, sourc
 templ todoList(name string, items []Item) {
 	{{ action := templ.SafeURL("/admin/courses/" + name + "/todo") }}
 	<section id="todo" class="mb-6 card">
-		<h2 class="mb-2 font-serif text-lg font-semibold">À faire</h2>
+		<h2 class="mb-2 text-lg font-semibold">À faire</h2>
 		<p class="mb-3 text-sm text-ink-3">Claude suit cette liste et la tient à jour. Tu peux la modifier aussi.</p>
 		<ul class="flex flex-col gap-1">
 			for i, it := range items {
@@ -145,7 +145,7 @@ templ todoList(name string, items []Item) {
 
 templ sourcesBox(name string, files []string) {
 	<section id="sources" class="mb-6 card">
-		<h2 class="mb-2 font-serif text-lg font-semibold">Ressources</h2>
+		<h2 class="mb-2 text-lg font-semibold">Ressources</h2>
 		<p class="mb-3 text-sm text-ink-3">Dépose un PDF ou un texte, puis demande à Claude de s'en servir.</p>
 		if len(files) > 0 {
 			<ul class="mb-3 list-disc pl-6 text-sm">

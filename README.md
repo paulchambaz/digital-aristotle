@@ -38,7 +38,7 @@ library: typed answers, spaced repetition, state in `<data>/decks`. It is indepe
 other flash installation. A deck is synced from its file each time a question is shown;
 **changing the answer of a card resets its progress**, removing a card deletes it.
 
-Grading needs Ollama: `-ollama-url` (or `OLLAMA_URL`), `-ollama-model`, and `OLLAMA_USER`/`OLLAMA_PASSWORD`
+Grading needs the d3 decision model on Ollama (`d3:4b`, endpoint `/v1/systemone`): `-ollama-url` (or `OLLAMA_URL`), `-ollama-model`, and `OLLAMA_USER`/`OLLAMA_PASSWORD`
 if it is behind basic auth. The dev shell reads them from `.env`, which is not committed.
 
 ## Progress

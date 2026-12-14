@@ -42,25 +42,6 @@ func (d data) Mastered() (n int) {
 	return n
 }
 
-// Next picks a node: a review that is due, else one in progress, else a new one.
-func Next(views []study.View) (*study.View, string) {
-	for _, choice := range []struct {
-		why  string
-		fits func(study.View) bool
-	}{
-		{"À revoir", func(v study.View) bool { return v.Due }},
-		{"En cours", func(v study.View) bool { return v.Status == study.Learning }},
-		{"Nouvelle leçon", func(v study.View) bool { return v.Status == study.Available }},
-	} {
-		for _, v := range views {
-			if choice.fits(v) {
-				return &v, choice.why
-			}
-		}
-	}
-	return nil, ""
-}
-
 // Mount adds the front page and the list of known words to mux.
 func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, exams *exam.Service) {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -98,7 +79,7 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 		d.Fresh = len(d.Activity.Days) == 0 && d.Mastered() == 0
 		if d.Gate.Open() {
 			views := d.Views
-			if d.Next, d.Why = Next(views); d.Next != nil {
+			if d.Next, d.Why = study.Next(views); d.Next != nil {
 				if d.Deck, err = progress.Deck(d.Next.Node.ID); err != nil {
 					fail(w, r, err)
 					return

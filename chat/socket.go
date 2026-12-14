@@ -49,17 +49,28 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		}
 		var form struct {
 			Prompt string `json:"prompt"`
+			Start  string `json:"start"`
 		}
-		if json.Unmarshal(data, &form) != nil || strings.TrimSpace(form.Prompt) == "" {
+		if json.Unmarshal(data, &form) != nil {
 			continue
 		}
-		s.ask(ctx, c, strings.TrimSpace(form.Prompt), send)
+		if form.Start != "" {
+			if c.agent.Start != "" && c.empty() {
+				s.ask(ctx, c, c.agent.Start, true, send)
+			}
+			continue
+		}
+		if strings.TrimSpace(form.Prompt) == "" {
+			continue
+		}
+		s.ask(ctx, c, strings.TrimSpace(form.Prompt), false, send)
 	}
 }
 
 const refresh = 60 * time.Millisecond // between two renderings of a streamed answer
 
-func (s *Service) ask(ctx context.Context, c *conversation, prompt string, send func(templ.Component)) {
+// ask runs one turn; a hidden prompt is sent to Claude but never shown nor kept.
+func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidden bool, send func(templ.Component)) {
 	c.turn.Lock()
 	defer c.turn.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
@@ -70,17 +81,19 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, send 
 	c.mu.Unlock()
 
 	question := message{Role: roleUser, Text: prompt}
-	// Saved at once: leaving the page must not lose it.
-	c.mu.Lock()
-	c.Messages = append(c.Messages, question)
-	if err := c.save(); err != nil {
-		log.Print(err)
+	if !hidden {
+		// Saved at once: leaving the page must not lose it.
+		c.mu.Lock()
+		c.Messages = append(c.Messages, question)
+		if err := c.save(); err != nil {
+			log.Print(err)
+		}
+		c.mu.Unlock()
 	}
-	c.mu.Unlock()
-	send(turn(c.dom, question, id))
+	send(turn(c.dom, question, id, c.agent.speaker(), hidden))
 	fail := func(err error) {
 		log.Print(err)
-		send(update(id, message{Role: roleError, Text: "Claude n'a pas pu répondre. Renvoie ton message ; si cela continue, préviens un administrateur. (" + err.Error() + ")"}, false))
+		send(update(id, message{Role: roleError, Text: c.agent.speaker() + " n'a pas pu répondre. Renvoie ton message ; si cela continue, préviens un administrateur. (" + err.Error() + ")"}, false))
 	}
 	sent, system, err := c.compose(prompt, session == "")
 	if err != nil {
@@ -95,7 +108,22 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, send 
 		}
 	}
 	var last time.Time
+	began := time.Now()
+	var reaction string // sent to the page as soon as the answer shows
+	tagged := len(c.agent.Anims) > 0
 	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: sent, SessionID: session, Dir: dir, System: system}, func(text string) {
+		if tagged {
+			name, rest, pending := splitAnim(text)
+			if pending {
+				return
+			}
+			if name = c.agent.known(name); name != "" && reaction == "" {
+				reaction = name
+				send(animSlot(c.dom, name))
+				log.Printf("chat %s: anim=%q sent after %s", c.id, name, time.Since(began).Round(time.Millisecond))
+			}
+			text = rest
+		}
 		if text != "" && time.Since(last) < refresh {
 			return
 		}
@@ -107,6 +135,17 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, send 
 		return
 	}
 	answer := message{Role: roleAssistant, Text: reply.Text}
+	if tagged {
+		name, rest, _ := splitAnim(reply.Text)
+		answer.Text, answer.Anim = rest, c.agent.known(name)
+		if name != "" {
+			log.Printf("chat %s: anim=%q played=%q", c.id, name, answer.Anim)
+		}
+		if answer.Anim != reaction {
+			reaction = answer.Anim
+			send(animSlot(c.dom, reaction))
+		}
+	}
 	send(update(id, view(answer), false))
 
 	c.mu.Lock()
@@ -115,6 +154,13 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, send 
 	c.Messages = append(c.Messages, answer)
 	if err := c.save(); err != nil {
 		log.Print(err)
+	}
+	if c.agent.After != nil {
+		if fragment, err := c.agent.After(ctx, c.id); err != nil {
+			log.Print(err)
+		} else if fragment != nil {
+			send(fragment)
+		}
 	}
 }
 
@@ -153,4 +199,54 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 		log.Print(err)
 		http.Error(w, "conversation not saved", http.StatusInternalServerError)
 	}
+}
+
+// compact has Claude summarise the session so far, to free its context. The
+// messages the student sees stay as they are.
+func (s *Service) compact(w http.ResponseWriter, r *http.Request) {
+	c := s.request(w, r)
+	if c == nil {
+		return
+	}
+	c.turn.Lock()
+	defer c.turn.Unlock()
+	c.mu.Lock()
+	session := c.SessionID
+	c.mu.Unlock()
+	if session == "" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	dir := c.agent.Dir
+	if c.agent.Workdir != nil {
+		var err error
+		if dir, err = c.agent.Workdir(c.id); err != nil {
+			log.Print(err)
+			http.Error(w, "compaction failed", http.StatusInternalServerError)
+			return
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Minute)
+	defer cancel()
+	_, system, err := c.compose("", false)
+	if err != nil {
+		log.Print(err)
+		http.Error(w, "compaction failed", http.StatusInternalServerError)
+		return
+	}
+	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: "/compact", SessionID: session, Dir: dir, System: system}, func(string) {})
+	if err != nil {
+		log.Print(err)
+		http.Error(w, "compaction failed", http.StatusBadGateway)
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if reply.SessionID != "" {
+		c.SessionID = reply.SessionID
+	}
+	if err := c.save(); err != nil {
+		log.Print(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

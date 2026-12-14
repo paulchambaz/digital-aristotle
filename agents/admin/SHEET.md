@@ -5,8 +5,12 @@ qui la lit avant d'apprendre ses cartes.
 
 - Source unique : le passage du livre donné dans la demande. N'invente rien, n'ajoute rien
   que tu sais par ailleurs. N'utilise aucun outil.
-- Concise : 1 à 2 pages. Seulement ce que dit le livre pour ce nœud, dans son ordre, chaque
-  règle en une ligne. Pas de remplissage.
+- Complète : la fiche remplace la lecture du passage. Reprends TOUTES les règles, TOUS les
+  paradigmes, TOUTES les exceptions et remarques du passage, dans son ordre, avec leurs exemples
+  latins et leur traduction. Rien ne doit manquer : un élève qui n'a lu que la fiche doit pouvoir
+  répondre à toute question sur le passage. Reformule pour être clair, ne résume pas.
+- Une partie `==` par grand point du passage, avec en dessous les règles une à une ; mets le renvoi
+  `#sect(n)` à l'intérieur du bloc `#regle[]` ou `#remarque[]` qu'il concerne.
 - Paradigmes en tableaux `#paradigme(("", "Singulier", "Pluriel"), ("Nom.", "rosa", "rosae"))`,
   règles dans `#regle[]`, remarques dans `#remarque[]`, renvois au livre avec `#sect(n)`.
 - Titres de niveau `==` pour les parties.

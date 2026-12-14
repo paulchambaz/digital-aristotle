@@ -122,6 +122,7 @@ func TestAccounts(t *testing.T) {
 
 	// The earlier work is now the admin's.
 	admin.do("GET", "/c/latin/progress/"+first, nil, 200, "Sous-compétences", `href="/c/latin/progress/`+first+`/sheet"`)
+	admin.do("GET", "/c/latin/lessons", nil, 200, "Tous les cours", `href="/c/latin/progress/`+first+`/sheet"`, `href="/c/latin/lessons"`)
 	if _, err := os.Stat(filepath.Join(data, "backup-before-accounts", "progress.db")); err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +130,11 @@ func TestAccounts(t *testing.T) {
 		t.Fatal("not moved")
 	}
 	admin.do("GET", "/c/latin", nil, 200, `href="/c/latin/tutor"`)
+	// The home page carries the 3D mascot, and its files are served.
+	admin.do("GET", "/c/latin/", nil, 200, `data-mascot3d`, `/assets/mascot/boot.js`)
+	for _, f := range []string{"boot.js", "stage.js", "celpipeline.js", "mascot3d.js", "three.module.min.js", "GLTFLoader.js", "BufferGeometryUtils.js", "aristotle.glb"} {
+		admin.do("GET", "/assets/mascot/"+f, nil, 200)
+	}
 
 	child.do("POST", "/signup", signup("lea", invite(false)), 200, "Aucune matière")
 	child.do("GET", "/c/latin/", nil, 404)

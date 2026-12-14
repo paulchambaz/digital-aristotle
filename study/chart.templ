@@ -97,17 +97,16 @@ templ mapPage(m Map) {
 	@web.Layout("Carte") {
 		@web.Nav()
 		<main id="contenu" class="page">
-			<div class="flex flex-wrap items-end justify-between gap-4">
+			<div class="flex flex-col gap-3">
 				<div>
-					<p class="eyebrow">Carte</p>
-					<h1 class="title mt-1">{ fmt.Sprintf("%d étoiles allumées", m.Mastered) }<span class="text-ink-3">{ " " }sur { fmt.Sprint(len(m.Nodes)) }</span></h1>
+					<h1 class="title">{ fmt.Sprintf("%d leçons maîtrisées", m.Mastered) }<span class="text-ink-3">{ " " }sur { fmt.Sprint(len(m.Nodes)) }</span></h1>
 				</div>
 				<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
-					<li><span class="legend-dot" style="background:#f2c46d"></span> maîtrisée</li>
-					<li><span class="legend-dot" style="background:#a78bfa"></span> à réviser</li>
-					<li><span class="legend-dot" style="background:#7aa7ff"></span> en cours</li>
-					<li><span class="legend-dot border" style="background:#e7ebf7"></span> disponible</li>
-					<li><span class="legend-dot" style="background:#4a5276"></span> verrouillée</li>
+					<li><span class="legend-dot" style="background:var(--success)"></span> maîtrisée ✓</li>
+					<li><span class="legend-dot" style="background:var(--lilac)"></span> à réviser ↻</li>
+					<li><span class="legend-dot" style="background:var(--accent)"></span> en cours</li>
+					<li><span class="legend-dot" style="background:var(--gold)"></span> disponible ▶</li>
+					<li><span class="legend-dot" style="background:var(--ink-3)"></span> verrouillée</li>
 				</ul>
 			</div>
 			{{ hx, hy := hereAt(m) }}
@@ -119,16 +118,16 @@ templ mapPage(m Map) {
 					<button type="button" data-home aria-label="Revenir à ma position">◎</button>
 				</div>
 				<div class="panel" data-panel hidden>
-					<p class="eyebrow" data-panel-status style="color:#aab3d4"></p>
-					<p class="mt-1 font-serif text-xl font-semibold" data-panel-title></p>
-					<p class="mt-1 text-sm" data-panel-note style="color:#aab3d4"></p>
+					<p class="text-sm font-bold text-ink-2" data-panel-status></p>
+					<p class="mt-1 text-lg font-extrabold" data-panel-title></p>
+					<p class="mt-1 text-sm text-ink-2" data-panel-note></p>
 					<p class="mt-3 flex items-center gap-3">
 						<a class="cta !px-4 !py-2 !text-sm" data-panel-link href="#">Ouvrir la leçon</a>
-						<button type="button" class="text-sm underline" data-panel-close style="color:#aab3d4">Fermer</button>
+						<button type="button" class="text-sm font-bold text-ink-2 underline" data-panel-close>Fermer</button>
 					</p>
 				</div>
 			</div>
-			<p class="mt-3 text-sm text-ink-3">Glisse pour te déplacer, molette ou pincement pour zoomer, touche une étoile pour voir ses prérequis.</p>
+			<p class="mt-3 text-sm text-ink-3">Glisse pour te déplacer, molette ou pincement pour zoomer, touche une leçon pour voir ses prérequis.</p>
 			<noscript>
 				<p class="mt-3 text-ink-2">Sans JavaScript, la carte n'est pas déplaçable : utilise <a class="underline" href={ web.Link(ctx, "/progress") }>la liste des progrès</a>.</p>
 			</noscript>
@@ -137,18 +136,7 @@ templ mapPage(m Map) {
 }
 
 templ drawing(m Map) {
-	{{ reach := float64(len(m.Rings))*ringStep + 190 }}
-	<svg viewBox={ fmt.Sprintf("%s %s %s %s", f(m.MinX), f(m.MinY), f(m.Width), f(m.Height)) } data-svg data-box={ fmt.Sprintf("%s %s %s %s", f(m.MinX), f(m.MinY), f(m.Width), f(m.Height)) } role="group" aria-label="Carte du ciel : une étoile par leçon">
-		<defs>
-			<radialGradient id="aura">
-				<stop offset="0" stop-color="#f2c46d" stop-opacity="0.28"></stop>
-				<stop offset="1" stop-color="#f2c46d" stop-opacity="0"></stop>
-			</radialGradient>
-		</defs>
-		for _, st := range m.Stars {
-			<circle class="star" cx={ f(st.X) } cy={ f(st.Y) } r={ f(st.R) }></circle>
-		}
-		<circle r={ f(reach * 0.5) } fill="url(#aura)"></circle>
+	<svg viewBox={ fmt.Sprintf("%s %s %s %s", f(m.MinX), f(m.MinY), f(m.Width), f(m.Height)) } data-svg data-box={ fmt.Sprintf("%s %s %s %s", f(m.MinX), f(m.MinY), f(m.Width), f(m.Height)) } role="group" aria-label="Carte des leçons">
 		for _, r := range m.Rings {
 			<circle class="ring" r={ f(r) }></circle>
 		}

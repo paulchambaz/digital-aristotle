@@ -13,42 +13,115 @@ type question struct {
 	Name   string
 	Deck   string
 	Card   flash.CardState
-	Counts *flash.Counts // nil after a failed grading
 	Answer string
 	Error  string
-	// Done: nothing new nor due is left in the deck.
-	Done     bool
-	Learning int
+	Tally tally
 }
 
 type result struct {
 	Name, Deck, Concept, Answer, Reference, Note string
 	Correct                                bool
+	Phase   string
+	Days    float64
+	Session bool
+	Tally   tally
 }
 
 templ page(title string) {
 	@web.Layout(title) {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			<h1 class="title mb-6">{ title }</h1>
 			{ children... }
 		</main>
 	}
 }
 
-// session is the frame of a review: little around the card.
-templ session(name, back string) {
+templ pile(t tally) {
+	if t.Left > 0 {
+		<div class="pile" style={ pileStyle(t) }>
+			<div class="pile-3d">
+				<div class="pile-side pile-front"></div>
+				<div class="pile-top"></div>
+			</div>
+			<button type="button" class="pile-hit" data-board-open aria-label={ plural(t.Left) + " : voir le tas" }></button>
+		</div>
+	}
+}
+
+templ board(t tally) {
+	<div class="board" data-board hidden role="dialog" aria-label="Les cartes qui restent">
+		<div class="board-bar">
+			<button type="button" class="ghost !px-4 !py-2" data-board-close aria-label="Fermer">✕</button>
+			<span class="text-lg font-extrabold text-ink-2">{ plural(t.Left) }</span>
+		</div>
+		<div class="board-cols">
+			for _, c := range t.Board {
+				<button type="button" class="tcard" aria-pressed="false">
+					<span class="tcard-in">
+						<span class="flash face tcard-front whitespace-pre-wrap">{ c.Concept }</span>
+						<span class="flashback face tcard-back md !whitespace-normal">@templ.Raw(c.Reference)</span>
+					</span>
+					<span class="gomette" title={ stages[c.Stage] } style={ templ.SafeCSS("background:" + dots[c.Stage]) }></span>
+				</button>
+			}
+		</div>
+	</div>
+}
+
+func plural(n int) string {
+	if n < 2 {
+		return fmt.Sprintf("%d carte dans le tas", n)
+	}
+	return fmt.Sprintf("%d cartes dans le tas", n)
+}
+
+func pileStyle(t tally) templ.SafeCSS {
+	return templ.SafeCSS(fmt.Sprintf("--n:%d;--frac:%.4f", t.Left, min(1, float64(t.Left)/float64(max(1, t.Total)))))
+}
+
+templ session(name string, t tally) {
 	@web.Layout(name) {
-		@web.Nav()
-		<main id="contenu" class="page narrow">
-			<p class="mb-5 flex items-center justify-between text-sm text-ink-3">
-				<a class="hover:text-foreground" href={ web.Link(ctx, "/cards") }>← Cartes</a>
-				<span class="truncate pl-4">{ name }</span>
+		<main id="contenu" class="page flex h-dvh flex-col !pt-3 !pb-4 md:!pt-4 md:!pb-4">
+			<p class="mb-2 flex shrink-0 items-center gap-4">
+				<a class="ghost !px-4 !py-2" href={ web.Link(ctx, "/cards") } aria-label="Quitter la séance">✕</a>
+				<span class="truncate text-lg font-extrabold text-ink-2">{ name }</span>
 			</p>
-			{ children... }
+			<div class="min-h-0 flex-[3]"></div>
+			<div class="mx-auto flex w-full max-w-[40rem] shrink-0 flex-col">
+				@pile(t)
+				<p class="mb-6 flex shrink-0 flex-wrap justify-center gap-2 text-sm">
+					if t.New > 0 {
+						<span class="chip"><span class="legend-dot" style="background:var(--accent)"></span>{ fmt.Sprintf("%d nouvelles", t.New) }</span>
+					}
+					if t.Learning > 0 {
+						<span class="chip"><span class="legend-dot" style="background:var(--lilac)"></span>{ fmt.Sprintf("%d en apprentissage", t.Learning) }</span>
+					}
+					if t.Due > 0 {
+						<span class="chip"><span class="legend-dot" style="background:var(--gold)"></span>{ fmt.Sprintf("%d à revoir", t.Due) }</span>
+					}
+				</p>
+				{ children... }
+			</div>
+			<div class="min-h-0 flex-1"></div>
+			@board(t)
+			<script src="/assets/cards.js"></script>
 		</main>
 	}
 }
+
+type tally struct {
+	New, Learning, Due, Left, Total int
+	Board []tile
+}
+
+type tile struct {
+	Concept, Reference string
+	Stage              int
+}
+
+var stages = [3]string{"Nouvelle", "En apprentissage", "À revoir"}
+var dots = [3]string{"var(--accent)", "var(--lilac)", "var(--gold)"}
 
 type entry struct{ Deck, Name, Detail string }
 
@@ -72,9 +145,16 @@ templ listPage(due, fresh, available []entry) {
 			<h2 class="h2 !mt-0">À revoir maintenant</h2>
 			@entries(due)
 		} else if len(fresh) > 0 {
-			<p class="verdict ok flex items-center gap-3">@web.Icon("check") Tout est à jour. Reviens demain.</p>
+			<div class="verdict ok flex items-center gap-4">@web.MascotHead("h-16 w-16 shrink-0") Tout est à jour. Reviens demain !</div>
 		} else if len(available) == 0 {
-			<p class="card text-ink-2">Aucune carte pour l'instant. Elles s'ouvrent avec les leçons : commence par la prochaine étape de l'accueil.</p>
+			<div class="card flex items-center gap-5">
+				@web.Mascot("h-24 w-18 shrink-0")
+				<div>
+					<p class="font-extrabold">Rien à réviser pour l'instant.</p>
+					<p class="mt-1 text-ink-2">Les cartes arrivent avec les leçons. On commence par l'accueil.</p>
+					<a class="cta mt-4" href={ web.Link(ctx, "/") }>Aller à l'accueil</a>
+				</div>
+			</div>
 		}
 		if len(available) > 0 {
 			<h2 class="h2">À commencer</h2>
@@ -92,54 +172,85 @@ templ listPage(due, fresh, available []entry) {
 }
 
 templ questionPage(q question) {
-	@session(q.Name, "") {
-		if q.Counts != nil {
-			<p class="mb-5 flex flex-wrap gap-2 text-sm">
-				<span class="chip"><span class="legend-dot" style="background:var(--accent)"></span>{ fmt.Sprintf("%d nouvelles", q.Counts.New) }</span>
-				<span class="chip"><span class="legend-dot" style="background:var(--lilac)"></span>{ fmt.Sprintf("%d en apprentissage", q.Counts.Learning) }</span>
-				<span class="chip"><span class="legend-dot" style="background:var(--gold)"></span>{ fmt.Sprintf("%d dues", q.Counts.Due) }</span>
-			</p>
-		}
-		if q.Done {
-			<p class="verdict ok mb-5" role="status">
-				Séance terminée : rien de dû pour l'instant.
-				if q.Learning > 0 {
-					{ fmt.Sprintf("Encore %d cartes en apprentissage.", q.Learning) }
-				}
-				<a class="underline" href={ web.Link(ctx, "/") }>Retour à l'accueil</a>
-			</p>
-		}
-		<div class="flash rise whitespace-pre-wrap">{ q.Card.Concept }</div>
+	@session(q.Name, q.Tally) {
+		<div class="stage"><div class="deck">
+			<div class="pcard" data-deal>
+				<div class="pcard-in">
+					<div class="flash face front whitespace-pre-wrap">{ q.Card.Concept }</div>
+					<div class="face cardback" aria-hidden="true"></div>
+				</div>
+			</div>
+		</div></div>
 		if q.Error != "" {
-			<p class="verdict no mt-4" role="alert">{ q.Error }</p>
+			<p class="verdict no mt-3 shrink-0" role="alert">{ q.Error }</p>
 		}
-		<form class="mt-4 flex flex-col gap-3" method="post" action={ web.Link(ctx, "/cards/" + q.Deck) } data-enter-submit>
+		<form class="mx-auto mt-7 flex min-h-32 w-full max-w-[36rem] shrink-0 flex-col gap-2" method="post" action={ web.Link(ctx, "/cards/" + q.Deck) } data-enter-submit>
 			<input type="hidden" name="card_id" value={ fmt.Sprint(q.Card.ID) }/>
 			<input type="hidden" name="reps" value={ fmt.Sprint(q.Card.Reps) }/>
-			@textarea.Textarea(textarea.Props{Name: "answer", Value: q.Answer, Placeholder: "Ta réponse", Rows: 3, Class: "input", Attributes: templ.Attributes{"required": true, "autofocus": true, "aria-label": "Réponse", "spellcheck": "false"}})
+			@textarea.Textarea(textarea.Props{Name: "answer", Value: q.Answer, Placeholder: "Ta réponse", Rows: 2, Class: "input min-h-16", Attributes: templ.Attributes{"required": true, "autofocus": true, "aria-label": "Réponse", "spellcheck": "false"}})
 			<div class="flex items-center justify-between gap-3">
 				<span class="hidden text-xs text-ink-3 [@media(pointer:fine)]:inline">Entrée pour valider, Maj+Entrée pour une ligne de plus</span>
-				<button class="cta ml-auto" type="submit">Valider @web.Icon("arrow")</button>
+				<button class="cta w-full sm:ml-auto sm:w-auto" type="submit">Valider</button>
 			</div>
 		</form>
 	}
 }
 
+templ donePage(name, deck string, learning int, next way) {
+	@web.Layout(name) {
+		<main id="contenu" class="page">
+			<p class="mb-6 flex items-center gap-4">
+				<a class="ghost !px-4 !py-2" href={ web.Link(ctx, "/cards") } aria-label="Retour aux cartes">✕</a>
+				<span class="truncate text-lg font-extrabold text-ink-2">{ name }</span>
+			</p>
+			<div class="verdict ok mx-auto flex max-w-[36rem] items-center gap-4">
+				@web.MascotHead("h-16 w-16 shrink-0")
+				<div>
+					<p class="text-lg font-extrabold">Plus aucune carte pour l'instant.</p>
+					if learning > 0 {
+						<p class="mt-1 font-normal">{ fmt.Sprintf("%d en apprentissage reviendront plus tard.", learning) }</p>
+					} else {
+						<p class="mt-1 font-normal">Tout ce paquet est su : reviens quand des cartes seront à revoir.</p>
+					}
+				</div>
+			</div>
+			<div class="mx-auto mt-6 flex max-w-[36rem] flex-col gap-3">
+				<a class="cta w-full" href={ web.Link(ctx, next.Path) } autofocus>{ next.Label }</a>
+				if next.Path != "/" {
+					<a class="ghost w-full text-center" href={ web.Link(ctx, "/") }>Retour à l'accueil</a>
+				}
+				<form method="post" action={ web.Link(ctx, "/cards/" + deck + "/reset") } onsubmit="return confirm('Tout réapprendre depuis le début ?')">
+					<button class="ghost w-full" type="submit">Recommencer ce paquet</button>
+				</form>
+			</div>
+		</main>
+	}
+}
+
 templ resultPage(r result) {
-	@session(r.Name, "") {
-		<div class="flash rise whitespace-pre-wrap !py-8">{ r.Concept }</div>
-		if r.Correct {
-			<p class="verdict ok mt-4 flex items-center gap-3">@web.Icon("check") Juste <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
-		} else {
-			<p class="verdict no mt-4 flex items-center gap-3">✕ Raté <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
-		}
-		<h2 class="eyebrow mt-6 mb-1">Ta réponse</h2>
-		<p class="tile whitespace-pre-wrap">{ r.Answer }</p>
-		<h2 class="eyebrow mt-4 mb-1">Référence</h2>
-		<div class="md tile">
-			@templ.Raw(r.Reference)
+	@session(r.Name, r.Tally) {
+		<div class="stage"><div class="deck">
+			<div class="pcard" data-card data-ok={ fmt.Sprint(r.Correct) } data-phase={ r.Phase } data-days={ fmt.Sprint(r.Days) } data-session={ fmt.Sprint(r.Session) }>
+				<div class="pcard-in">
+					<div class="flash face front whitespace-pre-wrap">{ r.Concept }</div>
+					<div class="flashback face back">
+						if r.Correct {
+							<p class="verdict ok flex items-center gap-3 !py-2 !text-lg">@web.Icon("check") Juste <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
+						} else {
+							<p class="verdict no flex items-center gap-3 !py-2 !text-lg">✕ Raté <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
+						}
+						<p class="mt-4 text-center text-2xl leading-snug font-semibold">{ r.Concept }</p>
+						<p class="eyebrow mt-4 mb-1">Ta réponse</p>
+						<p class="whitespace-pre-wrap">{ r.Answer }</p>
+						<p class="eyebrow mt-4 mb-1">Référence</p>
+						<div class="md !font-sans">@templ.Raw(r.Reference)</div>
+					</div>
+				</div>
+			</div>
+		</div></div>
+		<div class="mx-auto mt-7 min-h-32 w-full max-w-[36rem] shrink-0">
+			<a class="cta w-full" href={ web.Link(ctx, "/cards/" + r.Deck) } data-next autofocus>Continuer</a>
 		</div>
-		<a class="cta mt-6 w-full" href={ web.Link(ctx, "/cards/" + r.Deck) } autofocus>Continuer @web.Icon("arrow")</a>
 	}
 }
 
@@ -154,7 +265,6 @@ templ refusedPage(deck, reason string, gate Gate) {
 	}
 }
 
-// Todos lists what opens the gate, each with its deck.
 templ Todos(todos []Todo) {
 	<ul class="flex flex-col gap-1">
 		for _, t := range todos {

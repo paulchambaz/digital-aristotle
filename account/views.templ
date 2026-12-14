@@ -12,8 +12,8 @@ templ page(title string, signedIn bool) {
 		if signedIn {
 			@web.TopNav()
 		}
-		<main id="contenu" class="page medium">
-			<h1 class="title mb-6">{ title }</h1>
+		<main id="contenu" class="page">
+			<h1 class="title mb-6 text-center">{ title }</h1>
 			{ children... }
 		</main>
 	}
@@ -86,16 +86,18 @@ templ signupPage(name, code, reason string) {
 	}
 }
 
+templ courseCard(c Course) {
+	<a class="hero group flex flex-col items-center !p-6 text-center transition-transform hover:-translate-y-0.5" href={ templ.SafeURL("/c/" + c.Name + "/") }>
+		<img class="h-28 w-28" src={ "/assets/courses/" + c.Name + ".png" } alt="" width="112" height="112" loading="lazy"/>
+		<span class="mt-4 block text-3xl font-semibold">{ c.Title }</span>
+		<span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-gold-ink">Ouvrir @web.Icon("arrow")</span>
+	</a>
+}
+
 templ courseList(courses []Course) {
-	<ul class="grid gap-4 sm:grid-cols-2">
+	<ul class="flex flex-wrap justify-center gap-4">
 		for _, c := range courses {
-			<li>
-				<a class="hero group block !p-6 transition-transform hover:-translate-y-0.5" href={ templ.SafeURL("/c/" + c.Name + "/") }>
-					<span class="text-gold">@web.Icon("star")</span>
-					<span class="mt-6 block font-serif text-2xl font-semibold">{ c.Title }</span>
-					<span class="mt-4 inline-flex items-center gap-2 text-sm text-gold-ink">Ouvrir le ciel @web.Icon("arrow")</span>
-				</a>
-			</li>
+			<li class="w-full sm:w-72">@courseCard(c)</li>
 		}
 	</ul>
 }
@@ -111,23 +113,29 @@ templ coursesPage(courses []Course) {
 
 templ accountPage(u User, courses []Course, reason string) {
 	@page("Compte de "+u.Name, true) {
-		<h2 class="h2">Matières</h2>
-		if len(courses) == 0 {
-			<p class="text-ink-3">Aucune.</p>
-		}
-		@courseList(courses)
-		<h2 class="h2">Changer de mot de passe</h2>
-		@problem(reason)
-		<form class="flex max-w-sm flex-col gap-3" method="post" action="/account/password">
-			@field("old", "Mot de passe actuel", "password", "", "current-password")
-			@field("password", "Nouveau mot de passe", "password", "", "new-password")
-			@submit("Changer")
-		</form>
-		<form class="mt-8" method="post" action="/logout">
-			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary}) {
-				Se déconnecter
+		<div class="mx-auto max-w-md">
+			<h2 class="h2">Matières</h2>
+			if len(courses) == 0 {
+				<p class="text-ink-3">Aucune.</p>
 			}
-		</form>
+			<ul class="flex flex-col gap-4">
+				for _, c := range courses {
+					<li>@courseCard(c)</li>
+				}
+			</ul>
+			<h2 class="h2">Changer de mot de passe</h2>
+			@problem(reason)
+			<form class="flex flex-col gap-3" method="post" action="/account/password">
+				@field("old", "Mot de passe actuel", "password", "", "current-password")
+				@field("password", "Nouveau mot de passe", "password", "", "new-password")
+				@submit("Changer")
+			</form>
+			<form class="mt-8 flex justify-center" method="post" action="/logout">
+				@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary}) {
+					Se déconnecter
+				}
+			</form>
+		</div>
 	}
 }
 

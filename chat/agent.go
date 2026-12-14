@@ -1,11 +1,14 @@
 package chat
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"path"
 	"strings"
+
+	"github.com/a-h/templ"
 )
 
 // Agent is a Claude with its own instructions, skill and working directory.
@@ -26,6 +29,23 @@ type Agent struct {
 	// conversation: what may change after the session has started. first is set
 	// until the session exists.
 	Context func(id string, first bool) (string, error)
+	// Start, if set, makes the agent speak first: it is sent as a hidden
+	// message when an empty conversation opens.
+	Start string
+	// Speaker is how the page calls the agent while it answers; "Claude" by default.
+	Speaker string
+	// Anims, if set, are the reactions an answer may start with, as <anim=name>.
+	Anims []string
+	// After, if set, gives a fragment sent to the page after each turn, to
+	// refresh what the turn may have changed.
+	After func(ctx context.Context, id string) (templ.Component, error)
+}
+
+func (a Agent) speaker() string {
+	if a.Speaker == "" {
+		return "Claude"
+	}
+	return a.Speaker
 }
 
 // LoadAgent reads <name>/AGENTS.md and the optional <name>/SKILL.md. Dir is left

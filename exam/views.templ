@@ -76,7 +76,7 @@ templ nodes(ids []string, titles map[string]string) {
 templ page(title string) {
 	@web.Layout(title) {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			<h1 class="title mb-6">{ title }</h1>
 			{ children... }
 		</main>
@@ -122,7 +122,10 @@ templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string)
 				</form>
 			</details>
 		} else if !s.Complete {
-			<p class="text-ink-3">Aucune leçon travaillée : rien à examiner pour l'instant.</p>
+			<div class="card flex items-center gap-5">
+				@web.MascotHead("h-20 w-24 shrink-0")
+				<p class="font-bold">Aucune leçon travaillée : rien à examiner pour l'instant.</p>
+			</div>
 		}
 		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) {
 			<h2 class="h2">Passés</h2>

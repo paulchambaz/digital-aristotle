@@ -70,17 +70,18 @@
       #stack(dir: ltr, university, h(1fr), [#context counter(page).display("1")], h(1fr), reference)
     ],
   )
-  show heading.where(level: 2): it => block(width: 100%)[
+  // Export HTML : de vrais titres, le style est celui du site.
+  show heading.where(level: 2): it => if html-export { html.elem("h2", it.body) } else { block(width: 100%)[
     #v(0.3cm)
     #set align(center)
     #set text(13pt, weight: 500)
     #smallcaps(if it.numbering != none [#counter(heading).display() -- #it.body] else [#it.body])
     #v(0.2cm)
-  ]
-  show heading.where(level: 3): it => text(size: 11pt, weight: "regular", style: "italic",
-    if it.numbering != none [#counter(heading).display(). #it.body.] else [#it.body.])
-  show heading.where(level: 4): it => text(size: 11pt, weight: "regular", style: "italic",
-    h(1em) + [(] + it.body + [)])
+  ] }
+  show heading.where(level: 3): it => if html-export { html.elem("h3", it.body) } else { text(size: 11pt, weight: "regular", style: "italic",
+    if it.numbering != none [#counter(heading).display(). #it.body.] else [#it.body.]) }
+  show heading.where(level: 4): it => if html-export { html.elem("h4", it.body) } else { text(size: 11pt, weight: "regular", style: "italic",
+    h(1em) + [(] + it.body + [)]) }
 
   show align: it => if html-export { it.body } else { it }
   show pad: it => if html-export { it.body } else { it }
@@ -97,18 +98,19 @@
 }
 
 // ---- blocs de cours ---------------------------------------------------
-#let regle(body) = block(width: 100%, inset: 8pt, stroke: .5pt + black, breakable: true)[
+#let bloc(classe, etiquette, body) = html.elem("div", attrs: (class: classe, data-label: etiquette), body)
+#let regle(body) = if html-export { bloc("regle", "Règle", body) } else { block(width: 100%, inset: 8pt, stroke: .5pt + black, breakable: true)[
   #text(weight: "bold")[Règle.] #body
-]
-#let remarque(body) = block(width: 100%, inset: (left: 10pt, y: 3pt), stroke: (left: .5pt + black), breakable: true)[
+] }
+#let remarque(body) = if html-export { bloc("remarque", "Remarque", body) } else { block(width: 100%, inset: (left: 10pt, y: 3pt), stroke: (left: .5pt + black), breakable: true)[
   #emph[Remarque.] #body
-]
-#let notes(body) = block(width: 100%, inset: 1em, stroke: (dash: "dashed"), breakable: true)[#emph[Théorie.] #body]
+] }
+#let notes(body) = if html-export { bloc("remarque", "Théorie", body) } else { block(width: 100%, inset: 1em, stroke: (dash: "dashed"), breakable: true)[#emph[Théorie.] #body] }
 
 // ---- latin ----------------------------------------------------------
 #let lat(body) = emph(body)                       // un mot ou une phrase latine
 #let tr(body) = [« #body »]                       // traduction
-#let sect(n) = text(size: 9pt, weight: "bold")[§ #n]  // renvoi à un paragraphe du livre
+#let sect(n) = if html-export { html.elem("span", attrs: (class: "sect"), [§ #n]) } else { text(size: 9pt, weight: "bold")[§ #n] }  // renvoi à un paragraphe du livre
 
 // Tableau de paradigme : #paradigme(("", "Singulier", "Pluriel"), ("Nom.", "rosa", "rosae"), ...)
 #let paradigme(head, ..rows) = {
@@ -120,7 +122,7 @@
     table.header(..head.map(h => strong(h))),
     ..rows.pos().flatten().enumerate().map(((i, c)) => if calc.rem(i, head.len()) == 0 { c } else { emph(c) }),
   )
-  if html-export { t } else { align(center, t) }
+  if html-export { html.elem("div", attrs: (class: "paradigme"), t) } else { align(center, t) }
 }
 
 // ---- exercices et examens -----------------------------------------------

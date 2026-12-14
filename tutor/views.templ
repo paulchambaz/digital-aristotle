@@ -4,18 +4,23 @@ import (
 	"digital-aristotle/chat"
 	"digital-aristotle/cards"
 	"digital-aristotle/study"
+	"digital-aristotle/viz"
 	"digital-aristotle/web"
 )
 
-templ page(node study.Node, chat templ.Component, reason string, todo []cards.Todo) {
+templ page(node study.Node, skills []study.Skill, chat templ.Component, reason string, todo []cards.Todo) {
 	@web.Layout(node.Title) {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			<h1 class="title mb-6">{ node.Title }</h1>
 			<p class="mb-3 flex gap-4 text-sm text-ink-3">
 				<a class="underline" href={ web.Link(ctx, "/progress/" + node.ID + "/sheet") }>Fiche</a>
 				<a class="underline" href={ web.Link(ctx, "/progress/" + node.ID) }>La leçon</a>
 			</p>
+			if chat != nil {
+				@web.MascotReacting("tutor-aristotle")
+				@skillsCard(skills, false)
+			}
 			if chat != nil {
 				@chat
 			} else {
@@ -28,11 +33,11 @@ templ page(node study.Node, chat templ.Component, reason string, todo []cards.To
 // locked greys the tutor out and puts a card in front of it saying what to do.
 templ locked(reason string, todo []cards.Todo) {
 	<div class="relative">
-		<div class="pointer-events-none select-none opacity-40 grayscale blur-[1px]">
+		<div class="pointer-events-none select-none opacity-50">
 			@chat.Idle()
 		</div>
 		<div class="absolute inset-x-0 top-6 mx-auto w-full max-w-md rounded-2xl border bg-surface p-5 shadow-lg">
-			<h2 class="mb-1 font-serif text-lg font-semibold">Le tuteur n'est pas encore ouvert</h2>
+			<h2 class="mb-1 text-lg font-extrabold">Le tuteur n'est pas encore ouvert</h2>
 			<p class="mb-3 text-ink-2">{ reason }</p>
 			@cards.Todos(todo)
 		</div>
@@ -43,9 +48,30 @@ templ locked(reason string, todo []cards.Todo) {
 templ blocked(reason string, todo []cards.Todo) {
 	@web.Layout("Tuteur") {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			<h1 class="title mb-6">Tuteur</h1>
 			@locked(reason, todo)
 		</main>
 	}
+}
+
+func levels(skills []study.Skill) []viz.Level {
+	out := make([]viz.Level, len(skills))
+	for i, k := range skills {
+		out[i] = viz.Level{Label: k.Name, Value: k.Level}
+	}
+	return out
+}
+
+// skillsCard is the radar of the levels; the tutor refreshes it after each turn.
+templ skillsCard(skills []study.Skill, swap bool) {
+	<div id="tutor-skills" hx-swap-oob?={ swap }>
+		if len(skills) >= 3 {
+			<section class="card mb-6">
+				<h2 class="font-extrabold">Où tu en es</h2>
+				<p class="mb-2 text-sm text-ink-2">Niveau de chaque sous-compétence sur 5. Le contour doré, c'est l'objectif : 4 partout.</p>
+				@viz.Skills(levels(skills))
+			</section>
+		}
+	</div>
 }

@@ -11,7 +11,7 @@ require github.com/yuin/goldmark v1.8.7
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/paulchambaz/flash v0.1.0
+	github.com/paulchambaz/flash v0.1.2
 	golang.org/x/text v0.39.0
 	modernc.org/sqlite v1.53.0
 )

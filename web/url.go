@@ -54,6 +54,9 @@ func current(ctx context.Context, path string) bool {
 	if strings.HasSuffix(at, "/tutor") {
 		return strings.HasSuffix(path, "/tutor")
 	}
+	if strings.HasSuffix(at, "/sheet") {
+		return strings.HasSuffix(path, "/lessons")
+	}
 	if path == of(ctx).base+"/" || path == "/" {
 		return at == path
 	}

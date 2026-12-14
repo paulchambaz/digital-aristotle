@@ -64,6 +64,8 @@ func New(c Asker, dir, prefix string, agents ...Agent) (*Service, error) {
 // Mount adds the routes of the service to mux.
 func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+s.prefix+"/{agent}/{id}/ws", s.socket)
+	mux.Handle("POST "+s.prefix+"/{agent}/{id}/compact",
+		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.compact)))
 	mux.Handle("POST "+s.prefix+"/{agent}/{id}/reset",
 		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.reset)))
 }
@@ -76,7 +78,7 @@ func (s *Service) Widget(agent, id string) templ.Component {
 		if err != nil {
 			return err
 		}
-		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.history(), c.busy()).Render(ctx, w)
+		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.agent.speaker(), c.history(), c.busy(), c.agent.Start != "" && c.empty() && !c.busy()).Render(ctx, w)
 	})
 }
 
@@ -163,15 +165,70 @@ const (
 type message struct {
 	Role string `json:"role"`
 	Text string `json:"text"`
-	HTML string `json:"-"` // rendered markdown of an assistant message
+	HTML string `json:"-"`              // rendered markdown of an assistant message
+	Anim string `json:"anim,omitempty"` // the reaction it started with
 }
 
 var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM)) // raw HTML stays disabled
 
+const savedMark = "[état enregistré]"
+
+// skillMap matches the lines of the skill map the tutor prints (« Nœud : … total : ██░░ 40 % »):
+// the page already shows that progress.
+var skillMap = regexp.MustCompile(`^\s*Nœud\s*:|[█░]{3,}\s*\d+\s*(/\s*5|%)`)
+
+// withoutMarks drops what the tutor prints for the log rather than for the student: the
+// "[état enregistré]" lines and the skill map, fenced or not. Their start, still streaming, is
+// hidden too.
+func withoutMarks(text string) string {
+	lines := strings.Split(text, "\n")
+	var out []string
+	for i := 0; i < len(lines); i++ {
+		l, t := lines[i], strings.TrimSpace(lines[i])
+		last := i == len(lines)-1
+		if strings.HasPrefix(t, "```") {
+			j := i + 1
+			for j < len(lines) && !strings.HasPrefix(strings.TrimSpace(lines[j]), "```") {
+				j++
+			}
+			if mapBlock(lines[i+1:min(j, len(lines))], j == len(lines)) {
+				i = j
+				continue
+			}
+			out = append(out, lines[i:min(j+1, len(lines))]...)
+			i = j
+			continue
+		}
+		if t == savedMark || skillMap.MatchString(l) || (last && t != "" && (strings.HasPrefix(savedMark, t) || strings.HasPrefix("Nœud", t))) {
+			continue
+		}
+		out = append(out, l)
+	}
+	return strings.TrimRight(strings.Join(out, "\n"), " \n")
+}
+
+// mapBlock tells whether the content of a fenced block is a skill map. An open block, still
+// streaming, is one as long as nothing in it says otherwise.
+func mapBlock(content []string, open bool) bool {
+	seen := false
+	for i, l := range content {
+		t := strings.TrimSpace(l)
+		switch {
+		case t == "":
+		case skillMap.MatchString(l):
+			seen = true
+		case open && i == len(content)-1 && (seen || strings.HasPrefix("Nœud", t)):
+		default:
+			return false
+		}
+	}
+	return seen || open
+}
+
 func view(m message) message {
 	if m.Role == roleAssistant {
 		var buf bytes.Buffer
-		if markdown.Convert([]byte(m.Text), &buf) == nil {
+		if markdown.Convert([]byte(withoutMarks(m.Text)), &buf) == nil {
 			m.HTML = buf.String()
 		}
 	}
@@ -179,6 +236,12 @@ func view(m message) message {
 }
 
 // busy reports whether a question is still waiting for its answer.
+func (c *conversation) empty() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.Messages) == 0
+}
+
 func (c *conversation) busy() bool {
 	if c.turn.TryLock() {
 		c.turn.Unlock()

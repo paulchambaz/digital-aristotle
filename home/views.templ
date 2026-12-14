@@ -61,87 +61,76 @@ templ page(d data) {
 		<main id="contenu" class="page">
 			<p class="eyebrow">{ d.Title }</p>
 			if d.Fresh {
-				<h1 class="title mt-1">Bienvenue. Allumons ton premier ciel.</h1>
-				<p class="lede">Chaque leçon que tu maîtrises devient une étoile. Voici comment ça marche, en trois gestes.</p>
-				<ol class="mt-6 grid gap-3 md:grid-cols-3">
-					@way("1", "book", "Lire", "Une fiche courte par leçon : on lit d'abord, on est interrogé ensuite.")
-					@way("2", "cards", "Retenir", "Des cartes à réviser : le site les représente juste avant que tu les oublies.")
-					@way("3", "chat", "Pratiquer", "Le tuteur t'interroge jusqu'à ce que tu maîtrises chaque sous-compétence.")
-				</ol>
+				<h1 class="title mt-1">Salve !</h1>
+				<p class="lede">Une leçon, c'est une fiche à lire, des cartes à retenir, puis le tuteur. On commence ici.</p>
 			} else if d.Streak > 1 {
-				<h1 class="title mt-1">{ fmt.Sprintf("%d jours de suite. On continue.", d.Streak) }</h1>
+				<h1 class="title mt-1">{ fmt.Sprintf("%d jours de suite, bravo !", d.Streak) }</h1>
 			} else {
-				<h1 class="title mt-1">Ta prochaine étape</h1>
+				<h1 class="title mt-1">Content de te revoir</h1>
 			}
-			<section class="hero mt-6 rise">
-				if !d.Gate.Open() {
-					<p class="eyebrow flex items-center gap-2" style="color:var(--gold-ink)">@web.Icon("cards") Avant d'avancer</p>
-					<h2 class="mt-2 font-serif text-2xl font-semibold md:text-3xl">{ plural(len(d.Gate.Todo), "révision t'attend", "révisions t'attendent") }</h2>
-					<p class="mt-2 max-w-xl text-ink-2">Termine-les : la suite du cours s'ouvre ensuite. Rien de nouveau tant que l'ancien n'est pas solide.</p>
-					<p class="mt-5"><a class="cta" href={ web.Link(ctx, "/cards/" + d.Gate.Todo[0].Deck) }>Commencer { d.Gate.Todo[0].Name } @web.Icon("arrow")</a></p>
-					<div class="mt-6">
-						@cards.Todos(d.Gate.Todo)
-					</div>
-				} else if d.Next != nil {
-					<p class="eyebrow flex items-center gap-2" style="color:var(--gold-ink)">@web.Icon("star") <span>{ d.Why }</span></p>
-					<h2 class="mt-2 font-serif text-2xl font-semibold md:text-3xl">{ d.Next.Node.Title }</h2>
-					<p class="mt-2 max-w-xl text-ink-2">{ why(d) }</p>
-					<p class="mt-5 flex flex-wrap items-center gap-4">
-						<a class="cta" href={ web.Link(ctx, "/progress/" + d.Next.Node.ID) }>
-							if d.Why == "À revoir" {
-								Réviser
-							} else if d.Why == "En cours" {
-								Reprendre
-							} else {
-								Commencer
-							}
-							@web.Icon("arrow")
-						</a>
-						<span class="flex items-center gap-1.5 text-sm text-ink-3">@web.Icon("clock") environ { fmt.Sprint(d.minutes()) } min</span>
-						if d.Deck.Exists && !d.Deck.Validated && d.Deck.Blocked == "" {
-							<span class="chip gold">{ plural(d.Deck.Remaining, "carte à apprendre", "cartes à apprendre") }</span>
+			<section class="hero mt-6">
+				<div class="flex items-center gap-5">
+					@web.Mascot("hidden h-64 w-48 shrink-0 sm:block")
+					<div class="min-w-0">
+						if !d.Gate.Open() {
+							<h2 class="text-2xl font-extrabold md:text-3xl">{ plural(len(d.Gate.Todo), "paquet à faire d'abord", "paquets à faire d'abord") }</h2>
+							<p class="mt-2 max-w-xl text-ink-2">Termine-le : la suite du cours s'ouvre ensuite.</p>
+							<p class="mt-5"><a class="cta" href={ web.Link(ctx, "/cards/" + d.Gate.Todo[0].Deck) }>Continuer</a></p>
+						} else if d.Next != nil {
+							<p class="eyebrow">{ d.Why }</p>
+							<h2 class="mt-1 text-2xl font-extrabold md:text-3xl">{ d.Next.Node.Title }</h2>
+							<p class="mt-2 max-w-xl text-ink-2">{ why(d) }</p>
+							<p class="mt-5 flex flex-wrap items-center gap-3">
+								<a class="cta" href={ web.Link(ctx, "/progress/" + d.Next.Node.ID) }>
+									if d.Why == "À revoir" {
+										Réviser
+									} else if d.Why == "En cours" {
+										Reprendre
+									} else {
+										Commencer
+									}
+								</a>
+								<span class="chip">environ { fmt.Sprint(d.minutes()) } min</span>
+								if d.Deck.Exists && !d.Deck.Validated && d.Deck.Blocked == "" {
+									<span class="chip gold">{ plural(d.Deck.Remaining, "carte à apprendre", "cartes à apprendre") }</span>
+								}
+							</p>
+						} else {
+							<h2 class="text-2xl font-extrabold md:text-3xl">Tout est maîtrisé pour l'instant</h2>
+							<p class="mt-2 max-w-xl text-ink-2">Passe un examen pour vérifier l'ensemble, ou attends les prochaines révisions.</p>
 						}
-					</p>
-				} else {
-					<p class="eyebrow">Rien à ouvrir</p>
-					<h2 class="mt-2 font-serif text-2xl font-semibold md:text-3xl">Toutes les leçons ouvertes sont maîtrisées</h2>
-					<p class="mt-2 max-w-xl text-ink-2">Passe un examen pour vérifier l'ensemble, ou attends les prochaines révisions.</p>
-				}
+					</div>
+				</div>
 			</section>
+			if !d.Gate.Open() && len(d.Gate.Todo) > 1 {
+				<div class="mt-2">
+					@cards.Todos(d.Gate.Todo)
+				</div>
+			}
 			if d.Exam != "" {
-				<a class="row mt-4 !border-accent/50" href={ web.Link(ctx, "/exams") }>
-					<span class="flex items-center gap-3 font-semibold">@web.Icon("award") <span>{ d.Exam }</span></span>
+				<a class="row mt-4" href={ web.Link(ctx, "/exams") }>
+					<span class="flex items-center gap-3">@web.Icon("award") <span>{ d.Exam }</span></span>
 					@web.Icon("arrow")
 				</a>
 			}
-			<div class="mt-6 grid gap-4 md:grid-cols-2">
-				<section class="card">
-					<h2 class="eyebrow mb-4">Aujourd'hui</h2>
-					@viz.Rings(d.rings(), fmt.Sprint(d.Activity.Today), "cartes revues")
-					<p class="mt-4 flex flex-wrap gap-2">
-						<span class={ "chip", templ.KV("gold", d.Streak > 0) }>@web.Icon("flame") <span>{ plural(d.Streak, "jour de suite", "jours de suite") }</span></span>
-						if d.Activity.Due > 0 {
-							<span class="chip review">{ plural(d.Activity.Due, "carte à revoir", "cartes à revoir") }</span>
-						}
-					</p>
-				</section>
-				<section class="card">
-					<h2 class="eyebrow mb-4">Prochain jalon</h2>
-					if d.Milestone != nil {
-						<p class="font-serif text-xl font-semibold">{ d.Milestone.Title }</p>
-						<p class="mt-1 text-sm text-ink-2">{ d.Milestone.Detail }</p>
-						<div class="bar mt-4"><i style={ fmt.Sprintf("width:%d%%", int(d.Milestone.Ratio()*100)) }></i></div>
-						<p class="mt-2 text-sm text-ink-3 tnum">{ fmt.Sprintf("%d sur %d", d.Milestone.Have, d.Milestone.Goal) }</p>
-					} else {
-						<p class="font-serif text-xl font-semibold">Tous les jalons sont atteints</p>
-					}
-					<p class="mt-5"><a class="text-sm text-gold-ink underline underline-offset-4" href={ web.Link(ctx, "/progress") }>Voir tous les progrès</a></p>
-				</section>
-			</div>
-			<section class="card mt-4">
-				<h2 class="eyebrow mb-3">Activité des 26 dernières semaines</h2>
-				@viz.Heatmap(d.Weeks)
+			<section class="card mt-8 flex flex-wrap justify-between gap-x-8 gap-y-3">
+				<p><span class="stat-n">{ fmt.Sprintf("%d/%d", d.Activity.Today, d.Activity.Today+d.Activity.Due) }</span> <span class="text-ink-2">cartes du jour</span></p>
+				<p><span class="stat-n">{ fmt.Sprintf("%d/%d", d.Mastered(), len(d.Views)) }</span> <span class="text-ink-2">leçons maîtrisées</span></p>
+				<p><span class="stat-n">{ fmt.Sprint(d.Streak) }</span> <span class="text-ink-2">jours de suite</span></p>
 			</section>
+			if d.Milestone != nil {
+				<section class="card mt-4">
+					<p class="flex items-baseline justify-between gap-4"><span class="font-extrabold">{ d.Milestone.Title }</span><span class="text-sm font-bold text-ink-3 tnum">{ fmt.Sprintf("%d sur %d", d.Milestone.Have, d.Milestone.Goal) }</span></p>
+					<p class="mt-1 text-sm text-ink-2">{ d.Milestone.Detail }</p>
+					<div class="bar mt-3"><i style={ fmt.Sprintf("width:%d%%", int(d.Milestone.Ratio()*100)) }></i></div>
+				</section>
+			}
+			if viz.Active(d.Weeks) {
+				<section class="card mt-4">
+					<h2 class="mb-3 font-extrabold">Activité des 26 dernières semaines</h2>
+					@viz.Heatmap(d.Weeks)
+				</section>
+			}
 			<p class="mt-6 text-sm text-ink-3">
 				if len(d.Gate.Known) > 0 {
 					<a class="underline" href={ web.Link(ctx, "/vocab") }>{ words(d.Gate) }</a>
@@ -153,17 +142,10 @@ templ page(d data) {
 	}
 }
 
-templ way(n, icon, title, text string) {
-	<li class="card tight">
-		<p class="flex items-center gap-2 font-serif text-lg font-semibold"><span class="text-gold-ink">@web.Icon(icon)</span> { n }. { title }</p>
-		<p class="mt-1 text-sm text-ink-2">{ text }</p>
-	</li>
-}
-
 templ vocabPage(known []cards.Word) {
 	@web.Layout("Vocabulaire connu") {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 		<h1 class="title mb-6">{ fmt.Sprintf("%d mots connus", len(known)) }</h1>
 		<dl class="flex flex-col gap-1.5">
 			for _, w := range known {

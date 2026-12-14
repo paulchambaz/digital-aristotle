@@ -1,6 +1,7 @@
 package viz
 
 import (
+	"strings"
 	"fmt"
 	"math"
 	"strconv"
@@ -17,7 +18,7 @@ templ Rings(rings []Ring, big, small string) {
 					<circle class="ringval" cx="80" cy="80" r={ f(radius) } stroke-width="11" stroke={ r.Color } stroke-dasharray={ dash(radius, r.Value) }></circle>
 				}
 			}
-			<text x="80" y="82" text-anchor="middle" class="tnum" fill="currentColor" style="font-family:var(--font-serif);font-size:30px;font-weight:600">{ big }</text>
+			<text x="80" y="82" text-anchor="middle" class="tnum" fill="currentColor" style="font-size:30px;font-weight:600">{ big }</text>
 			<text x="80" y="100" text-anchor="middle" class="axis">{ small }</text>
 		</svg>
 		<ul class="flex min-w-0 flex-col gap-2 text-sm">
@@ -51,12 +52,12 @@ templ Heatmap(weeks [][]Cell) {
 	<svg class="heat mx-auto w-full" style={ fmt.Sprintf("max-width:%dpx", (left+len(weeks)*pitch)*18/10) } viewBox={ fmt.Sprintf("0 0 %d %d", left+len(weeks)*pitch, top+7*pitch) } role="img" aria-label="Activité des dernières semaines">
 		for d, name := range []string{"L", "M", "M", "J", "V", "S", "D"} {
 			if d%2 == 0 {
-				<text class="axis" x="0" y={ strconv.Itoa(top + d*pitch + 10) } style="font-size:10px">{ name }</text>
+				<text class="axis" x="0" y={ strconv.Itoa(top + d*pitch + 10) } style="font-size:7px">{ name }</text>
 			}
 		}
 		for w, week := range weeks {
 			if w == 0 || week[0].Date.Month() != weeks[w-1][0].Date.Month() {
-				<text class="axis" x={ strconv.Itoa(left + w*pitch) } y="10" style="font-size:10px">{ months[week[0].Date.Month()-1] }</text>
+				<text class="axis" x={ strconv.Itoa(left + w*pitch) } y="10" style="font-size:7px">{ months[week[0].Date.Month()-1] }</text>
 			}
 			for d, c := range week {
 				if !c.Future {
@@ -205,6 +206,50 @@ func radarAnchor(x, c float64) string {
 		return "end"
 	}
 	return "middle"
+}
+
+// Skills draws the levels of a node on a radar: one polygon for each level
+// from 1 to 5, the fourth being the goal, and the shape of what is known.
+templ Skills(levels []Level) {
+	{{ c, radius := 150.0, 95.0 }}
+	<svg class="radar mx-auto w-full max-w-xl" viewBox="-160 -10 620 320" role="img" aria-label="Niveau de chaque sous-compétence, sur 5">
+		for k := 1; k <= 5; k++ {
+			<polygon class={ "web", templ.KV("goal", k == 4) } points={ skillPoints(len(levels), c, radius*float64(k)/5, func(int) float64 { return 1 }) }></polygon>
+		}
+		for i := range levels {
+			{{ x, y := radarAt(i, len(levels), c, radius) }}
+			<line class="web" x1={ f(c) } y1={ f(c) } x2={ f(x) } y2={ f(y) }></line>
+		}
+		<polygon class="shape" points={ skillPoints(len(levels), c, radius, func(i int) float64 { return float64(levels[i].Value) / 5 }) }></polygon>
+		for i, l := range levels {
+			{{ x, y := radarAt(i, len(levels), c, radius*float64(max(l.Value, 0))/5) }}
+			<circle class={ "dot", templ.KV("ok", l.Value >= 4) } cx={ f(x) } cy={ f(y) } r="4.5"></circle>
+		}
+		for i, l := range levels {
+			{{ x, y := radarAt(i, len(levels), c, radius+16) }}
+			<text class="axis" x={ f(x) } y={ f(y + 4) } text-anchor={ radarAnchor(x, c) } style="font-size:13px;font-weight:700"><title>{ fmt.Sprintf("%s : niveau %d sur 5", l.Label, l.Value) }</title>{ fmt.Sprintf("%s · %d", shorten(l.Label, 26), l.Value) }</text>
+		}
+	</svg>
+}
+
+func skillPoints(n int, c, r float64, value func(int) float64) string {
+	s := ""
+	for i := range n {
+		x, y := radarAt(i, n, c, r*max(value(i), 0.03))
+		if i > 0 {
+			s += " "
+		}
+		s += f(x) + "," + f(y)
+	}
+	return s
+}
+
+func shorten(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return strings.TrimSpace(string(r[:n-1])) + "…"
 }
 
 // Segments is a level out of five; the fourth one is the goal.

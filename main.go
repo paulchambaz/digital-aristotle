@@ -63,6 +63,32 @@ func openState(data, course string, grader flash.Grader) (*cards.Service, *study
 		n, _ := progress.Graph.Node(deck)
 		return n.Title
 	}
+	review.After = func(deck string) (string, string) {
+		to := func(node string) (string, string) {
+			path, err := progress.Resume(node)
+			if err != nil {
+				return "", ""
+			}
+			return "Continuer", path
+		}
+		if v, err := progress.Show(deck); err == nil && v.Status != study.Mastered {
+			if _, ok := progress.Graph.Node(deck); ok {
+				return to(deck)
+			}
+		}
+		gate, err := review.Gate()
+		if err == nil && !gate.Open() && len(gate.Todo) > 0 && gate.Todo[0].Deck != deck {
+			return "Continuer", "/cards/" + gate.Todo[0].Deck
+		}
+		views, err := progress.All()
+		if err != nil {
+			return "", ""
+		}
+		if n, _ := study.Next(views); n != nil && n.Node.ID != deck {
+			return to(n.Node.ID)
+		}
+		return "Continuer", "/exams"
+	}
 	review.Unlocked = func(deck string) (bool, error) {
 		if _, ok := progress.Graph.Node(deck); !ok {
 			return true, nil
@@ -187,8 +213,8 @@ func main() {
 	flag.StringVar(&c.typst, "typst", "typst", "typst executable, compiling the sheets")
 	flag.StringVar(&c.scanimage, "scanimage", "scanimage", "scanimage executable, scanning exam copies")
 	flag.StringVar(&c.notify, "notify", "", "command run with the warnings of the exam clock as argument")
-	ollama := flag.String("ollama-url", cmp.Or(os.Getenv("OLLAMA_URL"), "http://127.0.0.1:11434/api/chat"), "Ollama chat endpoint grading the cards (default: $OLLAMA_URL)")
-	ollamaModel := flag.String("ollama-model", "qwen3:4b-instruct-2507-q4_K_M", "Ollama model grading the cards")
+	ollama := flag.String("ollama-url", cmp.Or(os.Getenv("OLLAMA_URL"), "http://127.0.0.1:11434/v1/systemone"), "Ollama decision endpoint (d3) grading the cards (default: $OLLAMA_URL)")
+	ollamaModel := flag.String("ollama-model", "d3:4b", "Ollama model grading the cards")
 	flag.Parse()
 
 	var err error

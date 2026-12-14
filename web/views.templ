@@ -21,13 +21,15 @@ templ Layout(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'/>
 			<title>{ title } · Digital Aristotle</title>
-			<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23f2c46d%27 d=%27m12 2.5 2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.8 6.1 20.5l1.6-6.6L2.5 9.4l6.8-.6z%27/%3E%3C/svg%3E"/>
-			<meta name="theme-color" content="#0a0e1f"/>
+			<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%232c7a4b%27 d=%27M12 6.6C9.9 5 6.8 4.6 3 5v13.2c3.8-.4 6.9 0 9 1.6 2.1-1.6 5.2-2 9-1.6V5c-3.8-.4-6.9 0-9 1.6z%27/%3E%3C/svg%3E"/>
+			<meta name="theme-color" content="#f7f1de" media="(prefers-color-scheme: light)"/>
+			<meta name="theme-color" content="#1b2a37" media="(prefers-color-scheme: dark)"/>
 			<link rel="stylesheet" href="/assets/app.css"/>
 			<script src="/assets/htmx.min.js" defer></script>
 			<script src="/assets/htmx-ext-ws.min.js" defer></script>
 			<script src="/assets/htmx-ext-preload.min.js" defer></script>
 			<script src="/assets/app.js" defer></script>
+			<script type="module" src="/assets/mascot/boot.js"></script>
 		</head>
 		<body class="min-h-dvh font-sans" hx-ext="preload">
 			{ children... }
@@ -69,7 +71,7 @@ templ skip() {
 // Brand is the name of the site with its star.
 templ Brand() {
 	<a class="brand" href="/">
-		@Icon("star")
+		@Icon("book-open")
 		<span class="hidden sm:inline">Digital Aristotle</span>
 	</a>
 }
@@ -80,15 +82,16 @@ templ Nav() {
 	<header class="topbar">
 		<div class="topbar-in compact">
 			@Brand()
-			<nav class="ml-2 hidden items-center gap-1 md:flex" aria-label="Matière">
+			<nav class="hidden items-center gap-1 md:flex" aria-label="Matière">
 				@item(URL(ctx, "/"), "Accueil", "home")
-				@item(URL(ctx, "/map"), "Carte", "map")
 				@item(URL(ctx, "/cards"), "Cartes", "cards")
+				@item(URL(ctx, "/lessons"), "Cours", "book")
 				@item(URL(ctx, "/tutor"), "Tuteur", "chat")
 				@item(URL(ctx, "/progress"), "Progrès", "chart")
 				@item(URL(ctx, "/exams"), "Examens", "award")
+				@item(URL(ctx, "/map"), "Carte", "map")
 			</nav>
-			<nav class="ml-auto flex items-center gap-1" aria-label="Compte">
+			<nav class="ml-auto flex items-center gap-1 md:justify-self-end" aria-label="Compte">
 				@item("/", "Matières", "grid")
 				@item("/account", cmp.Or(of(ctx).user, "Compte"), "user")
 			</nav>
@@ -96,11 +99,12 @@ templ Nav() {
 	</header>
 	<nav class="tabbar" aria-label="Matière">
 		@tab(URL(ctx, "/"), "Accueil", "home")
-		@tab(URL(ctx, "/map"), "Carte", "map")
 		@tab(URL(ctx, "/cards"), "Cartes", "cards")
+		@tab(URL(ctx, "/lessons"), "Cours", "book")
 		@tab(URL(ctx, "/tutor"), "Tuteur", "chat")
 		@tab(URL(ctx, "/progress"), "Progrès", "chart")
 		@tab(URL(ctx, "/exams"), "Examens", "award")
+		@tab(URL(ctx, "/map"), "Carte", "map")
 	</nav>
 }
 
@@ -164,6 +168,9 @@ templ Icon(name string) {
 			case "lock":
 				<rect x="5" y="11" width="14" height="10" rx="2"></rect>
 				<path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+			case "book-open":
+				<path d="M12 6.6C9.9 5 6.8 4.6 3 5v13.2c3.8-.4 6.9 0 9 1.6 2.1-1.6 5.2-2 9-1.6V5c-3.8-.4-6.9 0-9 1.6z" fill="currentColor" stroke="none"></path>
+				<path d="M12 7v12" stroke="var(--surface)" stroke-width="1.5"></path>
 			case "star":
 				<path d="m12 2.5 2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.8 6.1 20.5l1.6-6.6L2.5 9.4l6.8-.6z" fill="currentColor" stroke="none"></path>
 			case "clock":
@@ -183,7 +190,7 @@ templ errorPage(status int, message string) {
 			@TopNav()
 		}
 		<main id="contenu" class="page narrow text-center">
-			<p class="font-serif text-7xl font-semibold text-gold-ink tnum" aria-hidden="true">{ cmp.Or(statusText(status), "!") }</p>
+			<p class="text-7xl font-extrabold text-success tnum" aria-hidden="true">{ cmp.Or(statusText(status), "!") }</p>
 			<h1 class="title mt-4">
 				if status == 404 {
 					Cette page n'existe pas
@@ -198,4 +205,27 @@ templ errorPage(status int, message string) {
 			</p>
 		</main>
 	}
+}
+
+// Mascot is Aristotle in 3D, drawn in a canvas by web/assets/mascot. Give it a size; the
+// pose of its rig can be set with data-pose (blink, wave, nod, read). Without WebGL 2 the
+// element is hidden. The layout loads the script, so any page can use it.
+templ Mascot(class string) {
+	<div class={ "mascot", class } data-mascot3d aria-hidden="true"></div>
+}
+
+// MascotReacting is Aristotle at full size playing the reactions a conversation asks for (the
+// data-anim-slot of the chat): see mascot3d.js.
+templ MascotReacting(class string) {
+	<div class={ "mascot", class } data-mascot3d data-reacts aria-hidden="true"></div>
+}
+
+// MascotHead is only his head, with the hair and the beard, framed on its own.
+templ MascotHead(class string) {
+	<div class={ "mascot", class } data-mascot3d data-part="head" aria-hidden="true"></div>
+}
+
+// MascotBody is all of him but the head, framed on its own.
+templ MascotBody(class string) {
+	<div class={ "mascot", class } data-mascot3d data-part="body" aria-hidden="true"></div>
 }

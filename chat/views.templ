@@ -1,29 +1,30 @@
 package chat
 
 import (
-	"digital-aristotle/web/components/button"
 	"digital-aristotle/web/components/textarea"
 )
 
 templ bubble(m message) {
 	switch m.Role {
 		case roleUser:
-			<div class="ml-12 self-end tile whitespace-pre-wrap">{ m.Text }</div>
+			<div class="say-me">{ m.Text }</div>
 		case roleAssistant:
-			<div class="md">
+			<div class="say md">
 				@templ.Raw(m.HTML)
 			</div>
 		default:
-			<div class="whitespace-pre-wrap text-destructive">{ m.Text }</div>
+			<div class="verdict no whitespace-pre-wrap" role="alert">{ m.Text }</div>
 	}
 }
 
 // turn appends a question and the empty answer that Update will fill.
-templ turn(dom string, question message, answerID string) {
+templ turn(dom string, question message, answerID, who string, hidden bool) {
 	<div id={ dom + "-messages" } hx-swap-oob="beforeend">
-		@bubble(question)
+		if !hidden {
+			@bubble(question)
+		}
 		<div id={ answerID }>
-			<span class="wait text-ink-3">Claude répond…</span>
+			<div class="wait text-ink-3 px-2 font-semibold">{ who } répond…</div>
 		</div>
 	</div>
 }
@@ -39,27 +40,33 @@ templ update(answerID string, answer message, streaming bool) {
 	</div>
 }
 
-templ widget(url, dom string, messages []message, busy bool) {
+// animSlot tells the page which reaction to play; it is replaced out of band when the answer comes.
+templ animSlot(dom, name string) {
+	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
+}
+
+templ widget(url, dom, who string, messages []message, busy, start bool) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
-		<div class="flex justify-end">
-			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": url + "/reset", "hx-target": "#" + dom + "-messages", "hx-swap": "innerHTML", "hx-confirm": "Effacer toute cette conversation ?"}}) {
-				Nouvelle conversation
-			}
+		<div class="mb-4 flex items-center justify-between gap-2">
+			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/compact" } hx-swap="none" hx-disabled-elt="this" title="Résume la conversation pour la garder légère, sans rien effacer de ce que tu vois" data-compact>Compacter</button>
+			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
 		</div>
+		@animSlot(dom, lastAnim(messages))
 		<div id={ dom + "-messages" } class="flex flex-col gap-4 pb-4" role="log">
 			for _, m := range messages {
 				@bubble(m)
 			}
 			if busy {
-				<p class="wait text-ink-3">Claude répond encore. Recharge la page dans un instant.</p>
+				<p class="wait text-ink-3">{ who } répond encore. Recharge la page dans un instant.</p>
 			}
 		</div>
-		<p class="offline text-destructive" role="status">Connexion perdue, nouvelle tentative…</p>
+		if start {
+			<form ws-send hx-trigger="load" hidden><input type="hidden" name="start" value="1"/></form>
+		}
+		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
 		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2" ws-send>
-			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Attributes: templ.Attributes{"required": true, "aria-label": "Message"}, Rows: 3})
-			@button.Button(button.Props{Type: button.TypeSubmit, Class: "self-end"}) {
-				Envoyer
-			}
+			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-28 !text-lg", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
+			<button type="submit" class="cta self-end">Envoyer</button>
 		</form>
 	</section>
 }
@@ -69,16 +76,12 @@ templ widget(url, dom string, messages []message, busy bool) {
 templ idle() {
 	<section class="flex flex-col" inert aria-hidden="true">
 		<div class="flex justify-end">
-			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Disabled: true}) {
-				Nouvelle conversation
-			}
+			<button type="button" class="ghost !px-4 !py-2" disabled>Nouvelle conversation</button>
 		</div>
 		<div class="flex min-h-64 flex-col gap-4 pb-4" role="log"></div>
 		<div class="flex flex-col gap-2 pt-2">
-			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Rows: 3})
-			@button.Button(button.Props{Class: "self-end", Disabled: true}) {
-				Envoyer
-			}
+			@textarea.Textarea(textarea.Props{Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20", Rows: 3})
+			<button type="button" class="cta self-end" disabled>Envoyer</button>
 		</div>
 	</section>
 }

@@ -13,6 +13,17 @@ addEventListener("scroll", () => (follow = innerHeight + scrollY >= document.bod
 document.addEventListener("htmx:wsAfterSend", (e) => {
   e.target.closest("form")?.reset();
   follow = true;
+  react("");
+});
+
+// Aristotle reacts to what the tutor says: the answer carries a [data-anim-slot] naming the reaction,
+// and a new message of the student ends it. mascot3d.js listens.
+function react(name) {
+  document.dispatchEvent(new CustomEvent("aristotle:react", { detail: name }));
+}
+document.addEventListener("htmx:oobAfterSwap", (e) => {
+  const slot = [e.target, e.detail?.target].find((n) => n?.matches?.("[data-anim-slot]"));
+  if (slot) react(slot.dataset.anim || "");
 });
 document.addEventListener("htmx:wsAfterMessage", () => follow && bottom());
 
@@ -168,3 +179,17 @@ document.addEventListener("htmx:wsClose", (e) => {
 document.addEventListener("htmx:wsOpen", (e) => e.target.closest("[ws-connect]")?.removeAttribute("data-offline"));
 document.addEventListener("htmx:wsAfterSend", (e) => sending(e.target, true));
 document.addEventListener("htmx:wsAfterMessage", (e) => e.detail.message.includes("data-done") && sending(e.target, false));
+
+// A conversation that was wiped starts again by itself.
+document.addEventListener("htmx:afterRequest", (e) => e.detail.successful && e.target.matches?.("[data-reset]") && location.reload());
+
+// Compacting takes a moment: the button says when it is done.
+document.addEventListener("htmx:beforeRequest", (e) => {
+  if (e.target.matches?.("[data-compact]")) e.target.textContent = "Compactage…";
+});
+document.addEventListener("htmx:afterRequest", (e) => {
+  const b = e.target;
+  if (!b.matches?.("[data-compact]")) return;
+  b.textContent = e.detail.successful ? "Compacté ✓" : "Échec, réessaie";
+  setTimeout(() => (b.textContent = "Compacter"), 2500);
+});

@@ -42,6 +42,9 @@ func TestSheets(t *testing.T) {
 	if err != nil || !strings.Contains(html, "<table>") || !strings.Contains(html, "somme") {
 		t.Errorf("the paradigms of a sheet are lost: %v %s", err, html)
 	}
+	if !strings.Contains(html, `class="sect" data-ref="1"`) || !strings.Contains(html, `<div data-ref="1">`) || !strings.Contains(html, "Écriture") {
+		t.Errorf("a reference to the book has no text: %s", html)
+	}
 	for _, id := range []string{"prononciation-accent", "conjugaison-1-actif"} {
 		if pdf, err := p.SheetPDF(t.Context(), id); err != nil || !strings.HasPrefix(string(pdf), "%PDF") {
 			t.Errorf("%s: %v", id, err)

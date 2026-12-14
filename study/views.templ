@@ -69,7 +69,7 @@ templ page(title string) {
 templ narrow(title string) {
 	@web.Layout(title) {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			{ children... }
 		</main>
 	}
@@ -106,14 +106,13 @@ templ listPage(d progressData) {
 	@web.Layout("Progrès") {
 		@web.Nav()
 		<main id="contenu" class="page">
-			<p class="eyebrow">Progrès</p>
-			<h1 class="title mt-1">
-				{ fmt.Sprint(d.mastered()) } étoiles allumées
+			<h1 class="title">
+				{ fmt.Sprint(d.mastered()) } leçons maîtrisées
 				<span class="text-ink-3">{ " " }sur { fmt.Sprint(len(d.Views)) }</span>
 			</h1>
 			<p class="lede">
-				Chaque leçon maîtrisée devient une étoile de la
-				<a class="text-gold-ink underline underline-offset-4" href={ web.Link(ctx, "/map") }>carte</a>. Voici où tu en es, ce qui t'attend et ce qui fragilise ton acquis.
+				Où tu en es, ce qui t'attend et ce qui fragilise ton acquis. Chaque leçon est aussi sur la
+				<a class="text-gold-ink underline underline-offset-4" href={ web.Link(ctx, "/map") }>carte</a>.
 			</p>
 			<div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
 				@stat("Leçons", percent(d.mastered(), len(d.Views)), fmt.Sprintf("%d sur %d maîtrisées", d.mastered(), len(d.Views)), "star")
@@ -121,19 +120,24 @@ templ listPage(d progressData) {
 				@stat("Vocabulaire", fmt.Sprint(d.Activity.Words), "mots validés", "book")
 				@stat("À revoir", fmt.Sprint(d.Activity.Due), "cartes dues", "cards")
 			</div>
+			if viz.Active(d.Weeks) {
 			<h2 class="h2">Régularité <small>26 dernières semaines</small></h2>
 			<div class="card">
 				@viz.Heatmap(d.Weeks)
 			</div>
+			}
 			<div class="mt-8 grid gap-6 md:grid-cols-2">
 				<section>
 					<h2 class="h2 !mt-0">Équilibre du cours</h2>
 					<div class="card">
-						@viz.Radar(d.Axes)
-						<p class="mt-3 flex justify-center gap-5 text-xs text-ink-3">
-							<span><span class="legend-dot bg-gold"></span> maîtrisé</span>
-							<span><span class="legend-dot bg-accent"></span> commencé</span>
-						</p>
+						<ul class="flex flex-col gap-4">
+							for _, a := range d.Axes {
+								<li>
+									<p class="flex justify-between gap-3 font-bold"><span>{ a.Label }</span><span class="tnum text-ink-2 whitespace-nowrap">{ fmt.Sprintf("%d %%", int(a.Done*100+0.5)) }</span></p>
+									<div class="bar mt-1"><i style={ fmt.Sprintf("width:%d%%", int(a.Done*100+0.5)) }></i></div>
+								</li>
+							}
+						</ul>
 					</div>
 				</section>
 				<section>
@@ -150,7 +154,7 @@ templ listPage(d progressData) {
 					</div>
 				</section>
 			</div>
-			<h2 class="h2">Jalons <small>{ fmt.Sprintf("%d sur %d", Reached(d.Milestones), len(d.Milestones)) }</small></h2>
+			<h2 class="h2">Objectifs <small>{ fmt.Sprintf("%d sur %d", Reached(d.Milestones), len(d.Milestones)) }</small></h2>
 			<ul class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
 				for _, m := range d.Milestones {
 					<li class={ "tile", templ.KV("opacity-70", !m.Done()) }>
@@ -180,7 +184,7 @@ templ listPage(d progressData) {
 					<details class="card tight group" open?={ c.Started > 0 || (c.Mastered > 0 && c.Mastered < len(c.Views)) }>
 						<summary class="flex cursor-pointer list-none items-center gap-4">
 							<span class="min-w-0 flex-1">
-								<span class="block truncate font-serif text-lg font-semibold">{ c.Label }</span>
+								<span class="block truncate text-lg font-semibold">{ c.Label }</span>
 								<span class="mt-1.5 block bar"><i style={ width(c.Mastered, len(c.Views)) }></i></span>
 							</span>
 							<span class="shrink-0 text-sm text-ink-2 tnum">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
@@ -205,6 +209,50 @@ templ listPage(d progressData) {
 				<a class="ghost" href={ web.Link(ctx, "/map") }>Voir la carte</a>
 				<a class="ghost" href={ web.Link(ctx, "/profile") }>Profil des examens</a>
 			</p>
+		</main>
+	}
+}
+
+func sheetLink(id string) string { return "/progress/" + id + "/sheet" }
+
+templ lessonsPage(next *View, why string, chapters []Chapter) {
+	@web.Layout("Cours") {
+		@web.Nav()
+		<main id="contenu" class="page">
+			<h1 class="title">Cours</h1>
+			if next != nil {
+				<a class="card mt-6 flex items-center gap-4 hover:bg-tonal" href={ web.Link(ctx, sheetLink(next.Node.ID)) }>
+					<span class="min-w-0 flex-1">
+						<span class="eyebrow">{ why }</span>
+						<span class="mt-1 block text-2xl font-semibold">{ next.Node.Title }</span>
+					</span>
+					@web.Icon("arrow")
+				</a>
+			}
+			<h2 class="h2">Tous les cours</h2>
+			<div class="flex flex-col gap-3">
+				for _, c := range chapters {
+					<details class="card tight" open?={ next != nil && slices.ContainsFunc(c.Views, func(v View) bool { return v.Node.ID == next.Node.ID }) }>
+						<summary class="flex cursor-pointer list-none items-center gap-4">
+							<span class="min-w-0 flex-1 truncate text-lg font-semibold">{ c.Label }</span>
+							<span class="shrink-0 text-sm text-ink-2 tnum">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
+						</summary>
+						<ol class="mt-3 flex flex-col gap-1.5">
+							for _, v := range c.Views {
+								<li>
+									<a class={ "row !py-2", templ.KV("opacity-60", v.Status == Locked) } href={ web.Link(ctx, sheetLink(v.Node.ID)) }>
+										<span class="flex min-w-0 items-center gap-3">
+											@statusDot(v)
+											<span class="truncate">{ v.Node.Title }</span>
+										</span>
+										<span class={ "chip shrink-0", templ.KV("ok", v.Status == Mastered && !v.Due), templ.KV("review", v.Due), templ.KV("gold", v.Status == Learning) }>{ note(v) }</span>
+									</a>
+								</li>
+							}
+						</ol>
+					</details>
+				}
+			</div>
 		</main>
 	}
 }
@@ -244,6 +292,11 @@ type step struct {
 	Href       string
 }
 
+func (d nodePageData) tutored() bool {
+	skills := d.View.State.Skills
+	return len(skills) > 0 && !slices.ContainsFunc(skills, func(k Skill) bool { return k.Level < 4 })
+}
+
 func (d nodePageData) next(link func(string) string) step {
 	id := d.View.Node.ID
 	begun := d.Deck.Exists && d.Deck.Remaining < d.Deck.Total
@@ -261,8 +314,10 @@ func (d nodePageData) next(link func(string) string) step {
 		return step{"Relire la fiche", "Maîtrisé. Tu peux la relire quand tu veux.", link("/progress/" + id + "/sheet")}
 	case !d.View.State.Studied() && !begun:
 		return step{"Lire la fiche", "On lit d'abord, on est interrogé ensuite.", link("/progress/" + id + "/sheet")}
+	case !d.tutored():
+		return step{"Travailler avec le tuteur", "Le tuteur t'interroge jusqu'à ce que chaque sous-compétence atteigne 4 sur 5.", link("/progress/" + id + "/tutor")}
 	case d.Deck.Exists && !d.Deck.Validated && d.Deck.Blocked == "":
-		return step{fmt.Sprintf("Apprendre les cartes (%d)", d.Deck.Remaining), "Les cartes fixent le vocabulaire et les formes avant de pratiquer.", link("/cards/" + id)}
+		return step{fmt.Sprintf("Apprendre les cartes (%d)", d.Deck.Remaining), "Tu as compris : les cartes fixent maintenant le vocabulaire et les formes.", link("/cards/" + id)}
 	}
 	return step{"Travailler avec le tuteur", "Le tuteur t'interroge jusqu'à ce que chaque sous-compétence atteigne 4 sur 5.", link("/progress/" + id + "/tutor")}
 }
@@ -270,7 +325,7 @@ func (d nodePageData) next(link func(string) string) step {
 templ nodePage(d nodePageData) {
 	@web.Layout(d.View.Node.Title) {
 		@web.Nav()
-		<main id="contenu" class="page medium">
+		<main id="contenu" class="page">
 			<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/progress") }>{ d.Chapter }</a></p>
 			<section class="hero mt-3 rise">
 				<div class="flex items-start justify-between gap-4">
@@ -308,8 +363,8 @@ templ nodePage(d nodePageData) {
 			</section>
 			<ol class="mt-4 grid gap-3 sm:grid-cols-3">
 				@stage("1", "Lire", stageRead(d), web.Link(ctx, "/progress/"+d.View.Node.ID+"/sheet"), d.Written)
-				@stage("2", "Cartes", stageCards(d), "", d.Deck.Validated)
-				@stage("3", "Tuteur", stageTutor(d), "", d.View.Status == Mastered)
+				@stage("2", "Tuteur", stageTutor(d), "", d.tutored())
+				@stage("3", "Cartes", stageCards(d), "", d.Deck.Validated)
 			</ol>
 			<h2 class="h2">Sous-compétences</h2>
 			if len(d.View.State.Skills) == 0 {
@@ -419,10 +474,12 @@ templ nodeRing(v View) {
 	if v.Status == Mastered {
 		{{ value = 1 }}
 	}
-	<svg class="size-24 shrink-0" viewBox="0 0 100 100" role="img" aria-label={ fmt.Sprintf("%d %% de maîtrise", int(value*100)) }>
-		<circle class="ringtrack" cx="50" cy="50" r="42" stroke-width="9"></circle>
-		<circle class="ringval" cx="50" cy="50" r="42" stroke-width="9" stroke="var(--gold)" stroke-dasharray={ fmt.Sprintf("%s %s", f(value*2*math.Pi*42), f(2*math.Pi*42+10)) }></circle>
-		<text x="50" y="58" text-anchor="middle" class="tnum" fill="currentColor" style="font-family:var(--font-serif);font-size:24px;font-weight:600">{ fmt.Sprintf("%d", int(value*100)) }<tspan style="font-size:12px"> %</tspan></text>
+	<svg class="size-28 shrink-0" viewBox="0 0 100 100" role="img" aria-label={ fmt.Sprintf("%d %% de maîtrise", int(value*100)) }>
+		<circle cx="50" cy="50" r="41" fill="none" stroke-width="10" style="stroke:color-mix(in srgb, var(--primary-edge) 28%, transparent)"></circle>
+		if value > 0 {
+			<circle class="ringval" cx="50" cy="50" r="41" stroke-width="10" stroke="var(--primary-edge)" stroke-dasharray={ fmt.Sprintf("%s %s", f(value*2*math.Pi*41), f(2*math.Pi*41+10)) }></circle>
+		}
+		<text x="50" y="50" text-anchor="middle" dominant-baseline="central" fill="currentColor" style="font-family:var(--font-sans);font-size:26px;font-weight:800">{ fmt.Sprintf("%d", int(value*100)) }<tspan style="font-size:14px" dx="1">%</tspan></text>
 	</svg>
 }
 
@@ -504,6 +561,13 @@ templ sheetPage(d sheetPageData) {
 		<article class="sheet">
 			@templ.Raw(d.HTML)
 		</article>
+		<script src="/assets/refs.js"></script>
+		<p class="mt-10 flex justify-center">
+			<a class="cta w-full sm:w-auto sm:!px-14 sm:!py-5 sm:!text-2xl" href={ web.Link(ctx, "/progress/" + d.Node.ID + "/tutor") }>
+				Tuteur
+				@web.Icon("arrow")
+			</a>
+		</p>
 	}
 }
 

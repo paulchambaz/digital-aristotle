@@ -142,10 +142,10 @@ func Milestones(views []View, chapters []Chapter, a viz.Activity, streak, exams 
 		}
 	}
 	list := []Milestone{
-		{"Première étoile", "Maîtriser une première leçon", mastered, 1},
-		{"Dix étoiles", "Maîtriser 10 leçons", mastered, 10},
+		{"Première leçon", "Maîtriser une première leçon", mastered, 1},
+		{"Dix leçons", "Maîtriser 10 leçons", mastered, 10},
 		{"Mi-chemin", "Maîtriser la moitié du cours", mastered, (len(views) + 1) / 2},
-		{"Tout le ciel", "Maîtriser toutes les leçons", mastered, len(views)},
+		{"Tout le cours", "Maîtriser toutes les leçons", mastered, len(views)},
 		{"Un chapitre complet", "Maîtriser toutes les leçons d'un chapitre", complete, 1},
 		{"Cent mots", "Valider 100 mots de vocabulaire", a.Words, 100},
 		{"Cinq cents mots", "Valider 500 mots de vocabulaire", a.Words, 500},
@@ -155,7 +155,7 @@ func Milestones(views []View, chapters []Chapter, a viz.Activity, streak, exams 
 		{"Première copie", "Rendre et faire corriger un premier examen", exams, 1},
 	}
 	if len(views) >= 25 {
-		list = slicesInsert(list, 2, Milestone{"Vingt-cinq étoiles", "Maîtriser 25 leçons", mastered, 25})
+		list = slicesInsert(list, 2, Milestone{"Vingt-cinq leçons", "Maîtriser 25 leçons", mastered, 25})
 	}
 	return list
 }

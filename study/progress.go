@@ -316,3 +316,53 @@ func (p *Progress) Reopen(id, why string) error {
 
 // Reason is the text of a refusal, for the reader.
 func Reason(err error) string { return strings.TrimPrefix(err.Error(), ErrRefused.Error()+": ") }
+
+// Resume is the path of the page where work on a node goes on: the sheet to
+// read first, then the tutor, then the cards.
+func (p *Progress) Resume(node string) (string, error) {
+	v, err := p.Show(node)
+	if err != nil {
+		return "", err
+	}
+	d, err := p.Deck(node)
+	if err != nil {
+		return "", err
+	}
+	base := "/progress/" + node
+	skills := v.State.Skills
+	tutored := len(skills) > 0 && !slices.ContainsFunc(skills, func(k Skill) bool { return k.Level < 4 })
+	switch {
+	case v.Status == Locked:
+		return base, nil
+	case v.Status == Mastered && !v.Due:
+		return base, nil
+	case v.Due:
+		return base + "/tutor", nil
+	case !v.State.Studied() && !(d.Exists && d.Remaining < d.Total):
+		return base + "/sheet", nil
+	case !tutored:
+		return base + "/tutor", nil
+	case d.Exists && !d.Validated && d.Blocked == "":
+		return "/cards/" + node, nil
+	}
+	return base + "/tutor", nil
+}
+
+// Next picks a node: a review that is due, else one in progress, else a new one.
+func Next(views []View) (*View, string) {
+	for _, choice := range []struct {
+		why  string
+		fits func(View) bool
+	}{
+		{"À revoir", func(v View) bool { return v.Due }},
+		{"En cours", func(v View) bool { return v.Status == Learning }},
+		{"Nouvelle leçon", func(v View) bool { return v.Status == Available }},
+	} {
+		for _, v := range views {
+			if choice.fits(v) {
+				return &v, choice.why
+			}
+		}
+	}
+	return nil, ""
+}

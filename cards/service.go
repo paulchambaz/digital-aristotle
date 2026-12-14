@@ -1,5 +1,3 @@
-// Package cards is the flashcard review of the site, over its own flash
-// collection. Course decks are loaded into it when they are first studied.
 package cards
 
 import (
@@ -23,7 +21,6 @@ import (
 	"github.com/paulchambaz/flash"
 )
 
-// Service serves the review pages under /cards.
 type Service struct {
 	decks     *flash.Collection
 	course    string // directory of the <deck>.md of the course
@@ -31,15 +28,14 @@ type Service struct {
 	threshold float64    // score a keyword needs to count as found
 	sync      sync.Mutex // flash does not serialise pushes
 	pushed    map[string][sha256.Size]byte
-	// Unlocked reports whether the prerequisites of a node deck are met; nil means yes.
-	Unlocked func(deck string) (bool, error)
-	// Title, if set, names the deck of a node; empty for any other.
-	Title func(deck string) string
+	Unlocked  func(deck string) (bool, error)
+	Title     func(deck string) string
+	// After says what to do once a deck is done: a label and a path of the course.
+	After func(deck string) (label, path string)
 }
 
 var packName = regexp.MustCompile(`^(vocab|rare)-0*(\d+)(-fr)?$`)
 
-// Name is what a deck is called on the pages.
 func (s *Service) Name(deck string) string {
 	if m := packName.FindStringSubmatch(deck); m != nil {
 		name := "Vocabulaire, paquet " + m[2]
@@ -57,17 +53,16 @@ func (s *Service) Name(deck string) string {
 	return deck
 }
 
-// New reviews the decks found in course, keeping their state in decks.
 func New(decks *flash.Collection, course string, grader flash.Grader, threshold float64) *Service {
 	return &Service{decks: decks, course: course, grader: grader, threshold: threshold,
 		pushed: map[string][sha256.Size]byte{}}
 }
 
-// Mount adds the routes of the service to mux.
 func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /cards", s.list)
 	mux.HandleFunc("GET /cards/{deck}", s.study)
 	mux.Handle("POST /cards/{deck}", http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.answer)))
+	mux.Handle("POST /cards/{deck}/reset", http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.reset)))
 }
 
 var (
@@ -75,9 +70,6 @@ var (
 	vocabPack = regexp.MustCompile(`^vocab-\d+$`)
 )
 
-// Progress tells how far the cards of a course deck are: how many it has and how
-// many are not learned yet (new or still being acquired). total is 0 for a deck
-// that does not exist; a deck never studied has everything remaining.
 func (s *Service) Progress(deck string) (total, remaining int, err error) {
 	body, err := os.ReadFile(filepath.Join(s.course, deck+".md"))
 	if errors.Is(err, fs.ErrNotExist) || !validName.MatchString(deck) {
@@ -87,7 +79,6 @@ func (s *Service) Progress(deck string) (total, remaining int, err error) {
 		return 0, 0, err
 	}
 	if !s.decks.Exists(deck) {
-		// Counted without creating it, so that it does not appear as started.
 		cards, err := flash.ParseDeck(filepath.Join(s.course, deck+".md"))
 		if err == nil && len(cards) == 0 {
 			err = fmt.Errorf("no card in %d bytes of %s.md", len(body), deck)
@@ -116,7 +107,6 @@ func (s *Service) courseDecks() ([]string, error) {
 	return names, err
 }
 
-// list shows the decks already begun, and those that may be started now.
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	items, err := s.decks.List()
 	if err != nil {
@@ -148,11 +138,9 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	}
 	var available []string
 	for _, name := range course {
-		// Rare words are not offered.
 		if begun[name] || strings.HasPrefix(name, "rare-") {
 			continue
 		}
-		// A pack already validated is begun, so only the current one is left.
 		if vocabPack.MatchString(name) && name != gate.Current {
 			continue
 		}
@@ -180,7 +168,6 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	render(w, r, http.StatusOK, listPage(due, fresh, offered))
 }
 
-// allowed refuses, with the reason, a deck that may not be started yet.
 func (s *Service) allowed(w http.ResponseWriter, r *http.Request, deck string) bool {
 	reason, gate, err := s.Refusal(deck)
 	if err != nil {
@@ -193,8 +180,6 @@ func (s *Service) allowed(w http.ResponseWriter, r *http.Request, deck string) b
 	return reason == ""
 }
 
-// load brings the collection up to date with the course file of a deck. It
-// reports whether the deck exists at all.
 func (s *Service) load(deck string) (bool, error) {
 	if !validName.MatchString(deck) {
 		return false, nil
@@ -212,7 +197,6 @@ func (s *Service) load(deck string) (bool, error) {
 	if s.pushed[deck] == hash && s.decks.Exists(deck) {
 		return true, nil
 	}
-	// true: a file emptied by mistake must not erase the progress.
 	if _, err = s.decks.Push(deck, body, true); err == nil {
 		s.pushed[deck] = hash
 	}
@@ -221,7 +205,6 @@ func (s *Service) load(deck string) (bool, error) {
 
 func (s *Service) study(w http.ResponseWriter, r *http.Request) {
 	deck := r.PathValue("deck")
-	// Before load, which would create the deck.
 	if validName.MatchString(deck) {
 		if _, err := os.Stat(filepath.Join(s.course, deck+".md")); err == nil && !s.allowed(w, r, deck) {
 			return
@@ -236,6 +219,15 @@ func (s *Service) study(w http.ResponseWriter, r *http.Request) {
 		web.NotFound(w, r)
 		return
 	}
+	st, err := s.decks.Stats(deck)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if st.Total > 0 && st.New == 0 && st.Due == 0 {
+		render(w, r, http.StatusOK, donePage(s.Name(deck), deck, st.Learning, s.next(deck)))
+		return
+	}
 	next, err := s.decks.Next(deck)
 	if err != nil {
 		fail(w, r, err)
@@ -245,14 +237,23 @@ func (s *Service) study(w http.ResponseWriter, r *http.Request) {
 		web.NotFound(w, r)
 		return
 	}
-	st, err := s.decks.Stats(deck)
-	if err != nil {
+	render(w, r, http.StatusOK, questionPage(question{Name: s.Name(deck), Deck: deck, Card: *next.Card, Tally: s.withBoard(tallyOf(st, 1), deck, next.Card.ID)}))
+}
+
+func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
+	deck := r.PathValue("deck")
+	if !s.decks.Exists(deck) {
+		web.NotFound(w, r)
+		return
+	}
+	if validName.MatchString(deck) && !s.allowed(w, r, deck) {
+		return
+	}
+	if err := s.decks.Reset(deck); err != nil {
 		fail(w, r, err)
 		return
 	}
-	// flash then serves early reviews without end: say that one may stop.
-	done := st.New == 0 && st.Due == 0
-	render(w, r, http.StatusOK, questionPage(question{Name: s.Name(deck), Deck: deck, Card: *next.Card, Counts: &next.Counts, Done: done, Learning: st.Learning}))
+	web.Redirect(w, r, "/cards/"+deck)
 }
 
 func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
@@ -282,11 +283,10 @@ func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	// A grading failure records nothing and keeps the typed answer.
 	grade, err := s.grader.Grade(r.Context(), card.Concept, card.Reference, answer)
 	if err != nil {
 		log.Printf("cards: grade: %v", err)
-		render(w, r, http.StatusBadGateway, questionPage(question{Name: s.Name(deck), Deck: deck, Card: card, Answer: answer, Error: "Le correcteur ne répond pas : rien n'est enregistré, ta réponse est gardée. Réessaie."}))
+		render(w, r, http.StatusBadGateway, questionPage(question{Name: s.Name(deck), Deck: deck, Card: card, Answer: answer, Error: "Le correcteur ne répond pas : rien n'est enregistré, ta réponse est gardée. Réessaie.", Tally: s.withBoard(s.tally(deck, 1), deck, card.ID)}))
 		return
 	}
 	schedule, err := s.decks.Record(deck, id, reps, grade)
@@ -304,10 +304,71 @@ func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render(w, r, http.StatusOK, resultPage(result{Name: s.Name(deck), Deck: deck, Concept: card.Concept, Answer: answer,
-		Reference: reference, Correct: grade.Correct, Note: note(schedule)}))
+		Reference: reference, Correct: grade.Correct, Note: note(schedule),
+		Phase: phaseName(schedule.Phase), Days: schedule.IntervalDays, Session: schedule.InSession, Tally: s.withBoard(s.tally(deck, 0), deck, 0)}))
 }
 
-// note says when the card comes back.
+func (s *Service) tally(deck string, table int) tally {
+	st, err := s.decks.Stats(deck)
+	if err != nil {
+		return tally{}
+	}
+	return tallyOf(st, table)
+}
+
+func (s *Service) withBoard(t tally, deck string, skip int64) tally {
+	db, err := s.decks.DB(deck)
+	if err != nil {
+		return t
+	}
+	left, err := db.DueCards(deck)
+	if err != nil {
+		return t
+	}
+	t.New, t.Learning, t.Due, t.Left = 0, 0, 0, len(left)
+	for _, c := range left {
+		switch c.Phase {
+		case flash.PhaseNew:
+			t.New++
+		case flash.PhaseLearning, flash.PhaseRelearning:
+			t.Learning++
+		default:
+			t.Due++
+		}
+		if c.ID == skip {
+			t.Left--
+			continue
+		}
+		ref, err := flash.RenderReference(c.Reference, "", s.threshold)
+		if err != nil {
+			ref = ""
+		}
+		col := 2
+		switch c.Phase {
+		case flash.PhaseNew:
+			col = 0
+		case flash.PhaseLearning, flash.PhaseRelearning:
+			col = 1
+		}
+		t.Board = append(t.Board, tile{Concept: c.Concept, Reference: ref, Stage: col})
+	}
+	return t
+}
+
+func tallyOf(st flash.DeckStats, table int) tally {
+	return tally{New: st.New, Learning: st.Learning, Due: st.Due, Left: max(0, st.New+st.Learning+st.Due-table), Total: st.Total}
+}
+
+func phaseName(p flash.Phase) string {
+	switch p {
+	case flash.PhaseReview:
+		return "review"
+	case flash.PhaseRelearning:
+		return "relearning"
+	}
+	return "learning"
+}
+
 func note(s flash.Schedule) string {
 	days := s.IntervalDays
 	switch {
@@ -331,4 +392,15 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	web.Fail(w, r, fmt.Errorf("cards: %w", err))
+}
+
+type way struct{ Label, Path string }
+
+func (s *Service) next(deck string) way {
+	if s.After != nil {
+		if label, path := s.After(deck); label != "" {
+			return way{label, path}
+		}
+	}
+	return way{"Retour à l'accueil", "/"}
 }
