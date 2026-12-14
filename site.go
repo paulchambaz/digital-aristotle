@@ -25,6 +25,7 @@ import (
 	"digital-aristotle/builder"
 	"digital-aristotle/cards"
 	"digital-aristotle/claude"
+	"digital-aristotle/migrate"
 	"digital-aristotle/personalize"
 	"digital-aristotle/study"
 	"digital-aristotle/tutor"
@@ -63,6 +64,9 @@ type space struct {
 
 func newSite(c config) (*site, error) {
 	if err := os.MkdirAll(c.courses, 0o755); err != nil {
+		return nil, err
+	}
+	if err := migrate.Run(c.data); err != nil {
 		return nil, err
 	}
 	store, err := account.Open(filepath.Join(c.data, "accounts.db"))
