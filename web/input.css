@@ -325,6 +325,7 @@
   @media (prefers-reduced-motion: no-preference) { .tutor-fiche { animation: slide-in .2s ease-out both; } }
   @keyframes slide-in { from { transform: translateX(1.5rem); opacity: 0; } }
   .tutor-fiche-in { @apply w-full; }
+  .tutor-fiche:focus { outline: none; }
   .tutor-fiche-bar { @apply sticky top-0 z-10 flex items-center justify-between gap-3 py-4; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(6px); }
   .say .sect[data-ref] { @apply ml-0.5 inline-block cursor-help rounded-full px-2 text-sm font-bold whitespace-nowrap; color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 22%, transparent); }
   .toasts { @apply pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 md:bottom-8; }

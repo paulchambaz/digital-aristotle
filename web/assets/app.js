@@ -236,7 +236,7 @@ document.addEventListener("htmx:oobAfterSwap", (e) => {
 });
 
 // The sheet of the lesson, in a panel over the left of the page: the button next to Send opens it,
-// "Retour au tuteur", Escape or a click outside closes it. The conversation stays in sight but cannot be used meanwhile.
+// Escape or a click outside closes it. The conversation stays in sight but cannot be used meanwhile.
 // The page always opens on the conversation.
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.querySelector("[data-tutor]");
@@ -253,7 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
         fiche.dataset.loaded = "1";
         htmx.trigger(fiche, "fiche:open");
       }
-      if (moveFocus) page.querySelector("[data-fiche-close]")?.focus();
+      if (moveFocus) page.querySelector("#fiche")?.focus({ preventScroll: true });
     } else if (moveFocus) {
       toggles[0]?.focus({ preventScroll: true });
     }
@@ -261,8 +261,6 @@ document.addEventListener("DOMContentLoaded", () => {
   page.addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-pane-toggle]");
     if (toggle) return set(page.dataset.pane === toggle.dataset.paneToggle ? "chat" : toggle.dataset.paneToggle);
-    const back = e.target.closest("button[data-pane]");
-    if (back) set(back.dataset.pane);
   });
   addEventListener("keydown", (e) => e.key === "Escape" && page.dataset.pane !== "chat" && set("chat"));
   // A click anywhere but on the sheet closes it. Not the button that opens it, whose click is the one that

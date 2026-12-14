@@ -32,11 +32,10 @@ templ page(node study.Node, skills []study.Skill, saved string, chat templ.Compo
 						@locked(reason, todo)
 					}
 				</div>
-				<aside id="fiche" class="tutor-fiche" role="dialog" aria-modal="true" aria-label="Fiche de la leçon">
+				<aside id="fiche" class="tutor-fiche" role="dialog" aria-modal="true" aria-label="Fiche de la leçon" tabindex="-1">
 					<div class="tutor-fiche-in">
 						<div class="tutor-fiche-bar">
 							<span class="eyebrow">Fiche de la leçon</span>
-							<button type="button" class="ghost !px-4 !py-2" data-pane="chat" data-fiche-close>Retour au tuteur</button>
 						</div>
 						<div
 							data-fiche
