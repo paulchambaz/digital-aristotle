@@ -215,37 +215,83 @@ templ listPage(d progressData) {
 
 func sheetLink(id string) string { return "/progress/" + id + "/sheet" }
 
-templ lessonsPage(next *View, why string, chapters []Chapter) {
+func filterQuery(key string) string {
+	if key == "" {
+		return ""
+	}
+	return "?f=" + key
+}
+
+templ lessonsPage(d lessonsData) {
 	@web.Layout("Cours") {
 		@web.Nav()
 		<main id="contenu" class="page">
 			<h1 class="title">Cours</h1>
-			if next != nil {
-				<a class="card mt-6 flex items-center gap-4 hover:bg-tonal" href={ web.Link(ctx, sheetLink(next.Node.ID)) }>
-					<span class="min-w-0 flex-1">
-						<span class="eyebrow">{ why }</span>
-						<span class="mt-1 block text-2xl font-semibold">{ next.Node.Title }</span>
-					</span>
-					@web.Icon("arrow")
-				</a>
+			<p class="lede">Les leçons dans l'ordre du livre : tu lis la fiche, le tuteur t'interroge, les cartes fixent ce qu'il faut savoir par cœur.</p>
+			if d.Next != nil {
+				<section class="hero mt-6 flex flex-wrap items-center gap-x-8 gap-y-4" aria-label="Prochaine leçon">
+					<div class="min-w-0 flex-1">
+						<p class="eyebrow">{ d.Why }</p>
+						<p class="mt-1 text-2xl font-extrabold">{ d.Next.Node.Title }</p>
+					</div>
+					<div class="flex flex-wrap items-center gap-3">
+						<a class="cta" href={ web.Link(ctx, "/progress/" + d.Next.Node.ID) }>Ouvrir la leçon</a>
+						<a class="ghost" href={ web.Link(ctx, sheetLink(d.Next.Node.ID)) }>
+							@web.Icon("book")
+							Relire la fiche
+						</a>
+					</div>
+				</section>
 			}
-			<h2 class="h2">Tous les cours</h2>
+			<h2 class="h2">Toutes les leçons</h2>
+			<nav class="mb-4 flex flex-wrap gap-2" aria-label="Filtrer les leçons">
+				for _, f := range lessonFilters {
+					<a
+						class="chip"
+						href={ web.Link(ctx, "/lessons" + filterQuery(f.Key)) }
+						if f.Key == d.Filter {
+							aria-current="true"
+						}
+					>{ f.Label } <span class="tnum text-ink-3">{ fmt.Sprint(d.Counts[f.Key]) }</span></a>
+				}
+			</nav>
+			<details class="mb-4 text-ink-2">
+				<summary class="cursor-pointer font-bold">Quand une leçon est-elle maîtrisée ?</summary>
+				<p class="mt-2 max-w-2xl">Quand chacune de ses sous-compétences est à 4 sur 5 au moins, que son paquet de cartes est validé et que le tuteur l'a confirmée. Le pourcentage affiché est le niveau moyen des sous-compétences. Une leçon maîtrisée revient « à revoir » après une semaine sans y toucher.</p>
+			</details>
+			if len(d.Chapters) == 0 {
+				@web.Empty("book", "Aucune leçon ici", "Aucune leçon ne correspond à ce filtre pour l'instant.") {
+					<a class="ghost" href={ web.Link(ctx, "/lessons") }>Voir toutes les leçons</a>
+				}
+			}
 			<div class="flex flex-col gap-3">
-				for _, c := range chapters {
-					<details class="card tight" open?={ next != nil && slices.ContainsFunc(c.Views, func(v View) bool { return v.Node.ID == next.Node.ID }) }>
-						<summary class="flex cursor-pointer list-none items-center gap-4">
-							<span class="min-w-0 flex-1 truncate text-lg font-semibold">{ c.Label }</span>
-							<span class="shrink-0 text-sm text-ink-2 tnum">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
+				for _, c := range d.Chapters {
+					<details class="card tight lift group" open?={ d.opens(c) }>
+						<summary class="flex cursor-pointer list-none items-center gap-3">
+							<span class="chev text-ink-3">
+								@web.Icon("chevron")
+							</span>
+							<span class="min-w-0 flex-1 text-lg font-semibold">{ c.Label }</span>
+							<span class="bar hidden !h-2 w-24 shrink-0 sm:block"><i style={ width(c.Mastered, len(c.Views)) }></i></span>
+							<span class="shrink-0 text-sm text-ink-2 tnum" title="Leçons maîtrisées">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
 						</summary>
 						<ol class="mt-3 flex flex-col gap-1.5">
-							for _, v := range c.Views {
-								<li>
-									<a class={ "row !py-2", templ.KV("opacity-60", v.Status == Locked) } href={ web.Link(ctx, sheetLink(v.Node.ID)) }>
+							for _, v := range c.Shown {
+								<li class="flex items-center gap-2">
+									<a class={ "row min-w-0 flex-1 !py-2", templ.KV("opacity-70", v.Status == Locked) } href={ web.Link(ctx, "/progress/" + v.Node.ID) }>
 										<span class="flex min-w-0 items-center gap-3">
 											@statusDot(v)
-											<span class="truncate">{ v.Node.Title }</span>
+											<span class="min-w-0">
+												<span class="block truncate">{ v.Node.Title }</span>
+												if after := d.after(v); after != "" {
+													<span class="block truncate text-sm font-normal text-ink-3">après : { after }</span>
+												}
+											</span>
 										</span>
-										<span class={ "chip shrink-0", templ.KV("ok", v.Status == Mastered && !v.Due), templ.KV("review", v.Due), templ.KV("gold", v.Status == Learning) }>{ note(v) }</span>
+										<span class={ "chip shrink-0", templ.KV("ok", v.Status == Mastered && !v.Due), templ.KV("review", v.Due), templ.KV("gold", v.Status == Learning) } title="Le pourcentage est le niveau moyen des sous-compétences">{ note(v) }</span>
+									</a>
+									<a class="ghost !p-2.5" href={ web.Link(ctx, sheetLink(v.Node.ID)) } title="Lire la fiche" aria-label={ "Lire la fiche : " + v.Node.Title }>
+										@web.Icon("book")
 									</a>
 								</li>
 							}
@@ -326,7 +372,7 @@ templ nodePage(d nodePageData) {
 	@web.Layout(d.View.Node.Title) {
 		@web.Nav()
 		<main id="contenu" class="page">
-			<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/progress") }>{ d.Chapter }</a></p>
+			<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/lessons") }>Cours</a> · { d.Chapter }</p>
 			<section class="hero mt-3 rise">
 				<div class="flex items-start justify-between gap-4">
 					<div class="min-w-0">
@@ -366,6 +412,10 @@ templ nodePage(d nodePageData) {
 				@stage("2", "Tuteur", stageTutor(d), "", d.tutored())
 				@stage("3", "Cartes", stageCards(d), "", d.Deck.Validated)
 			</ol>
+			<details class="mt-3 text-ink-2">
+				<summary class="cursor-pointer font-bold">Quand cette leçon est-elle maîtrisée ?</summary>
+				<p class="mt-2 max-w-2xl">Quand chaque sous-compétence est à 4 sur 5 au moins, que le paquet de cartes est validé et que le tuteur l'a confirmée. Le pourcentage est le niveau moyen des sous-compétences.</p>
+			</details>
 			<h2 class="h2">Sous-compétences</h2>
 			if len(d.View.State.Skills) == 0 {
 				<p class="text-ink-3">Pas encore évaluées : le tuteur les établit à la première séance.</p>

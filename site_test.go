@@ -122,7 +122,7 @@ func TestAccounts(t *testing.T) {
 
 	// The earlier work is now the admin's.
 	admin.do("GET", "/c/latin/progress/"+first, nil, 200, "Sous-compétences", `href="/c/latin/progress/`+first+`/sheet"`)
-	admin.do("GET", "/c/latin/lessons", nil, 200, "Tous les cours", `href="/c/latin/progress/`+first+`/sheet"`, `href="/c/latin/lessons"`)
+	admin.do("GET", "/c/latin/lessons", nil, 200, "Toutes les leçons", `href="/c/latin/progress/`+first+`"`, `href="/c/latin/progress/`+first+`/sheet"`, `href="/c/latin/lessons"`)
 	if _, err := os.Stat(filepath.Join(data, "backup-before-accounts", "progress.db")); err != nil {
 		t.Fatal(err)
 	}

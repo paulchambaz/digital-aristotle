@@ -30,8 +30,7 @@ func Mount(mux *http.ServeMux, p *Progress, w *Writer) {
 			fail(rw, r, err)
 			return
 		}
-		next, why := Next(views)
-		render(rw, r, lessonsPage(next, why, p.Chapters(views)))
+		render(rw, r, lessonsPage(newLessons(views, p.Chapters(views), r.URL.Query().Get("f"))))
 	})
 	mux.HandleFunc("GET /progress/{node}", h.node)
 	mux.HandleFunc("GET /progress/{node}/sheet", h.sheet)
