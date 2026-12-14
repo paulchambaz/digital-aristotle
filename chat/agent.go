@@ -47,6 +47,8 @@ type Agent struct {
 	Voice string
 	// Quick are shortcuts under the field, for what the student says often.
 	Quick []Quick
+	// Title, if set, heads the conversation, with Intro under it.
+	Title, Intro string
 }
 
 // Quick is a button under the field of the conversation: one click sends Say, or puts Draft in

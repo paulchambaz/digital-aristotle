@@ -180,6 +180,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 
 @layer components {
   /* Page frame */
+  .page.wide { @apply max-w-6xl; }
   .page { @apply mx-auto w-full max-w-5xl px-4 pt-6 pb-28 md:px-6 md:pt-10 md:pb-16; }
   /* every page has the width of the top bar; only the error page is narrower, and centred */
   .page.narrow > * { @apply mx-auto max-w-xl; }

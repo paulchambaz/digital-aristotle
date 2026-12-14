@@ -47,10 +47,16 @@ templ animSlot(dom, name string) {
 	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
 }
 
-templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string, voiceURL string) {
+templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string, voiceURL string, title, intro string) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
-		<div class="mb-3 flex items-center justify-end">
-			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
+		<div class="mb-3 flex items-center justify-between gap-3">
+			<div>
+				if title != "" {
+					<h2 class="text-xl font-extrabold">{ title }</h2>
+					<p class="text-sm text-ink-2">{ intro }</p>
+				}
+			</div>
+			<button type="button" class="ghost shrink-0 !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
 		</div>
 		<div id={ dom + "-messages" } class="flex flex-col gap-4 pb-4" role="log">
 			for _, m := range messages {
@@ -64,7 +70,7 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			<form ws-send hx-trigger="load" hidden><input type="hidden" name="start" value="1"/></form>
 		}
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
-		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
+		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2 pb-3" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
 				<div class="flex flex-wrap gap-2" role="group" aria-label="Raccourcis">
 					for _, q := range quick {
@@ -72,13 +78,13 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 					}
 				</div>
 			}
-			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-28 !text-lg", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
+			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
 			<div class="flex items-center justify-between gap-3">
 				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>
 					if web.LookOf(ctx).Enter == "ctrl" {
-						Ctrl+Entrée pour envoyer · Entrée : nouvelle ligne
+						Ctrl+Entrée pour envoyer, Entrée pour passer à la ligne
 					} else {
-						Entrée pour envoyer · Maj+Entrée : nouvelle ligne
+						Entrée pour envoyer, Maj+Entrée pour passer à la ligne
 					}
 				</span>
 				<span class="voice-status" role="status" aria-live="polite" hidden></span>

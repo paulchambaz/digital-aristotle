@@ -1,8 +1,8 @@
 package builder
 
 import (
-	"strings"
 	"strconv"
+	"strings"
 
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/button"
@@ -56,109 +56,219 @@ templ listPage(courses []entry, reason string) {
 	}
 }
 
-templ coursePage(name string, published bool, report *Report, todo []Item, sources []string, chat templ.Component) {
-	@page(name) {
-		<p class="mb-3 flex flex-wrap gap-4 text-sm">
-			<a class="underline" href="/admin/courses">Toutes les matières</a>
-			<a class="underline" href={ templ.SafeURL("/admin/courses/" + name + "?check") }>Vérifier</a>
+templ coursePage(name string, published bool, report *Report, todo []Item, files []file, chat templ.Component) {
+	@web.Layout(name) {
+		@web.TopNav()
+		<main id="contenu" class="page wide">
+			<a class="eyebrow mb-2 inline-flex items-center gap-1 hover:text-foreground" href="/admin/courses">
+				@web.Icon("back")
+				Toutes les matières
+			</a>
+			<header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+				<div class="flex flex-wrap items-center gap-3">
+					<h1 class="title">{ name }</h1>
+					if published {
+						<span class="chip ok">publiée</span>
+					} else {
+						<span class="chip gold">en préparation</span>
+					}
+				</div>
+				<nav class="flex flex-wrap items-center gap-2" aria-label="Actions de la matière">
+					<a class="ghost" href={ templ.SafeURL("/admin/courses/" + name + "?check#rapport") } title="Contrôle le graphe, les fiches et les paquets de cartes">Vérifier la matière</a>
+					if published {
+						<a class="ghost" href={ templ.SafeURL("/c/" + name + "/") }>Ouvrir côté élève</a>
+						<a class="ghost" href="/admin">Donner l'accès</a>
+					}
+				</nav>
+			</header>
 			if published {
-				<a class="underline" href={ templ.SafeURL("/c/" + name + "/") }>Ouvrir</a>
-				<a class="underline" href="/admin">Donner l'accès</a>
+				<p class="mb-6 rounded-2xl px-4 py-3 text-sm font-semibold" style="background:color-mix(in srgb, var(--gold) 16%, transparent)" role="note">Les élèves voient tout de suite ce que Claude modifie ici.</p>
 			}
-		</p>
-		if report != nil {
-			<section class="mb-4 card">
-				<p>{ report.Title } : { report.Nodes } leçons, { report.Sheets } fiches, { report.Decks } paquets.</p>
-				if len(report.Problems) > 0 {
-					<ul class="mt-2 list-disc pl-6 whitespace-pre-wrap text-destructive">
-						for _, p := range report.Problems {
-							<li>{ p }</li>
-						}
-					</ul>
-				} else {
-					if len(report.NoSheet) > 0 {
-					<p class="mt-2 text-sm text-ink-2">Leçons sans fiche : { strings.Join(report.NoSheet, ", ") }</p>
-				}
-				if len(report.NoDeck) > 0 {
-					<p class="mt-2 text-sm text-ink-2">Leçons sans paquet de cartes : { strings.Join(report.NoDeck, ", ") }</p>
-				}
-				<p class="mt-2 text-success">La vérification passe.</p>
-					<form class="mt-3" method="post" action={ templ.SafeURL("/admin/courses/" + name + "/publish") }>
-						@button.Button(button.Props{Type: button.TypeSubmit}) {
-							if published {
-								Mettre à jour pour les élèves
-							} else {
-								Publier
-							}
-						}
-					</form>
-				}
-			</section>
-		}
-		if published {
-			<p class="mb-3 text-sm text-ink-2">Cette matière est ouverte aux élèves : ce que Claude écrit ici leur est visible tout de suite.</p>
-		}
-		@todoList(name, todo)
-		@sourcesBox(name, sources)
-		@chat
+			if report != nil {
+				@reportCard(name, published, report)
+			}
+			<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+				<div class="min-w-0">
+					@chat
+				</div>
+				@side(name, todo, files, "", "")
+			</div>
+		</main>
 	}
 }
 
-templ todoList(name string, items []Item) {
-	{{ action := templ.SafeURL("/admin/courses/" + name + "/todo") }}
-	<section id="todo" class="mb-6 card">
-		<h2 class="mb-2 text-lg font-semibold">À faire</h2>
-		<p class="mb-3 text-sm text-ink-3">Claude suit cette liste et la tient à jour. Tu peux la modifier aussi.</p>
-		<ul class="flex flex-col gap-1">
+templ reportCard(name string, published bool, report *Report) {
+	<section id="rapport" class="card mb-6 flex flex-col gap-3" tabindex="-1">
+		if len(report.Problems) > 0 {
+			<div class="flex flex-wrap items-center gap-3">
+				<span class="chip no">
+					{ strconv.Itoa(len(report.Problems)) }
+					if len(report.Problems) > 1 {
+						problèmes à corriger
+					} else {
+						problème à corriger
+					}
+				</span>
+				<span class="text-sm text-ink-2">{ report.Title }, { strconv.Itoa(report.Nodes) } leçons</span>
+			</div>
+			<ul class="list-disc pl-6 whitespace-pre-wrap text-destructive" role="alert">
+				for _, p := range report.Problems {
+					<li>{ p }</li>
+				}
+			</ul>
+		} else {
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="flex flex-col gap-1.5">
+					<span class="chip ok self-start">Vérification réussie</span>
+					<p class="text-sm text-ink-2">{ report.Title }, { strconv.Itoa(report.Nodes) } leçons, { strconv.Itoa(report.Sheets) } fiches, { strconv.Itoa(report.Decks) } paquets de cartes</p>
+				</div>
+				<form method="post" action={ templ.SafeURL("/admin/courses/" + name + "/publish") }>
+					<button type="submit" class="cta !px-6 !py-3 !text-sm border-[2.5px] border-transparent">
+						if published {
+							Mettre à jour pour les élèves
+						} else {
+							Publier
+						}
+					</button>
+				</form>
+			</div>
+			if len(report.NoSheet) > 0 {
+				<p class="text-sm text-ink-2">Pas de fiche pour { strings.Join(report.NoSheet, ", ") }</p>
+			}
+			if len(report.NoDeck) > 0 {
+				<p class="text-sm text-ink-2">Pas de paquet de cartes pour { strings.Join(report.NoDeck, ", ") }</p>
+			}
+		}
+	</section>
+}
+
+// side is what stands beside the conversation. It refreshes itself when Claude has answered,
+// since Claude keeps the list and reads the files.
+templ side(name string, items []Item, files []file, todoErr, filesErr string) {
+	<div id="side" class="flex flex-col gap-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto" hx-get={ "/admin/courses/" + name + "/side" } hx-trigger="chat-done from:body" hx-swap="outerHTML">
+		@todoList(name, items, todoErr)
+		@sourcesBox(name, files, filesErr)
+	</div>
+}
+
+templ failure(text string) {
+	if text != "" {
+		<p class="verdict no" role="alert">{ text }</p>
+	}
+}
+
+templ todoList(name string, items []Item, problem string) {
+	{{ action := "/admin/courses/" + name + "/todo" }}
+	{{ done := 0 }}
+	for _, it := range items {
+		if it.Done {
+			{{ done++ }}
+		}
+	}
+	<section id="todo" class="card flex flex-col gap-3">
+		<div class="flex items-center justify-between gap-3">
+			<h2 class="text-lg font-extrabold">À faire</h2>
+			if len(items) > 0 {
+				<span class="chip">{ strconv.Itoa(done) } sur { strconv.Itoa(len(items)) } faites</span>
+			}
+		</div>
+		<p class="text-sm text-ink-2">Claude suit cette liste et la tient à jour. Tu peux la modifier aussi.</p>
+		@failure(problem)
+		if len(items) == 0 {
+			<p class="text-sm text-ink-3">Aucune tâche pour l'instant. Demande à Claude de préparer un plan, ou ajoute la première.</p>
+		}
+		<ul class="flex max-h-72 flex-col divide-y divide-line overflow-y-auto" role="region" aria-label="Tâches à faire" tabindex="0">
 			for i, it := range items {
-				<li class="flex items-center gap-2">
-					<form method="post" action={ action } class="flex flex-1 items-center gap-2">
-						<input type="hidden" name="action" value="toggle"/>
-						<input type="hidden" name="index" value={ strconv.Itoa(i) }/>
-						<button type="submit" class="flex flex-1 items-start gap-2 text-left" aria-label={ "Cocher ou décocher : " + it.Text }>
-							if it.Done {
-								<span class="text-success" aria-hidden="true">☑</span>
-								<span class="text-ink-3 line-through">{ it.Text }</span>
-							} else {
-								<span aria-hidden="true">☐</span>
-								<span>{ it.Text }</span>
-							}
-						</button>
-					</form>
-					<form method="post" action={ action }>
-						<input type="hidden" name="action" value="delete"/>
-						<input type="hidden" name="index" value={ strconv.Itoa(i) }/>
-						<button type="submit" class="px-2 text-ink-3 hover:text-destructive" aria-label={ "Supprimer : " + it.Text }>×</button>
-					</form>
-				</li>
+				if !it.Done {
+					@todoRow(action, i, it)
+				}
 			}
 		</ul>
-		<form method="post" action={ action } class="mt-3 flex gap-2">
+		if done > 0 {
+			<details>
+				<summary class="cursor-pointer text-sm font-bold text-ink-2">Terminées ({ strconv.Itoa(done) })</summary>
+				<ul class="mt-1 flex max-h-56 flex-col divide-y divide-line overflow-y-auto" role="region" aria-label="Tâches terminées" tabindex="0">
+					for i, it := range items {
+						if it.Done {
+							@todoRow(action, i, it)
+						}
+					}
+				</ul>
+			</details>
+		}
+		<form method="post" action={ templ.SafeURL(action) } hx-post={ action } hx-target="#todo" hx-swap="outerHTML" class="flex items-stretch gap-2">
 			<input type="hidden" name="action" value="add"/>
-			<input class="input flex-1" name="text" placeholder="Ajouter une tâche" aria-label="Nouvelle tâche" required/>
-			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
-				Ajouter
-			}
+			<input class="input min-w-0 flex-1 !py-2 !text-base" name="text" placeholder="Ajouter une tâche" aria-label="Nouvelle tâche" required/>
+			<button type="submit" class="ghost shrink-0">Ajouter</button>
 		</form>
 	</section>
 }
 
-templ sourcesBox(name string, files []string) {
-	<section id="sources" class="mb-6 card">
-		<h2 class="mb-2 text-lg font-semibold">Ressources</h2>
-		<p class="mb-3 text-sm text-ink-3">Dépose un PDF ou un texte, puis demande à Claude de s'en servir.</p>
+templ todoRow(action string, i int, it Item) {
+	<li class="group flex items-center gap-1 py-1">
+		<form method="post" action={ templ.SafeURL(action) } hx-post={ action } hx-target="#todo" hx-swap="outerHTML" class="min-w-0 flex-1">
+			<input type="hidden" name="action" value="toggle"/>
+			<input type="hidden" name="index" value={ strconv.Itoa(i) }/>
+			<button type="submit" role="checkbox" aria-checked={ strconv.FormatBool(it.Done) } class="flex w-full items-start gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-surface-2">
+				if it.Done {
+					<span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-surface" style="background:var(--success)" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
+					</span>
+					<span class="text-ink-3 line-through">{ it.Text }</span>
+				} else {
+					<span class="mt-0.5 size-5 shrink-0 rounded-md" style="border:2.5px solid var(--line-strong)" aria-hidden="true"></span>
+					<span>{ it.Text }</span>
+				}
+			</button>
+		</form>
+		<form method="post" action={ templ.SafeURL(action) } hx-post={ action } hx-target="#todo" hx-swap="outerHTML" hx-confirm="Supprimer cette tâche ?">
+			<input type="hidden" name="action" value="delete"/>
+			<input type="hidden" name="index" value={ strconv.Itoa(i) }/>
+			<button type="submit" class="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-destructive" aria-label={ "Supprimer " + it.Text }>
+				@web.Icon("x")
+			</button>
+		</form>
+	</li>
+}
+
+templ sourcesBox(name string, files []file, problem string) {
+	{{ action := "/admin/courses/" + name + "/sources" }}
+	<section id="sources" class="card flex flex-col gap-3">
+		<div class="flex items-center justify-between gap-3">
+			<h2 class="text-lg font-extrabold">Ressources</h2>
+			if len(files) > 0 {
+				<span class="chip">{ strconv.Itoa(len(files)) }
+				if len(files) > 1 {
+					fichiers
+				} else {
+					fichier
+				}</span>
+			}
+		</div>
+		<p class="text-sm text-ink-2">Dépose un PDF ou un texte, puis demande à Claude de s'en servir. Taille maximale {" "}{ strconv.Itoa(maxUpload >> 20) } Mo.</p>
+		@failure(problem)
+		<form method="post" action={ templ.SafeURL(action) } enctype="multipart/form-data" hx-post={ action } hx-encoding="multipart/form-data" hx-target="#sources" hx-swap="outerHTML" hx-trigger="change">
+			<label class="empty cursor-pointer !gap-1 !py-5 hover:bg-tonal focus-within:outline focus-within:outline-2" data-drop>
+				<input type="file" name="sources" multiple required class="sr-only" aria-label="Fichiers à ajouter"/>
+				<span class="empty-icon">
+					@web.Icon("upload")
+				</span>
+				<span class="font-bold">Choisir des fichiers</span>
+				<span class="text-sm text-ink-3">ou les déposer ici</span>
+			</label>
+		</form>
 		if len(files) > 0 {
-			<ul class="mb-3 list-disc pl-6 text-sm">
+			<ul class="flex flex-col gap-2">
 				for _, f := range files {
-					<li>{ f }</li>
+					<li class="tile flex items-center gap-3 !py-2">
+						<span class="text-ink-3">
+							@web.Icon("file")
+						</span>
+						<span class="min-w-0 flex-1 truncate font-semibold" title={ f.Name }>{ f.Name }</span>
+						<span class="shrink-0 text-sm text-ink-3">{ f.Size }</span>
+					</li>
 				}
 			</ul>
 		}
-		<form class="flex flex-wrap items-center gap-2" method="post" action={ templ.SafeURL("/admin/courses/" + name + "/sources") } enctype="multipart/form-data">
-			<input type="file" name="sources" multiple required aria-label="Fichiers à ajouter"/>
-			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
-				Ajouter
-			}
-		</form>
 	</section>
 }

@@ -61,7 +61,15 @@ func New(c Config) (*Service, error) {
 	}
 	s := &Service{Config: c}
 	s.chats, err = chat.New(c.Claude, c.Chats, "/admin/chat", chat.Agent{
-		Name: agentName, Instructions: c.Instructions, Dir: c.Dir,
+		Name:  agentName,
+		Title: "Claude",
+		Intro: "Dis-lui ce que tu veux construire ou changer.",
+		Quick: []chat.Quick{
+			{Label: "Prépare un plan de cours", Draft: "Prépare un plan de cours pour cette matière : "},
+			{Label: "Écris la prochaine leçon", Draft: "Écris la prochaine leçon de la liste, avec sa fiche et ses cartes."},
+			{Label: "Utilise le PDF que j'ai déposé", Draft: "Utilise le fichier que j'ai déposé dans les ressources pour "},
+			{Label: "Relis la dernière fiche", Draft: "Relis la dernière fiche écrite et corrige ce qui ne va pas."},
+		}, Instructions: c.Instructions, Dir: c.Dir,
 		Allow: func(name string) error {
 			_, err := s.workdir(name)
 			return err
@@ -243,18 +251,39 @@ func (s *Service) Publish(ctx context.Context, name string) error {
 	return nil
 }
 
+// file is one source kept for Claude to read.
+type file struct {
+	Name string
+	Size string
+}
+
+func size(n int64) string {
+	switch {
+	case n >= 1<<20:
+		return strings.Replace(fmt.Sprintf("%.1f Mo", float64(n)/(1<<20)), ".", ",", 1)
+	case n >= 1<<10:
+		return fmt.Sprintf("%d Ko", n>>10)
+	}
+	return fmt.Sprintf("%d o", n)
+}
+
 // sources lists the files kept for Claude to read.
-func (s *Service) sources(name string) []string {
+func (s *Service) sources(name string) []file {
 	dir, err := s.workdir(name)
 	if err != nil {
 		return nil
 	}
 	files, _ := os.ReadDir(filepath.Join(dir, "sources"))
-	var out []string
+	var out []file
 	for _, f := range files {
-		if !f.IsDir() && !strings.HasPrefix(f.Name(), ".") {
-			out = append(out, f.Name())
+		if f.IsDir() || strings.HasPrefix(f.Name(), ".") {
+			continue
 		}
+		var n int64
+		if info, err := f.Info(); err == nil {
+			n = info.Size()
+		}
+		out = append(out, file{f.Name(), size(n)})
 	}
 	return out
 }
@@ -347,11 +376,42 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 		}
 		render(w, r, http.StatusOK, coursePage(name, s.published(name), report, todo, s.sources(name), s.chats.Widget(agentName, name)))
 	}))
+	// The side column is drawn again whole: by the page after Claude answered, and with a reason
+	// when the admin was refused.
+	sidePage := func(w http.ResponseWriter, r *http.Request, name, todoErr, filesErr string, only templ.Component) {
+		todo, err := s.Todo(name)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		files := s.sources(name)
+		if only == nil {
+			only = side(name, todo, files, todoErr, filesErr)
+		}
+		render(w, r, http.StatusOK, only)
+	}
+	mux.HandleFunc("GET /admin/courses/{name}/side", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
+		name := r.PathValue("name")
+		if _, err := s.workdir(name); err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		sidePage(w, r, name, "", "", nil)
+	}))
+	reason := func(err error) string { return strings.TrimPrefix(err.Error(), "refused: ") }
 	mux.HandleFunc("POST /admin/courses/{name}/sources", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
 		name := r.PathValue("name")
+		answer := func(problem string) {
+			if r.Header.Get("HX-Request") == "" {
+				http.Redirect(w, r, "/admin/courses/"+name+"#sources", http.StatusSeeOther)
+				return
+			}
+			files := s.sources(name)
+			render(w, r, http.StatusOK, sourcesBox(name, files, problem))
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
-			http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
+			answer(fmt.Sprintf("Fichier trop gros. La limite est de %d Mo.", maxUpload>>20))
 			return
 		}
 		defer r.MultipartForm.RemoveAll()
@@ -360,7 +420,11 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 			fail(w, err)
 			return
 		}
-		http.Redirect(w, r, "/admin/courses/"+name+"#sources", http.StatusSeeOther)
+		if err != nil {
+			answer(reason(err))
+			return
+		}
+		answer("")
 	}))
 	mux.HandleFunc("POST /admin/courses/{name}/todo", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
 		name := r.PathValue("name")
@@ -370,7 +434,20 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 			fail(w, err)
 			return
 		}
-		http.Redirect(w, r, "/admin/courses/"+name+"#todo", http.StatusSeeOther)
+		if r.Header.Get("HX-Request") == "" {
+			http.Redirect(w, r, "/admin/courses/"+name+"#todo", http.StatusSeeOther)
+			return
+		}
+		todo, terr := s.Todo(name)
+		if terr != nil {
+			fail(w, terr)
+			return
+		}
+		problem := ""
+		if err != nil {
+			problem = reason(err)
+		}
+		render(w, r, http.StatusOK, todoList(name, todo, problem))
 	}))
 	mux.HandleFunc("POST /admin/courses/{name}/publish", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
 		name := r.PathValue("name")

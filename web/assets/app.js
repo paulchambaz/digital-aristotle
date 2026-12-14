@@ -183,7 +183,11 @@ document.addEventListener("htmx:wsClose", (e) => {
 });
 document.addEventListener("htmx:wsOpen", (e) => e.target.closest("[ws-connect]")?.removeAttribute("data-offline"));
 document.addEventListener("htmx:wsAfterSend", (e) => sending(e.target, true));
-document.addEventListener("htmx:wsAfterMessage", (e) => e.detail.message.includes("data-done") && sending(e.target, false));
+document.addEventListener("htmx:wsAfterMessage", (e) => {
+  if (!e.detail.message.includes("data-done")) return;
+  sending(e.target, false);
+  document.body.dispatchEvent(new Event("chat-done"));
+});
 
 // A conversation that was wiped starts again by itself.
 document.addEventListener("htmx:afterRequest", (e) => e.detail.successful && e.target.matches?.("[data-reset]") && location.reload());
@@ -298,4 +302,15 @@ document.addEventListener("click", async (e) => {
   button.textContent = "Copié";
   clearTimeout(button.copied);
   button.copied = setTimeout(() => (button.textContent = label), 1500);
+});
+
+// A drop zone takes the files dropped on it, as if they were chosen.
+document.addEventListener("dragover", (e) => e.target.closest?.("[data-drop]") && e.preventDefault());
+document.addEventListener("drop", (e) => {
+  const zone = e.target.closest?.("[data-drop]");
+  const input = zone?.querySelector("input[type=file]");
+  if (!input || !e.dataTransfer?.files.length) return;
+  e.preventDefault();
+  input.files = e.dataTransfer.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
 });
