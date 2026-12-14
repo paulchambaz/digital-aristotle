@@ -2,24 +2,14 @@
 dev:
   hivemind
 
-# Where the Whisper models are kept, and the one in use (small, medium, large-v3-turbo…)
-whisper_dir := env("WHISPER_DIR", env("HOME") + "/.local/share/whisper")
-whisper_model := env("WHISPER_MODEL", "small")
-
-# Download the model that writes down the voice (once, 466 MB for small)
-whisper-model size=whisper_model:
-  mkdir -p {{whisper_dir}}
-  whisper-cpp-download-ggml-model {{size}} {{whisper_dir}}
-
-# Run the server that writes down the voice, on this machine only
+# Run the server that writes down the voice, on this machine only. The model comes with the flake.
 whisper:
   #!/usr/bin/env sh
-  file="{{whisper_dir}}/ggml-{{whisper_model}}.bin"
-  if [ ! -f "$file" ]; then
-    echo "whisper: no model, the voice is off. Run: just whisper-model" >&2
+  if [ -z "$WHISPER_MODEL_FILE" ]; then
+    echo "whisper: no model, the voice is off. Enter the dev shell (nix develop or direnv allow)." >&2
     exec sleep infinity
   fi
-  exec whisper-server -m "$file" --host 127.0.0.1 --port 8178 -l fr -t 8
+  exec whisper-server -m "$WHISPER_MODEL_FILE" --host 127.0.0.1 --port 8178 -l fr -t 8
 
 # Generate templates and stylesheet, then build the binary
 build: generate

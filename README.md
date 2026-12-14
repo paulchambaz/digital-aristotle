@@ -86,8 +86,12 @@ and send), or the space bar held for half a second in the field (letting go writ
 sends the message). The words of the lesson and the latest words the student knows are given to
 Whisper as a hint, as it has little Latin of its own.
 
-    just whisper-model          # once: ggml-small.bin, 466 MB (WHISPER_MODEL=medium for better French)
-    just dev                    # starts whisper-server on 127.0.0.1:8178 and gives its address to the site
+    just                        # starts whisper-server on 127.0.0.1:8178 and gives its address to the site
+
+The Whisper server and its model (`small`, 466 MB, fetched by the flake with its hash) are part of the
+flake: nothing to download by hand. The dev shell gives the model as `$WHISPER_MODEL_FILE`, and the
+Docker image runs `whisper-server` beside the site and sets `WHISPER_URL`. For a bigger model, change
+`whisperModel` in `flake.nix`.
 
 Without `-whisper-url` (or `$WHISPER_URL`) there is no voice and no button. The first use asks the
 browser for the microphone, and it is let go after a minute without use.

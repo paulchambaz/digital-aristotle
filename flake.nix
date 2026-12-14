@@ -14,6 +14,19 @@
           config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "claude-code";
         };
 
+        # The model that writes down the voice (whisper.cpp, small: good French, 466 MB), fixed by its hash.
+        whisperModel = pkgs.fetchurl {
+          name = "ggml-small.bin";
+          url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin";
+          hash = "sha256-G+OpsgY4Z7k35k4ux0gzZKeZF+FX+pjF2UtcH//qmHs=";
+        };
+
+        # The Docker image runs the Whisper server beside the site: it is one container.
+        entrypoint = pkgs.writeShellScript "digital-aristotle-entrypoint" ''
+          ${pkgs.whisper-cpp}/bin/whisper-server -m ${whisperModel} --host 127.0.0.1 --port 8178 -l fr -t 4 >/dev/null 2>&1 &
+          exec ${pkgs.lib.getExe app} "$@"
+        '';
+
         app = pkgs.buildGoModule {
           pname = "digital-aristotle";
           version = "0.1.0";
@@ -34,12 +47,15 @@
       {
         packages = {
           default = app;
+          whisper-model = whisperModel;
           # Everything to keep lives in /data: conversation, Claude login and sessions.
           docker = pkgs.dockerTools.buildLayeredImage {
             name = "digital-aristotle";
             tag = "latest";
             contents = [
               app # for "digital-aristotle invite" with docker exec
+              entrypoint
+              pkgs.whisper-cpp
               pkgs.claude-code
               pkgs.bashInteractive
               pkgs.coreutils
@@ -62,7 +78,7 @@
               chmod 1777 tmp
             '';
             config = {
-              Entrypoint = [ (pkgs.lib.getExe app) ];
+              Entrypoint = [ entrypoint ];
               Cmd = [ "-addr" "0.0.0.0:8080" "-data" "/data" "-courses" "/data/courses" ];
               ExposedPorts."8080/tcp" = { };
               Volumes."/data" = { };
@@ -74,6 +90,7 @@
                 "PATH=/bin"
                 "SHELL=/bin/bash"
                 "DISABLE_AUTOUPDATER=1"
+                "WHISPER_URL=http://127.0.0.1:8178"
               ];
             };
           };
@@ -82,6 +99,8 @@
         # claude is deliberately absent: the dev shell uses the one installed on the host.
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst git just air hivemind whisper-cpp ];
+          # The model is part of the flake: `just whisper` reads it from here.
+          WHISPER_MODEL_FILE = "${whisperModel}";
         };
       }
     );
