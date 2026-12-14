@@ -247,3 +247,17 @@ func TestStrings(t *testing.T) {
 		}
 	}
 }
+
+func TestNotConnected(t *testing.T) {
+	s, _ := world(t, &agent{work: func(string) error { return claude.ErrNotConnected }})
+	if err := s.Start("paul", "essai", "mets tout en latin"); err != nil {
+		t.Fatal(err)
+	}
+	st := wait(t, s)
+	if st.Error != claude.Explain(claude.ErrNotConnected) || strings.Contains(st.Error, "claude:") {
+		t.Fatal(st)
+	}
+	if s.Customized("paul", "essai") {
+		t.Fatal("a copy for nothing")
+	}
+}
