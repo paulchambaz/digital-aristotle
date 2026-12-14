@@ -28,9 +28,13 @@ type Status struct {
 func (c Client) Status(ctx context.Context) (Status, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
+	env, err := c.env()
+	if err != nil {
+		return Status{}, err
+	}
 	cmd := exec.CommandContext(ctx, c.Bin, "auth", "status", "--json")
 	cmd.Dir = os.TempDir()
-	cmd.Env = environ(os.Environ())
+	cmd.Env = env
 	out, err := cmd.Output()
 	var reply struct {
 		LoggedIn         bool   `json:"loggedIn"`
@@ -104,7 +108,12 @@ func (c *Connection) Begin() error {
 	cmd := exec.CommandContext(ctx, c.Client.Bin, "auth", "login")
 	cmd.Dir = os.TempDir()
 	// No browser opens on the machine of the server: the page gives the address.
-	cmd.Env = append(environ(os.Environ()), "BROWSER=true")
+	env, err := c.Client.env()
+	if err != nil {
+		cancel()
+		return err
+	}
+	cmd.Env = append(env, "BROWSER=true")
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		cancel()

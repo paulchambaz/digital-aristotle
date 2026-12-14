@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"sync"
@@ -19,6 +18,11 @@ import (
 type Client struct {
 	Bin   string // executable, found in PATH
 	Model *Model // nil for the CLI default
+	// Home is the folder of one student's Claude account (login, sessions). Empty: the account of
+	// the user the server runs as.
+	Home string
+	// Sandbox, when set, runs every message in bubblewrap: see Sandbox.
+	Sandbox *Sandbox
 }
 
 // Models are the choices offered to the administrator, with the name the CLI wants.
@@ -121,10 +125,24 @@ func (c Client) args(req Request) []string {
 // answer so far each time it changes; it gets an empty string when what was
 // streamed turns out not to be the answer.
 func (c Client) Ask(ctx context.Context, req Request, onText func(string)) (Reply, error) {
-	args := c.args(req)
-	cmd := exec.CommandContext(ctx, c.Bin, args...)
-	cmd.Dir = req.Dir
-	cmd.Env = environ(os.Environ())
+	reply, err := c.ask(ctx, req, onText)
+	if err != nil && req.SessionID != "" && noSession.MatchString(err.Error()) {
+		// The conversation was kept by another account: start again, the page keeps what it showed.
+		req.SessionID = ""
+		return c.ask(ctx, req, onText)
+	}
+	return reply, err
+}
+
+func (c Client) ask(ctx context.Context, req Request, onText func(string)) (Reply, error) {
+	env, err := c.env()
+	if err != nil {
+		return Reply{}, err
+	}
+	cmd, err := c.command(ctx, req.Dir, env, c.args(req)...)
+	if err != nil {
+		return Reply{}, err
+	}
 	cmd.Stdin = strings.NewReader(req.Prompt)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
@@ -140,7 +158,14 @@ func (c Client) Ask(ctx context.Context, req Request, onText func(string)) (Repl
 	waitErr := cmd.Wait()
 	if errors.Is(parseErr, errNoResult) {
 		// The process died before answering: stderr says why.
-		return reply, errors.Join(parseErr, waitErr, errors.New(strings.TrimSpace(stderr.String())))
+		text := strings.TrimSpace(stderr.String())
+		if ctx.Err() != nil {
+			return reply, errors.Join(&Failure{Kind: ErrTimeout, Text: ctx.Err().Error()}, parseErr)
+		}
+		if kind := classify(text); kind != nil {
+			return reply, errors.Join(&Failure{Kind: kind, Text: text}, parseErr)
+		}
+		return reply, errors.Join(parseErr, waitErr, errors.New(text))
 	}
 	return reply, parseErr
 }
@@ -208,7 +233,7 @@ func parse(r io.Reader, onText func(string)) (Reply, error) {
 					if msg == "" {
 						msg = e.Subtype
 					}
-					return Reply{}, fmt.Errorf("claude: %s", msg)
+					return Reply{}, failure(msg)
 				}
 				return Reply{Text: e.Result, SessionID: e.SessionID}, nil
 			}
