@@ -13,7 +13,7 @@ templ page(title string, signedIn bool) {
 			@web.TopNav()
 		}
 		<main id="contenu" class="page">
-			<h1 class="title mb-6 text-center">{ title }</h1>
+			<h1 class="title mb-6">{ title }</h1>
 			{ children... }
 		</main>
 	}
@@ -90,12 +90,12 @@ templ courseCard(c Course) {
 	<a class="hero group flex flex-col items-center !p-6 text-center transition-transform hover:-translate-y-0.5" href={ templ.SafeURL("/c/" + c.Name + "/") }>
 		<img class="h-28 w-28" src={ "/assets/courses/" + c.Name + ".png" } alt="" width="112" height="112" loading="lazy"/>
 		<span class="mt-4 block text-3xl font-semibold">{ c.Title }</span>
-		<span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-gold-ink">Ouvrir @web.Icon("arrow")</span>
+		<span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-foreground">Ouvrir @web.Icon("arrow")</span>
 	</a>
 }
 
 templ courseList(courses []Course) {
-	<ul class="flex flex-wrap justify-center gap-4">
+	<ul class="flex flex-wrap gap-4">
 		for _, c := range courses {
 			<li class="w-full sm:w-72">@courseCard(c)</li>
 		}
@@ -111,38 +111,37 @@ templ coursesPage(courses []Course) {
 	}
 }
 
-templ accountPage(u User, courses []Course, reason string) {
+templ accountPage(u User, reason string, done bool) {
 	@page("Compte de "+u.Name, true) {
-		<div class="mx-auto max-w-md">
-			<h2 class="h2">Matières</h2>
-			if len(courses) == 0 {
-				<p class="text-ink-3">Aucune.</p>
-			}
-			<ul class="flex flex-col gap-4">
-				for _, c := range courses {
-					<li>@courseCard(c)</li>
-				}
-			</ul>
+		<div class="max-w-md">
+			<p>
+				<a class="ghost" href="/">
+					@web.Icon("grid")
+					Mes matières
+				</a>
+			</p>
 			<h2 class="h2">Changer de mot de passe</h2>
+			if done {
+				<p class="verdict ok mb-3" role="status">Mot de passe changé.</p>
+			}
 			@problem(reason)
 			<form class="flex flex-col gap-3" method="post" action="/account/password">
 				@field("old", "Mot de passe actuel", "password", "", "current-password")
-				@field("password", "Nouveau mot de passe", "password", "", "new-password")
-				@submit("Changer")
+				@field("password", "Nouveau mot de passe (8 caractères au moins)", "password", "", "new-password")
+				@field("again", "Nouveau mot de passe, à nouveau", "password", "", "new-password")
+				@submit("Changer le mot de passe")
 			</form>
-			<form class="mt-8 flex justify-center" method="post" action="/logout">
-				@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary}) {
-					Se déconnecter
-				}
+			<form class="mt-10 border-t pt-6" method="post" action="/logout">
+				<button class="ghost" type="submit">Se déconnecter</button>
 			</form>
 		</div>
 	}
 }
 
 templ boxes(courses []Course, checked map[string]bool, disabled bool) {
-	<div class="flex flex-wrap gap-x-4 gap-y-1">
+	<div class="boxes grid gap-2 sm:grid-cols-2">
 		for _, c := range courses {
-			<label class="flex items-center gap-2">
+			<label class="check">
 				<input type="checkbox" name="course" value={ c.Name } checked?={ checked[c.Name] } disabled?={ disabled }/>
 				{ c.Title }
 			</label>
@@ -152,17 +151,26 @@ templ boxes(courses []Course, checked map[string]bool, disabled bool) {
 
 templ adminPage(d adminData) {
 	@page("Administration", true) {
-		<p class="mb-6"><a class="underline" href="/admin/courses">Matières : créer ou compléter</a></p>
+		<section class="card flex flex-wrap items-center justify-between gap-4">
+			<div>
+				<p class="font-extrabold">Matières</p>
+				<p class="text-sm text-ink-2">Créer une matière, la compléter avec Claude, la publier.</p>
+			</div>
+			<a class="ghost" href="/admin/courses">Gérer les matières</a>
+		</section>
 		<h2 class="h2">Comptes</h2>
 		<ul class="flex flex-col gap-3">
 			for _, m := range d.Members {
 				<li class="card tight">
-					<form class="flex flex-col gap-2" method="post" action="/admin/access">
+					<form class="flex flex-col gap-3" method="post" action="/admin/access">
 						<input type="hidden" name="user" value={ m.User.Name }/>
-						<p class="font-semibold">
+						<p class="flex flex-wrap items-center gap-2 font-semibold">
 							{ m.User.Name }
 							if m.User.Admin {
-								<span class="text-sm font-normal text-ink-3">administrateur, accès à tout</span>
+								<span class="chip gold">administrateur</span>
+								<span class="text-sm font-normal text-ink-2">accès à tout</span>
+							} else {
+								<span class="chip">élève</span>
 							}
 						</p>
 						if !m.User.Admin {
@@ -176,16 +184,45 @@ templ adminPage(d adminData) {
 			}
 		</ul>
 		<h2 class="h2">Inviter</h2>
-		<form class="flex flex-col gap-3" method="post" action="/admin/invite">
-			@boxes(d.Courses, nil, false)
-			<label class="flex items-center gap-2"><input type="checkbox" name="admin" value="1"/> Administrateur</label>
-			@submit("Créer un code")
+		<p class="verdict no !text-base !font-semibold" role="note">
+			Inviter quelqu'un, c'est lui donner la main sur ce serveur : à travers le tuteur, un compte peut lancer des commandes comme l'utilisateur du serveur et lire les données des autres. N'invite que des personnes de confiance.
+		</p>
+		if d.New != "" {
+			<div class="hero mt-4 !p-5" role="status">
+				<p class="font-extrabold">Code créé : donne-le à la personne invitée.</p>
+				<p class="mt-2 flex flex-wrap items-center gap-3">
+					<code class="font-mono text-2xl font-bold">{ d.New }</code>
+					<button type="button" class="ghost" data-copy={ d.New }>Copier le code</button>
+					<button type="button" class="ghost" data-copy-url={ "/signup?code=" + d.New }>Copier le lien d'inscription</button>
+				</p>
+			</div>
+		}
+		<form class="mt-4 flex flex-col gap-5" method="post" action="/admin/invite">
+			<fieldset class="flex flex-col gap-2">
+				<legend class="mb-2 font-bold">Type de compte</legend>
+				<label class="check">
+					<input type="radio" name="admin" value="" checked/>
+					<span>Élève : n'ouvre que les matières cochées</span>
+				</label>
+				<label class="check">
+					<input type="radio" name="admin" value="1"/>
+					<span>Administrateur : ouvre tout et gère les comptes</span>
+				</label>
+			</fieldset>
+			<fieldset class="invite-courses">
+				<legend class="mb-2 font-bold">Matières ouvertes</legend>
+				@boxes(d.Courses, nil, false)
+			</fieldset>
+			<button class="cta self-start" type="submit">Créer un code</button>
 		</form>
-		<ul class="mt-4 flex flex-col gap-2">
+		if len(d.Invites) > 0 {
+			<h3 class="eyebrow mt-8 mb-2">Codes en attente</h3>
+		}
+		<ul class="flex flex-col gap-2">
 			for _, i := range d.Invites {
-				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 tile">
+				<li class="flex flex-wrap items-center gap-x-4 gap-y-2 tile">
 					<code class="font-mono">{ i.Code }</code>
-					<span class="text-sm text-ink-3">
+					<span class="text-sm text-ink-2">
 						if i.Admin {
 							administrateur,
 						} else if len(i.Courses) > 0 {
@@ -193,12 +230,15 @@ templ adminPage(d adminData) {
 						}
 						jusqu'au { i.Expires.Local().Format("02/01") }
 					</span>
-					<form class="ml-auto" method="post" action="/admin/revoke">
-						<input type="hidden" name="code" value={ i.Code }/>
-						@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantGhost, Size: button.SizeSm}) {
-							Annuler
-						}
-					</form>
+					<span class="ml-auto flex items-center gap-2">
+						<button type="button" class="ghost !px-3 !py-1.5" data-copy-url={ "/signup?code=" + i.Code }>Copier le lien</button>
+						<form method="post" action="/admin/revoke">
+							<input type="hidden" name="code" value={ i.Code }/>
+							@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantGhost, Size: button.SizeSm}) {
+								Annuler
+							}
+						</form>
+					</span>
 				</li>
 			}
 		</ul>

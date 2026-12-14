@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -172,22 +173,17 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	})
 
 	mux.HandleFunc("GET /account", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
-		courses, err := a.Open(u)
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		render(w, r, http.StatusOK, accountPage(u, courses, ""))
+		render(w, r, http.StatusOK, accountPage(u, "", r.URL.Query().Get("done") != ""))
 	}))
 	post("POST /account/password", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
-		err := a.Store.SetPassword(u.Name, r.PostFormValue("old"), r.PostFormValue("password"))
+		var err error
+		if r.PostFormValue("password") != r.PostFormValue("again") {
+			err = refuse("les deux mots de passe diffèrent")
+		} else {
+			err = a.Store.SetPassword(u.Name, r.PostFormValue("old"), r.PostFormValue("password"))
+		}
 		if errors.Is(err, ErrRefused) {
-			courses, cerr := a.Open(u)
-			if cerr != nil {
-				fail(w, cerr)
-				return
-			}
-			render(w, r, http.StatusForbidden, accountPage(u, courses, Reason(err)))
+			render(w, r, http.StatusForbidden, accountPage(u, Reason(err), false))
 			return
 		}
 		var token string
@@ -198,7 +194,9 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			fail(w, err)
 			return
 		}
-		a.enter(w, r, token)
+		// The password changed, so the session did: the cookie is renewed, and the page says so.
+		setCookie(w, r, token, int(lifetime.Seconds()))
+		http.Redirect(w, r, "/account?done=1", http.StatusSeeOther)
 	}))
 
 	mux.HandleFunc("GET /admin", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
@@ -206,6 +204,10 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		if err != nil {
 			fail(w, err)
 			return
+		}
+		// The code just made is shown once, if it is a pending one.
+		if code := r.URL.Query().Get("code"); slices.ContainsFunc(d.Invites, func(i Invite) bool { return i.Code == code }) {
+			d.New = code
 		}
 		render(w, r, http.StatusOK, adminPage(d))
 	}))
@@ -217,11 +219,12 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	}))
 	post("POST /admin/invite", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
-		if _, err := a.Store.Invite(r.PostFormValue("admin") != "", r.PostForm["course"]); err != nil {
+		code, err := a.Store.Invite(r.PostFormValue("admin") != "", r.PostForm["course"])
+		if err != nil {
 			fail(w, err)
 			return
 		}
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin?code="+url.QueryEscape(code), http.StatusSeeOther)
 	}))
 	post("POST /admin/revoke", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		if err := a.Store.Revoke(r.PostFormValue("code")); err != nil {
@@ -238,6 +241,7 @@ type member struct {
 }
 
 type adminData struct {
+	New     string // the code just made
 	Courses []Course
 	Members []member
 	Invites []Invite
