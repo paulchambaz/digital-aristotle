@@ -110,6 +110,23 @@ templ figure(value, label, detail string) {
 	</div>
 }
 
+// miniRadar is the levels of the skills of a lesson, small and with no words, once there are three of them.
+templ miniRadar(v *study.View) {
+	if v != nil && len(v.State.Skills) >= 3 {
+		<span class="my-auto block size-20 self-center">
+			@viz.SkillsMini(levels(v.State.Skills))
+		</span>
+	}
+}
+
+func levels(skills []study.Skill) []viz.Level {
+	out := make([]viz.Level, len(skills))
+	for i, k := range skills {
+		out[i] = viz.Level{Label: k.Name, Value: k.Level}
+	}
+	return out
+}
+
 // readingBar says how far the sheet of the lesson was read.
 templ readingBar(r study.Reading) {
 	<div>
@@ -268,11 +285,17 @@ templ page(d data) {
 							@hub("Cours", "book", "/lessons", "Tout est maîtrisé", "Rien de nouveau pour l'instant.", false)
 						}
 						if !d.Gate.Open() {
-							@hub("Tuteur", "chat", "/tutor", "Verrouillé", lockedText, true)
+							@hub("Tuteur", "chat", "/tutor", "Verrouillé", lockedText, true) {
+								@miniRadar(d.After)
+							}
 						} else if d.Next != nil && d.Next.State.Studied() {
-							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, fmt.Sprintf("Tu y es à %d %%.", d.Next.State.Percent()), false)
+							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, fmt.Sprintf("Tu y es à %d %%.", d.Next.State.Percent()), false) {
+								@miniRadar(d.Next)
+							}
 						} else if d.Next != nil {
-							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, "Il t'interroge sur la fiche, une question à la fois.", false)
+							@hub("Tuteur", "chat", "/tutor", d.Next.Node.Title, "Il t'interroge sur la fiche, une question à la fois.", false) {
+								@miniRadar(d.Next)
+							}
 						} else {
 							@hub("Tuteur", "chat", "/tutor", "Rien à travailler", "Tout est maîtrisé pour l'instant.", false)
 						}

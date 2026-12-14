@@ -1,11 +1,15 @@
 package home
 
 import (
+	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"digital-aristotle/cards"
+	"digital-aristotle/study"
 	"digital-aristotle/viz"
+	"digital-aristotle/web"
 )
 
 func TestGateFigures(t *testing.T) {
@@ -37,5 +41,35 @@ func TestWeek(t *testing.T) {
 func TestWords(t *testing.T) {
 	if word(1, "jour", "jours") != "jour" || word(0, "jour", "jours") != "jours" || word(3, "jour", "jours") != "jours" {
 		t.Error("word follows the number, and says only the word")
+	}
+}
+
+func TestMiniRadar(t *testing.T) {
+	skills := []study.Skill{{Name: "a", Level: 2}, {Name: "b", Level: 4}, {Name: "c", Level: 0}}
+	three := &study.View{Node: study.Node{ID: "n", Title: "Alpha"}, State: study.State{Skills: skills}}
+	render := func(d data) string {
+		var b strings.Builder
+		ctx := web.At(web.With(context.Background(), "/c/x", "x", "u", false), "/c/x/")
+		if err := page(d).Render(ctx, &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	closed := data{Title: "T", After: three, Gate: cards.Gate{Todo: []cards.Todo{{Deck: "d", Text: "25 cartes à revoir", N: 25}}}}
+	body := render(closed)
+	if !strings.Contains(body, `class="radar block size-full"`) || strings.Contains(body, "<text") {
+		t.Error("the card of the tutor shows the radar, small and with no words")
+	}
+	closed.After = &study.View{Node: three.Node, State: study.State{Skills: skills[:2]}}
+	if strings.Contains(render(closed), `class="radar`) {
+		t.Error("a radar needs three skills")
+	}
+	closed.After = nil
+	if strings.Contains(render(closed), `class="radar`) {
+		t.Error("no lesson, no radar")
+	}
+	open := data{Title: "T", Next: three, Why: "En cours", Views: []study.View{*three}}
+	if !strings.Contains(render(open), `class="radar block size-full"`) {
+		t.Error("the radar of the lesson being worked on, when the tutor is open")
 	}
 }

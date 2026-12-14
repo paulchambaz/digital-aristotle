@@ -245,6 +245,31 @@ templ Skills(levels []Level) {
 	</svg>
 }
 
+// SkillsMini is the radar of Skills with no words, small enough for a card of the front page: the goal
+// is the dotted line, and what is known is the shape.
+templ SkillsMini(levels []Level) {
+	{{ c, radius := 150.0, 95.0 }}
+	<svg class="radar block size-full" viewBox="45 45 210 210" role="img" aria-label={ miniLabel(levels) }>
+		for k := 1; k <= 5; k++ {
+			<polygon class={ "web", templ.KV("goal", k == 4) } points={ skillPoints(len(levels), c, radius*float64(k)/5, func(int) float64 { return 1 }) }></polygon>
+		}
+		<polygon class="shape" points={ skillPoints(len(levels), c, radius, func(i int) float64 { return float64(levels[i].Value) / 5 }) }></polygon>
+		for i, l := range levels {
+			{{ x, y := radarAt(i, len(levels), c, radius*float64(max(l.Value, 0))/5) }}
+			<circle class={ "dot", templ.KV("ok", l.Value >= 4) } cx={ f(x) } cy={ f(y) } r="6"></circle>
+		}
+	</svg>
+}
+
+// miniLabel says the levels of a radar without words, for who cannot see it.
+func miniLabel(levels []Level) string {
+	parts := make([]string, len(levels))
+	for i, l := range levels {
+		parts[i] = fmt.Sprintf("%s : %d", l.Label, l.Value)
+	}
+	return "Niveau de chaque sous-compétence, sur 5. " + strings.Join(parts, ", ")
+}
+
 func skillPoints(n int, c, r float64, value func(int) float64) string {
 	s := ""
 	for i := range n {
