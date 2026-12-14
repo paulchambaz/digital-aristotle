@@ -37,3 +37,18 @@ func TestEnviron(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestConfinedArgs(t *testing.T) {
+	c := Client{Bin: "claude"}
+	free := strings.Join(c.args(Request{}), " ")
+	if !strings.Contains(free, "--dangerously-skip-permissions") {
+		t.Error("the usual tutor lost its tools:", free)
+	}
+	shut := strings.Join(c.args(Request{Confined: true}), " ")
+	if strings.Contains(shut, "dangerously") || !strings.Contains(shut, "--tools Read,Edit,Write,Glob,Grep") || !strings.Contains(shut, "acceptEdits") {
+		t.Error("a confined request is not confined:", shut)
+	}
+	if strings.Contains(shut, "Bash") {
+		t.Error("a shell for a confined request:", shut)
+	}
+}

@@ -26,6 +26,9 @@ type Request struct {
 	SessionID string // empty to start a conversation
 	Dir       string // working directory: sessions are resumed from the same one
 	System    string // added to Claude Code's system prompt, recorded when the session starts
+	// Confined keeps Claude to Dir: only the tools that read and write files, and no access to
+	// anything outside Dir. It is for work that a student asks for, whose result is checked afterwards.
+	Confined bool
 }
 
 // Reply is the final answer of one turn.
@@ -38,22 +41,34 @@ type Reply struct {
 const systemPrompt = "Your tool calls are invisible to the user. Never announce or narrate them: " +
 	"call tools without any text, then write only the answer. Never write a tool call as text."
 
-// Ask sends the prompt on stdin. onText is called with the whole text of the
-// answer so far each time it changes; it gets an empty string when what was
-// streamed turns out not to be the answer.
-func (c Client) Ask(ctx context.Context, req Request, onText func(string)) (Reply, error) {
-	// Every tool, without permission prompts: whoever reaches the server controls
-	// this account. The user's own settings and customizations stay out.
+// args is the command line of one message.
+func (c Client) args(req Request) []string {
+	// Every tool, without permission prompts: whoever reaches the server controls this account.
+	// The user's own settings and customizations stay out.
 	args := []string{"--print", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-		"--safe-mode", "--setting-sources", "", "--strict-mcp-config",
-		"--dangerously-skip-permissions",
-		"--append-system-prompt", strings.TrimSpace(systemPrompt + "\n\n" + req.System)}
+		"--safe-mode", "--setting-sources", "", "--strict-mcp-config"}
+	if req.Confined {
+		// No shell, no network. The file tools may touch Dir only: what is outside is refused,
+		// whatever the path or the tool (checked by hand with Read, Write, Edit, Grep and Glob).
+		args = append(args, "--permission-mode", "acceptEdits", "--tools", "Read,Edit,Write,Glob,Grep")
+	} else {
+		args = append(args, "--dangerously-skip-permissions")
+	}
+	args = append(args, "--append-system-prompt", strings.TrimSpace(systemPrompt+"\n\n"+req.System))
 	if c.Model != "" {
 		args = append(args, "--model", c.Model)
 	}
 	if req.SessionID != "" {
 		args = append(args, "--resume", req.SessionID)
 	}
+	return args
+}
+
+// Ask sends the prompt on stdin. onText is called with the whole text of the
+// answer so far each time it changes; it gets an empty string when what was
+// streamed turns out not to be the answer.
+func (c Client) Ask(ctx context.Context, req Request, onText func(string)) (Reply, error) {
+	args := c.args(req)
 	cmd := exec.CommandContext(ctx, c.Bin, args...)
 	cmd.Dir = req.Dir
 	cmd.Env = environ(os.Environ())
