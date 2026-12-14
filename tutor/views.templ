@@ -32,18 +32,20 @@ templ page(node study.Node, skills []study.Skill, saved string, chat templ.Compo
 						@locked(reason, todo)
 					}
 				</div>
-				<aside id="fiche" class="tutor-fiche" aria-label="Fiche de la leçon">
-					<div class="mb-3 flex items-center justify-between gap-3">
-						<span class="eyebrow">Fiche de la leçon</span>
-						<button type="button" class="ghost !px-3 !py-1.5" data-pane="chat">Retour au tuteur</button>
-					</div>
-					<div
-						data-fiche
-						hx-get={ web.URL(ctx, "/progress/" + node.ID + "/sheet?fragment=1") }
-						hx-trigger="fiche:open once"
-						hx-swap="innerHTML"
-					>
-						<p class="wait text-ink-2">Chargement de la fiche…</p>
+				<aside id="fiche" class="tutor-fiche" role="dialog" aria-modal="true" aria-label="Fiche de la leçon">
+					<div class="tutor-fiche-in">
+						<div class="tutor-fiche-bar">
+							<span class="eyebrow">Fiche de la leçon</span>
+							<button type="button" class="ghost !px-4 !py-2" data-pane="chat" data-fiche-close>Retour au tuteur</button>
+						</div>
+						<div
+							data-fiche
+							hx-get={ web.URL(ctx, "/progress/" + node.ID + "/sheet?fragment=1") }
+							hx-trigger="fiche:open once"
+							hx-swap="innerHTML"
+						>
+							<p class="wait text-ink-2">Chargement de la fiche…</p>
+						</div>
 					</div>
 				</aside>
 			</div>

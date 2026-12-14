@@ -235,22 +235,28 @@ document.addEventListener("htmx:oobAfterSwap", (e) => {
   before = null;
 });
 
-// The sheet beside the tutor: a button next to Send opens it, a button in it brings the conversation
-// back. Side by side where there is room, one at a time on a phone. The choice is kept.
+// The sheet of the lesson, in a panel over the left of the page: the button next to Send opens it,
+// "Retour au tuteur" (or Escape) closes it. The conversation stays in sight but cannot be used meanwhile.
+// The page always opens on the conversation.
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.querySelector("[data-tutor]");
   if (!page) return;
   const fiche = page.querySelector("[data-fiche]");
-  const set = (pane) => {
+  const toggles = page.querySelectorAll("[data-pane-toggle]");
+  const chat = page.querySelector(".tutor-chat");
+  const set = (pane, moveFocus = true) => {
     page.dataset.pane = pane;
-    for (const b of page.querySelectorAll("[data-pane-toggle]")) b.setAttribute("aria-pressed", String(pane === b.dataset.paneToggle));
-    if (pane === "fiche" && !fiche.dataset.loaded) {
-      fiche.dataset.loaded = "1";
-      htmx.trigger(fiche, "fiche:open");
+    if (chat) chat.inert = pane === "fiche"; // seen, not used, while the sheet is read
+    for (const b of toggles) b.setAttribute("aria-pressed", String(pane === b.dataset.paneToggle));
+    if (pane === "fiche") {
+      if (!fiche.dataset.loaded) {
+        fiche.dataset.loaded = "1";
+        htmx.trigger(fiche, "fiche:open");
+      }
+      if (moveFocus) page.querySelector("[data-fiche-close]")?.focus();
+    } else if (moveFocus) {
+      toggles[0]?.focus({ preventScroll: true });
     }
-    try {
-      localStorage.setItem("tutor-pane", pane);
-    } catch {}
   };
   page.addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-pane-toggle]");
@@ -258,10 +264,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const back = e.target.closest("button[data-pane]");
     if (back) set(back.dataset.pane);
   });
-  let saved = "chat";
-  try {
-    saved = localStorage.getItem("tutor-pane") || "chat";
-  } catch {}
-  // On a phone the page opens on the conversation, whatever was kept.
-  set(saved === "fiche" && matchMedia("(min-width: 64rem)").matches ? "fiche" : "chat");
+  addEventListener("keydown", (e) => e.key === "Escape" && page.dataset.pane !== "chat" && set("chat"));
+  set("chat", false);
 });
