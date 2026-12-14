@@ -53,6 +53,7 @@ func write(t *testing.T, s *Service, name string) {
 	}
 	matiere := filepath.Join(dir, "matiere")
 	for file, content := range map[string]string{
+		"goals.json":         `{"goals":[{"title":"G0","detail":"d","theme":"T0","measure":"lessons","target":1},{"title":"G1","detail":"d","theme":"T1","measure":"lessons","target":2},{"title":"G2","detail":"d","theme":"T2","measure":"lessons","target":3},{"title":"G3","detail":"d","theme":"T0","measure":"lessons","target":4},{"title":"G4","detail":"d","theme":"T1","measure":"lessons","target":5},{"title":"G5","detail":"d","theme":"T2","measure":"lessons","target":6},{"title":"G6","detail":"d","theme":"T0","measure":"lessons","target":7},{"title":"G7","detail":"d","theme":"T1","measure":"lessons","target":8},{"title":"G8","detail":"d","theme":"T2","measure":"lessons","target":9},{"title":"G9","detail":"d","theme":"T0","measure":"lessons","target":10}]}`,
 		"graph.json":         `{"nodes":[{"id":"salut","title":"Saluer","source":"01-intro:1-2","requires":[]}]}`,
 		"cours/01-intro.typ": "= Introduction\n\n#sect(1) Buongiorno.\n\n#sect(2) Buonasera.\n",
 		"decks/salut.md":     "Comment dit-on bonjour ?\nBuon**giorno**\n",

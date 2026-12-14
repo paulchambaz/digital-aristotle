@@ -58,6 +58,13 @@ func CheckContext(ctx context.Context, course, typst string) (r Report) {
 	if err != nil {
 		problem("%v", err)
 	}
+	if goals, ok, err := study.LoadGoals(course); err != nil {
+		problem("%v", err)
+	} else if !ok {
+		problem("goals.json manque : les objectifs de la matière, au moins %d", study.MinGoals)
+	} else {
+		r.Problems = append(r.Problems, study.GoalProblems(goals)...)
+	}
 	r.Title = info.Title
 	if _, err := os.Stat(filepath.Join(course, "course.json")); err != nil {
 		problem("course.json manque")

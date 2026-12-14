@@ -133,36 +133,18 @@ func (m Milestone) Done() bool { return m.Have >= m.Goal }
 // Ratio is how far along it is, from 0 to 1.
 func (m Milestone) Ratio() float64 { return min(1, float64(m.Have)/float64(max(m.Goal, 1))) }
 
-// Milestones lists the steps, with how far each one is.
-func Milestones(views []View, chapters []Chapter, a viz.Activity, streak, exams int) []Milestone {
-	mastered := mastered(views)
-	complete := 0
-	for _, c := range chapters {
-		if len(c.Views) > 1 && c.Mastered == len(c.Views) {
-			complete++
-		}
+// Milestones lists the goals of the course, with how far each one is. A course with none gets
+// the usual ones.
+func Milestones(goals []Goal, views []View, chapters []Chapter, a viz.Activity, streak, exams int) []Milestone {
+	if len(goals) == 0 {
+		goals = defaults()
 	}
-	list := []Milestone{
-		{"Première leçon", "Maîtriser une première leçon", mastered, 1, "Leçons"},
-		{"Dix leçons", "Maîtriser 10 leçons", mastered, 10, "Leçons"},
-		{"Mi-chemin", "Maîtriser la moitié du cours", mastered, (len(views) + 1) / 2, "Leçons"},
-		{"Tout le cours", "Maîtriser toutes les leçons", mastered, len(views), "Leçons"},
-		{"Un chapitre complet", "Maîtriser toutes les leçons d'un chapitre", complete, 1, "Leçons"},
-		{"Cent mots", "Valider 100 mots de vocabulaire", a.Words, 100, "Vocabulaire"},
-		{"Cinq cents mots", "Valider 500 mots de vocabulaire", a.Words, 500, "Vocabulaire"},
-		{"Trois jours de suite", "Travailler trois jours de suite", streak, 3, "Régularité"},
-		{"Une semaine de suite", "Travailler sept jours de suite", streak, 7, "Régularité"},
-		{"Un mois de suite", "Travailler trente jours de suite", streak, 30, "Régularité"},
-		{"Première copie", "Rendre et faire corriger un premier examen", exams, 1, "Examens"},
-	}
-	if len(views) >= 25 {
-		list = slicesInsert(list, 2, Milestone{"Vingt-cinq leçons", "Maîtriser 25 leçons", mastered, 25, "Leçons"})
+	list := make([]Milestone, len(goals))
+	for i, g := range goals {
+		have, target := g.count(views, chapters, a, streak, exams)
+		list[i] = Milestone{g.Title, g.Detail, have, target, g.Theme}
 	}
 	return list
-}
-
-func slicesInsert(list []Milestone, at int, m Milestone) []Milestone {
-	return append(list[:at], append([]Milestone{m}, list[at:]...)...)
 }
 
 // MilestoneGroup is the steps that measure the same thing, the first one not reached being what

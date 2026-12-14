@@ -181,7 +181,11 @@ func (h handlers) list(rw http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.Gaps = Gaps(views, weak)
-	d.Milestones = Milestones(views, d.Chapters, d.Activity, d.Streak, d.Taken)
+	goals, _, err := LoadGoals(h.progress.Course)
+	if err != nil {
+		slog.Warn("goals", "course", h.progress.Course, "err", err) // the usual goals stand in
+	}
+	d.Milestones = Milestones(goals, views, d.Chapters, d.Activity, d.Streak, d.Taken)
 	d.Groups = GroupMilestones(d.Milestones)
 	if d.Vue == "carte" {
 		d.Map = NewMap(views)

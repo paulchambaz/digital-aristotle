@@ -52,7 +52,7 @@ func world(t *testing.T, a *agent) (*Service, *[]string) {
 			t.Fatal(err)
 		}
 	}
-	for dst, src := range map[string]string{"cours/00-notions-preliminaires.typ": "../courses/latin/cours/00-notions-preliminaires.typ", "typ/template.typ": "../courses/latin/typ/template.typ"} {
+	for dst, src := range map[string]string{"cours/00-notions-preliminaires.typ": "../courses/latin/cours/00-notions-preliminaires.typ", "typ/template.typ": "../courses/latin/typ/template.typ", "goals.json": "../courses/latin/goals.json"} {
 		data, err := os.ReadFile(src)
 		if err != nil {
 			t.Fatal(err)

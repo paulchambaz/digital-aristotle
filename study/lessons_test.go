@@ -1,6 +1,13 @@
 package study
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"digital-aristotle/viz"
+)
 
 func TestLessonFilters(t *testing.T) {
 	views := []View{
@@ -85,5 +92,43 @@ func TestReadText(t *testing.T) {
 	}
 	if (lessonsData{}).readText(v) != "Fiche pas encore lue" {
 		t.Error("nothing known, nothing read")
+	}
+}
+
+func TestGoals(t *testing.T) {
+	dir := t.TempDir()
+	if _, ok, err := LoadGoals(dir); ok || err != nil {
+		t.Fatal("no goals.json is not an error", ok, err)
+	}
+	write := func(s string) {
+		if err := os.WriteFile(filepath.Join(dir, "goals.json"), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"goals":[{"title":"A","detail":"d","theme":"T","measure":"lessons_percent","target":50},{"title":"B","detail":"d","theme":"T","measure":"nothing","target":1}]}`)
+	goals, ok, err := LoadGoals(dir)
+	if !ok || err != nil || len(goals) != 2 {
+		t.Fatal(goals, ok, err)
+	}
+	problems := strings.Join(GoalProblems(goals), "\n")
+	for _, want := range []string{"il en faut au moins", "mesure inconnue"} {
+		if !strings.Contains(problems, want) {
+			t.Errorf("no %q in %s", want, problems)
+		}
+	}
+	write(`{"goals": [`)
+	if _, _, err := LoadGoals(dir); err == nil {
+		t.Error("broken json accepted")
+	}
+	// A part of the lessons is counted up, and a goal counts what it says.
+	views := make([]View, 5)
+	for i := range views {
+		views[i].Status = Locked
+	}
+	views[0].Status, views[1].Status = Mastered, Mastered
+	list := Milestones([]Goal{{"Moitié", "d", "T", "lessons_percent", 50}, {"Jours", "d", "T", "days", 2}}, views, nil,
+		viz.Activity{Days: map[string]int{"2026-01-01": 4, "2026-01-02": 0, "2026-01-03": 1}}, 0, 0)
+	if list[0].Goal != 3 || list[0].Have != 2 || list[1].Have != 2 || !list[1].Done() {
+		t.Fatalf("%+v", list)
 	}
 }

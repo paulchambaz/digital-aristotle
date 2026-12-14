@@ -210,6 +210,7 @@ func TestBuilder(t *testing.T) {
 	// What Claude would write.
 	matiere := filepath.Join(data, "building", "grec", "matiere")
 	for file, text := range map[string]string{
+		"goals.json":        `{"goals":[{"title":"G0","detail":"d","theme":"T0","measure":"lessons","target":1},{"title":"G1","detail":"d","theme":"T1","measure":"lessons","target":2},{"title":"G2","detail":"d","theme":"T2","measure":"lessons","target":3},{"title":"G3","detail":"d","theme":"T0","measure":"lessons","target":4},{"title":"G4","detail":"d","theme":"T1","measure":"lessons","target":5},{"title":"G5","detail":"d","theme":"T2","measure":"lessons","target":6},{"title":"G6","detail":"d","theme":"T0","measure":"lessons","target":7},{"title":"G7","detail":"d","theme":"T1","measure":"lessons","target":8},{"title":"G8","detail":"d","theme":"T2","measure":"lessons","target":9},{"title":"G9","detail":"d","theme":"T0","measure":"lessons","target":10}]}`,
 		"graph.json":        `{"nodes":[{"id":"alphabet","title":"L'alphabet","source":"01#Alphabet"}]}`,
 		"cours/01-a.typ":    "#import \"/typ/template.typ\": *\n\n== Alphabet\n\nAlpha, bêta.\n",
 		"decks/alphabet.md": "Première lettre ?\n**alpha**\n",
