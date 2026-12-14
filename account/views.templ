@@ -1,6 +1,7 @@
 package account
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -56,13 +57,9 @@ templ privacyPage(contacts []string) {
 			</p>
 			for _, c := range contacts {
 				<p class="text-center">
-					<a class="mail text-gold-ink underline underline-offset-4" href="#" data-user={ mailUser(c) } data-host={ strings.Join(mailHost(c), "|") }>
-						<span>{ mailUser(c) }</span> <span>(at)</span>
-						for i, h := range mailHost(c) {
-							if i > 0 {
-								<span>(dot)</span>
-							}
-							<span>{ h }</span>
+					<a class="mail text-gold-ink underline underline-offset-4" href="#" data-parts={ strings.Join(mailPieces(c), "|") }>
+						for _, piece := range mailPieces(c) {
+							<span>{ spoken(piece) }</span>
 						}
 					</a>
 				</p>
@@ -72,11 +69,28 @@ templ privacyPage(contacts []string) {
 	}
 }
 
-// mailUser and mailHost cut an address in pieces, which the page writes apart and the browser joins on click.
-func mailUser(address string) string { return address[:strings.LastIndex(address, "@")] }
+var mailCut = regexp.MustCompile(`[@.]`)
 
-func mailHost(address string) []string {
-	return strings.Split(address[strings.LastIndex(address, "@")+1:], ".")
+// mailPieces cuts an address at each @ and each dot, which stay as pieces of their own: the page
+// writes them apart, and the browser joins them on click.
+func mailPieces(address string) []string {
+	var out []string
+	last := 0
+	for _, at := range mailCut.FindAllStringIndex(address, -1) {
+		out = append(out, address[last:at[0]], address[at[0]:at[1]])
+		last = at[1]
+	}
+	return append(out, address[last:])
+}
+
+func spoken(piece string) string {
+	switch piece {
+	case "@":
+		return " (at) "
+	case ".":
+		return " (dot) "
+	}
+	return piece
 }
 
 templ privacyLink() {

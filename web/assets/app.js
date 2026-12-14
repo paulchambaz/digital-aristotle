@@ -325,5 +325,5 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("a.mail");
   if (!a) return;
   e.preventDefault();
-  location.href = "mailto:" + a.dataset.user + "@" + a.dataset.host.split("|").join(".") + "?subject=" + encodeURIComponent("Suppression de mes données");
+  location.href = "mailto:" + a.dataset.parts.split("|").join("") + "?subject=" + encodeURIComponent("Suppression de mes données");
 });

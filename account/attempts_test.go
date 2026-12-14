@@ -3,6 +3,7 @@ package account
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -65,5 +66,12 @@ func TestAttemptsOfAnAddress(t *testing.T) {
 	s.now = func() time.Time { return time.Now().Add(addrWindow + time.Minute) }
 	if err := s.Tried("198.51.100.7"); err != nil {
 		t.Fatalf("blocked after the window: %v", err)
+	}
+}
+
+func TestMailPieces(t *testing.T) {
+	got := strings.Join(mailPieces("paul.chambaz@tutanota.com"), "|")
+	if got != "paul|.|chambaz|@|tutanota|.|com" {
+		t.Fatal(got)
 	}
 }
