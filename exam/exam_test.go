@@ -133,7 +133,7 @@ func TestExam(t *testing.T) {
 		"```typst\n" + paper + "```",
 	}}
 	s, progress, now := open(t, claude)
-	if situation, err := s.Situation(); err != nil || situation.Proposal != nil {
+	if situation, err := s.Situation(); err != nil || situation.Proposal != nil || situation.Need != miniFrom {
 		t.Fatal(situation, err)
 	}
 	if _, err := s.Create(plan(Mini, []string{node})); !errors.Is(err, study.ErrRefused) {
@@ -143,6 +143,9 @@ func TestExam(t *testing.T) {
 	situation, err := s.Situation()
 	if err != nil || situation.Due || situation.Proposal.Kind != Mini || situation.Proposal.Minutes != 10 {
 		t.Fatal(situation, err)
+	}
+	if situation.Need != miniFrom-1 { // one lesson worked on, never examined
+		t.Errorf("lessons still needed: %d", situation.Need)
 	}
 	id, err := s.Create(*situation.Proposal)
 	if err != nil {

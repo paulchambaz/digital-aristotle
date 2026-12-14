@@ -13,7 +13,6 @@ type baseKey struct{}
 
 type session struct {
 	base, course, title, user, path string
-	keys                            []string
 	admin                           bool
 }
 
@@ -22,19 +21,15 @@ func With(ctx context.Context, base, course, user string, admin bool) context.Co
 	return context.WithValue(ctx, baseKey{}, session{base: base, course: course, user: user, admin: admin, path: of(ctx).path})
 }
 
-// Titled records the title of the course of the request and the special characters its
-// students may need to type (course.json, "keyboard"). Call it after With.
-func Titled(ctx context.Context, title string, keys []string) context.Context {
+// Titled records the title of the course of the request. Call it after With.
+func Titled(ctx context.Context, title string) context.Context {
 	s := of(ctx)
-	s.title, s.keys = title, keys
+	s.title = title
 	return context.WithValue(ctx, baseKey{}, s)
 }
 
 // Title is the title of the course of the request, empty outside a course.
 func Title(ctx context.Context) string { return of(ctx).title }
-
-// Keyboard lists the special characters of the course, empty when it has none.
-func Keyboard(ctx context.Context) []string { return of(ctx).keys }
 
 func of(ctx context.Context) session {
 	s, _ := ctx.Value(baseKey{}).(session)

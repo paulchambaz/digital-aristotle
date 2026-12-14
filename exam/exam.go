@@ -331,6 +331,7 @@ type Situation struct {
 	Studied  []study.View // nodes an exam may cover, weakest first
 	Proposal *Plan        // what to sit next
 	Due      bool         // the cadence asks for it now
+	Need     int          // lessons to work on, never examined, before the cadence asks for a mini exam
 	Complete bool         // every node mastered and passed in a final sitting
 }
 
@@ -441,6 +442,7 @@ func (s *Service) Situation() (Situation, error) {
 	case len(notBig) >= bigEvery:
 		p, out.Due = plan(Big, first(notBig, bigEvery)), true
 	case len(out.Studied) == 0:
+		out.Need = miniFrom
 		return out, nil
 	default:
 		// Weak and new nodes first, then whatever is weakest.
@@ -449,6 +451,7 @@ func (s *Service) Situation() (Situation, error) {
 			ids = append(ids, v.Node.ID)
 		}
 		p, out.Due = plan(Mini, ids), len(fresh) >= miniFrom
+		out.Need = max(0, miniFrom-len(fresh))
 	}
 	out.Proposal = &p
 	return out, nil

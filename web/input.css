@@ -186,11 +186,6 @@
   .empty-title { @apply text-xl font-extrabold; }
   .empty-text { @apply max-w-md text-ink-2; }
   .empty > :last-child:not(.empty-title):not(.empty-text) { @apply mt-3; }
-  /* special characters under a field */
-  .keys { @apply flex flex-wrap items-center gap-1.5; }
-  .key { @apply grid size-10 place-items-center rounded-xl bg-surface text-lg font-bold text-foreground hover:bg-surface-2; border: 2px solid var(--line); box-shadow: 0 2px 0 var(--line); }
-  .key:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
-  .key[aria-pressed="true"] { background: var(--tonal); border-color: var(--primary-edge); }
   .row { @apply flex items-center justify-between gap-4 rounded-2xl bg-surface px-4 py-3.5 font-semibold transition-all hover:bg-tonal; border: 2.5px solid var(--line); box-shadow: 0 3px 0 var(--line); }
   .row:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
   textarea.input { font-size: 1.125rem !important; line-height: 1.6; }
@@ -342,6 +337,9 @@
   .deckbar .n { background: var(--accent); }
   .deckbar .l { background: var(--lilac); }
   .deckbar .k { background: var(--success); }
+  .check { @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-2.5 font-semibold; border: 2.5px solid var(--line); }
+  .check:has(input:checked) { background: var(--tonal); border-color: var(--primary-edge); }
+  .check input { @apply size-5 shrink-0; accent-color: var(--success); }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

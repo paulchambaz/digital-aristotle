@@ -127,7 +127,12 @@ func (s *Service) Mount(mux *http.ServeMux) {
 		}
 		var p Plan
 		if nodes := r.PostForm["node"]; len(nodes) > 0 {
-			p = plan("", nodes)
+			// Only the final sitting is not told by the number of lessons.
+			kind := Kind("")
+			if Kind(r.PostFormValue("kind")) == Final {
+				kind = Final
+			}
+			p = plan(kind, nodes)
 		} else {
 			situation, err := s.Situation()
 			if err != nil {

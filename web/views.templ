@@ -168,6 +168,13 @@ templ Icon(name string) {
 				<circle cx="5" cy="12" r="1.6" fill="currentColor"></circle>
 				<circle cx="12" cy="12" r="1.6" fill="currentColor"></circle>
 				<circle cx="19" cy="12" r="1.6" fill="currentColor"></circle>
+			case "printer":
+				<path d="M7 9V3h10v6"></path>
+				<rect x="4" y="9" width="16" height="8" rx="2"></rect>
+				<path d="M7 14h10v7H7z"></path>
+			case "camera":
+				<path d="M4 8h3l2-3h6l2 3h3v11H4z"></path>
+				<circle cx="12" cy="13" r="3.5"></circle>
 			case "chevron":
 				<path d="m9 6 6 6-6 6"></path>
 			case "arrow":
@@ -204,19 +211,6 @@ templ Empty(icon, title, text string) {
 		}
 		{ children... }
 	</div>
-}
-
-// Keys is the row of special characters of the course (course.json, "keyboard") under the field
-// with the id target. It draws nothing when the course has no keyboard.
-templ Keys(target string) {
-	if keys := Keyboard(ctx); len(keys) > 0 {
-		<div class="keys" role="group" aria-label="Caractères spéciaux" data-keys-for={ target }>
-			for _, k := range keys {
-				<button type="button" class="key" data-key={ k } tabindex="-1" title={ "Insérer " + k + " (Alt + lettre)" }>{ k }</button>
-			}
-			<button type="button" class="key shift" data-key-shift aria-pressed="false" tabindex="-1" title="Majuscules">⇧</button>
-		</div>
-	}
 }
 
 templ errorPage(status int, message string) {

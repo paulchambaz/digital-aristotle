@@ -15,12 +15,7 @@ import (
 const cookie = "session"
 
 // Course is one entry of the lists of courses.
-// Course is a subject a student may open. Keyboard is the special characters it asks for
-// under the fields where the student types.
-type Course struct {
-	Name, Title string
-	Keyboard    []string
-}
+type Course struct{ Name, Title string }
 
 // Web serves the pages of the accounts.
 type Web struct {

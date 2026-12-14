@@ -80,7 +80,6 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 				</div>
 			}
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-28 !text-lg", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
-			@web.Keys(dom + "-prompt")
 			<div class="flex items-center justify-between gap-3">
 				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline">Entrée pour envoyer · Maj+Entrée : nouvelle ligne</span>
 				<button type="submit" class="cta ml-auto">Envoyer</button>

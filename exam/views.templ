@@ -15,6 +15,13 @@ import (
 var labels = map[Status]string{Writing: "en cours d'écriture", Failed: "non écrit", Ready: "prêt", Running: "en cours",
 	Stopped: "copie à rendre", Grading: "en correction", Graded: "corrigé"}
 
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
 func describe(p Plan) string {
 	return fmt.Sprintf("Examen %s : %d min, sur %d", p.Kind, p.Minutes, p.Total)
 }
@@ -43,13 +50,13 @@ func complete(pages []Page) bool {
 }
 
 templ rows(all []Exam, keep func(Exam) bool) {
-	<ul class="flex flex-col gap-1">
+	<ul class="flex flex-col gap-2">
 		for _, e := range all {
 			if keep(e) {
 				<li>
 					<a class="row" href={ web.Link(ctx, "/exams/" + e.ID) }>
 						<span>{ e.Created.Local().Format("02/01 15:04") }, { string(e.Kind) }</span>
-						<span class="text-ink-3">{ summary(e) }</span>
+						<span class={ "chip shrink-0", templ.KV("ok", e.Status == Graded && e.Score.Percent() >= weakPercent), templ.KV("gold", e.Status == Graded && e.Score.Percent() < weakPercent) }>{ summary(e) }</span>
 					</a>
 				</li>
 			}
@@ -83,54 +90,100 @@ templ page(title string) {
 	}
 }
 
+// steps tell how an exam goes, for who has never sat one here.
+templ steps() {
+	<ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+		@step("1", "printer", "Imprimer", "Le sujet en PDF, sur une feuille A4.")
+		@step("2", "clock", "Composer", "Le chrono part quand tu cliques sur Commencer. Pas d'aide.")
+		@step("3", "camera", "Envoyer", "Scanne chaque page, ou photographie-la avec les quatre repères visibles.")
+		@step("4", "check", "Corriger", "Claude corrige les cadres de réponse. Chaque minute de retard coûte un point.")
+	</ol>
+}
+
+templ step(n, icon, title, text string) {
+	<li class="tile">
+		<p class="flex items-center gap-2 font-extrabold">
+			<span class="grid size-8 place-items-center rounded-full text-ink-2" style="background:var(--surface-2)">
+				@web.Icon(icon)
+			</span>
+			{ n }. { title }
+		</p>
+		<p class="mt-2 text-sm text-ink-2">{ text }</p>
+	</li>
+}
+
+// composer is the form that asks for an exam: the lessons of the proposal are ticked, the student
+// may tick others. The final sitting keeps its kind.
+templ composer(s Situation, titles map[string]string) {
+	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-2">
+		if s.Proposal.Kind == Final {
+			<input type="hidden" name="kind" value="final"/>
+		}
+		<fieldset class="flex flex-col gap-2">
+			<legend class="mb-2 font-bold">Leçons à examiner</legend>
+			for _, v := range s.Studied {
+				<label class="check">
+					<input type="checkbox" name="node" value={ v.Node.ID } checked?={ slices.Contains(s.Proposal.Nodes, v.Node.ID) }/>
+					<span class="min-w-0 flex-1">{ titles[v.Node.ID] }</span>
+					<span class="chip">{ strconv.Itoa(v.State.Percent()) } %</span>
+				</label>
+			}
+		</fieldset>
+		<button type="submit" class="cta mt-3 self-start">Faire écrire l'examen</button>
+	</form>
+}
+
 templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string) {
 	@page("Examens") {
+		<p class="lede !mt-0 mb-5">Un examen papier, chronométré et sans aide : c'est lui qui prouve ce que tu sais, mieux que l'oral.</p>
+		@steps()
 		if s.Complete {
-			<p class="mb-4 text-success">Graphe complet : tout est maîtrisé et réussi à l'écrit.</p>
+			<p class="verdict ok mt-6">Graphe complet : tout est maîtrisé et réussi à l'écrit.</p>
 		}
 		if slices.ContainsFunc(all, unfinished) {
 			<h2 class="h2">À terminer</h2>
-			<div class="mb-6">
-				@rows(all, unfinished)
-			</div>
+			@rows(all, unfinished)
 		}
 		if current != nil {
-			<p><a class="underline" href={ web.Link(ctx, "/exams/" + current.ID) }>{ describe(current.Plan) }, { labels[current.Status] }</a></p>
+			<h2 class="h2">En cours</h2>
+			<a class="row" href={ web.Link(ctx, "/exams/" + current.ID) }>
+				<span>{ describe(current.Plan) }</span>
+				<span class="chip gold shrink-0">{ labels[current.Status] }</span>
+			</a>
 		} else if s.Proposal != nil {
-			<p class="text-ink-2">
+			<h2 class="h2">Prochain examen</h2>
+			<div class="card">
+				<p class="flex flex-wrap items-center gap-2">
+					<span class="text-xl font-extrabold">{ describe(*s.Proposal) }</span>
+					if s.Due {
+						<span class="chip gold">à passer maintenant</span>
+					}
+				</p>
 				if s.Due {
-					À passer maintenant.
+					<div class="mt-4">
+						@composer(s, titles)
+					</div>
 				} else {
-					Pas encore nécessaire.
+					<p class="mt-2 text-ink-2">
+						Pas encore utile : { plural(s.Need, "leçon travaillée", "leçons travaillées") } de plus, jamais examinée(s), et il le deviendra.
+					</p>
+					<div class="bar mt-3 max-w-sm"><i style={ fmt.Sprintf("width:%d%%", (miniFrom-s.Need)*100/miniFrom) }></i></div>
+					<details class="mt-4">
+						<summary class="cursor-pointer font-bold text-ink-2">Composer mon propre examen</summary>
+						<div class="mt-3">
+							@composer(s, titles)
+						</div>
+					</details>
 				}
-			</p>
-			<p>{ describe(*s.Proposal) }</p>
-			@nodes(s.Proposal.Nodes, titles)
-			@send("/exams", "Faire écrire cet examen", button.VariantDefault)
-			<details class="mt-4">
-				<summary class="cursor-pointer text-ink-3">Choisir les leçons</summary>
-				<form method="post" action={ web.Link(ctx, "/exams") } class="mt-2 flex flex-col gap-2">
-					for _, v := range s.Studied {
-						<label class="flex gap-2">
-							<input type="checkbox" name="node" value={ v.Node.ID }/>
-							<span>{ v.Node.Title } <span class="text-ink-3">{ strconv.Itoa(v.State.Percent()) } %</span></span>
-						</label>
-					}
-					@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Class: "self-start"}) {
-						Faire écrire sur ces leçons
-					}
-				</form>
-			</details>
-		} else if !s.Complete {
-			<div class="card flex items-center gap-5">
-				@web.MascotHead("h-20 w-24 shrink-0")
-				<p class="font-bold">Aucune leçon travaillée : rien à examiner pour l'instant.</p>
 			</div>
+		} else if !s.Complete {
+			@web.Empty("pen", "Rien à examiner pour l'instant", plural(s.Need, "leçon travaillée", "leçons travaillées")+" avant le premier examen : le tuteur t'interroge d'abord, l'écrit vient ensuite.")
 		}
 		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) {
 			<h2 class="h2">Passés</h2>
 			@rows(all, func(e Exam) bool { return e.Status == Graded })
 		}
+		<p class="mt-8"><a class="ghost" href={ web.Link(ctx, "/profile") }>Voir mes résultats</a></p>
 	}
 }
 
@@ -275,7 +328,7 @@ templ grade(e Exam, titles map[string]string) {
 }
 
 templ profilePage(p Profile, summary string, due []study.View) {
-	@page("Profil") {
+	@page("Résultats") {
 		if summary != "" {
 			<p class="whitespace-pre-wrap">{ summary }</p>
 		}

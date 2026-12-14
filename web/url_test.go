@@ -37,9 +37,9 @@ func TestCurrent(t *testing.T) {
 }
 
 func TestTitled(t *testing.T) {
-	ctx := Titled(With(context.Background(), "/c/latin", "latin", "u", false), "Latin", []string{"ā"})
+	ctx := Titled(With(context.Background(), "/c/latin", "latin", "u", false), "Latin")
 	ctx = At(ctx, "/c/latin/cards")
-	if Title(ctx) != "Latin" || len(Keyboard(ctx)) != 1 {
-		t.Fatalf("At must keep the title and the keyboard: %q %v", Title(ctx), Keyboard(ctx))
+	if Title(ctx) != "Latin" {
+		t.Fatalf("At must keep the title: %q", Title(ctx))
 	}
 }

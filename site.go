@@ -83,7 +83,7 @@ func (s *site) list() ([]account.Course, error) {
 		if err != nil {
 			return nil, fmt.Errorf("course %s: %w", e.Name(), err)
 		}
-		out = append(out, account.Course{Name: e.Name(), Title: info.Title, Keyboard: info.Keyboard})
+		out = append(out, account.Course{Name: e.Name(), Title: info.Title})
 	}
 	return out, nil
 }
@@ -224,7 +224,7 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 	}
 	base := "/c/" + name
 	ctx := web.With(r.Context(), base, name, u.Name, u.Admin)
-	ctx = web.Titled(ctx, courses[i].Title, courses[i].Keyboard)
+	ctx = web.Titled(ctx, courses[i].Title)
 	r = r.WithContext(web.At(ctx, r.URL.Path))
 	http.StripPrefix(base, sp.handler).ServeHTTP(w, r)
 }
