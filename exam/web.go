@@ -7,6 +7,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 
@@ -18,11 +20,12 @@ import (
 const maxUpload = 25 << 20
 
 type pageData struct {
-	Exam    Exam
-	Pages   []Page
-	CanScan bool
-	Message string // about the last image
-	Error   string
+	Exam      Exam
+	Pages     []Page
+	CanScan   bool
+	Message   string // about the last image
+	Error     string
+	Threshold int // percentage that passes a lesson
 }
 
 // Mount adds the exam pages to mux.
@@ -43,7 +46,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 			fail(w, r, err)
 			return
 		}
-		render(w, r, listPage(situation, current, all, s.titles()))
+		render(w, r, listPage(situation, current, all, s.titles(), r.URL.Query().Get("error")))
 	})
 	mux.HandleFunc("GET /exams/{id}", func(w http.ResponseWriter, r *http.Request) {
 		e, err := s.Get(r.PathValue("id"))
@@ -51,7 +54,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 			fail(w, r, err)
 			return
 		}
-		d := pageData{Exam: e, CanScan: s.CanScan(), Error: r.URL.Query().Get("error")}
+		d := pageData{Exam: e, CanScan: s.CanScan(), Threshold: s.Threshold(), Error: r.URL.Query().Get("error")}
 		if n, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil {
 			d.Message = fmt.Sprintf("Page %d reçue.", n)
 		}
@@ -82,8 +85,9 @@ func (s *Service) Mount(mux *http.ServeMux) {
 		due := slices.DeleteFunc(views, func(v study.View) bool { return !v.Due })
 		render(w, r, profilePage(profile, summary, due))
 	})
+
 	// The correction is served only once the copy is graded.
-	file := func(name string, allowed ...Status) http.HandlerFunc {
+	file := func(name func(r *http.Request) string, allowed ...Status) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			e, err := s.Get(r.PathValue("id"))
 			if err != nil {
@@ -91,25 +95,25 @@ func (s *Service) Mount(mux *http.ServeMux) {
 				return
 			}
 			if !slices.Contains(allowed, e.Status) {
-				http.Error(w, "pas encore", http.StatusForbidden)
+				web.Error(w, r, http.StatusForbidden, "Pas encore : ce fichier n'est pas disponible à ce stade de l'examen.")
+				return
+			}
+			path := s.path(e.ID, name(r))
+			if _, err := os.Stat(path); err != nil {
+				web.NotFound(w, r)
 				return
 			}
 			w.Header().Set("Cache-Control", "no-store")
-			http.ServeFile(w, r, s.path(e.ID, name))
+			http.ServeFile(w, r, path)
 		}
 	}
-	mux.HandleFunc("GET /exams/{id}/subject.pdf", file("subject.pdf", Ready, Running, Stopped, Grading, Graded))
-	mux.HandleFunc("GET /exams/{id}/correction.pdf", file("correction.pdf", Graded))
-	mux.HandleFunc("GET /exams/{id}/page/{n}", func(w http.ResponseWriter, r *http.Request) {
-		e, err := s.Get(r.PathValue("id"))
-		n, nerr := strconv.Atoi(r.PathValue("n"))
-		if err != nil || nerr != nil {
-			web.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		http.ServeFile(w, r, s.pageFile(e.ID, n))
-	})
+	fixed := func(name string) func(*http.Request) string { return func(*http.Request) string { return name } }
+	mux.HandleFunc("GET /exams/{id}/subject.pdf", file(fixed("subject.pdf"), Ready, Running, Stopped, Grading, Graded))
+	mux.HandleFunc("GET /exams/{id}/correction.pdf", file(fixed("correction.pdf"), Graded))
+	mux.HandleFunc("GET /exams/{id}/page/{n}", file(func(r *http.Request) string {
+		n, _ := strconv.Atoi(r.PathValue("n"))
+		return filepath.Base(s.pageFile(r.PathValue("id"), n))
+	}, Stopped, Grading, Graded))
 
 	post := func(pattern string, limit int64, action http.HandlerFunc) {
 		mux.Handle(pattern, http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -120,30 +124,35 @@ func (s *Service) Mount(mux *http.ServeMux) {
 	to := func(w http.ResponseWriter, r *http.Request, id string) {
 		web.Redirect(w, r, "/exams/"+id)
 	}
+
 	post("POST /exams", 64<<10, func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 		var p Plan
-		if nodes := r.PostForm["node"]; len(nodes) > 0 {
-			// Only the final sitting is not told by the number of lessons.
-			kind := Kind("")
-			if Kind(r.PostFormValue("kind")) == Final {
-				kind = Final
-			}
-			p = plan(kind, nodes)
+		var err error
+		if r.PostForm.Has("composer") {
+			// The form was sent: the lessons ticked are what is asked for, even none.
+			p, err = s.Request(Kind(r.PostFormValue("kind")), r.PostForm["node"])
 		} else {
-			situation, err := s.Situation()
-			if err != nil {
-				fail(w, r, err)
-				return
-			}
-			if situation.Proposal != nil {
-				p = *situation.Proposal
+			var situation Situation
+			if situation, err = s.Situation(); err == nil {
+				if situation.Proposal == nil {
+					err = refuse("rien à examiner pour l'instant")
+				} else {
+					p = *situation.Proposal
+				}
 			}
 		}
-		id, err := s.Create(p)
+		var id string
+		if err == nil {
+			id, err = s.Create(p)
+		}
+		if errors.Is(err, study.ErrRefused) {
+			web.Redirect(w, r, "/exams?error="+url.QueryEscape(study.Reason(err)))
+			return
+		}
 		if err != nil {
 			fail(w, r, err)
 			return
@@ -153,7 +162,11 @@ func (s *Service) Mount(mux *http.ServeMux) {
 	act := func(name string, action func(id string, r *http.Request) error) {
 		post("POST /exams/{id}/"+name, 4<<10, func(w http.ResponseWriter, r *http.Request) {
 			id := r.PathValue("id")
-			if err := action(id, r); err != nil {
+			if err := action(id, r); errors.Is(err, study.ErrRefused) {
+				// Told on the exam itself, not on a page of its own.
+				web.Redirect(w, r, "/exams/"+id+"?error="+url.QueryEscape(study.Reason(err)))
+				return
+			} else if err != nil {
 				fail(w, r, err)
 				return
 			}
@@ -184,6 +197,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 	})
 	act("begin", func(id string, _ *http.Request) error { return s.Begin(id) })
 	act("stop", func(id string, _ *http.Request) error { return s.Stop(id) })
+	act("abandon", func(id string, _ *http.Request) error { return s.Abandon(id) })
 	act("discard", func(id string, _ *http.Request) error { return s.Discard(id) })
 	act("grade", func(id string, r *http.Request) error { return s.Grade(id, r.PostFormValue("blank") != "") })
 

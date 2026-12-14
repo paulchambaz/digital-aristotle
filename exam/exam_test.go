@@ -249,7 +249,7 @@ func TestExam(t *testing.T) {
 	if lines, err := s.Lines(node); err != nil || len(lines) != 1 {
 		t.Fatal(lines, err)
 	}
-	for path, want := range map[string]string{"/exams/" + id: "Question 1 : 5 / 5", "/exams": "5 / 20", "/profile": "40 % sur 1"} {
+	for path, want := range map[string]string{"/exams/" + id: "5 / 5", "/exams": "5 / 20", "/profile": "40 % sur 1"} {
 		if body := get(path).Body.String(); !strings.Contains(body, want) {
 			t.Errorf("%s without %q:\n%s", path, want, body)
 		}

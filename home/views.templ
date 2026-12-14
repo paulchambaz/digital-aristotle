@@ -301,8 +301,6 @@ templ page(d data) {
 						}
 						if d.Exam != "" {
 							@hub("Examen", "award", "/exams", d.Exam, "Sur papier, chronométré.", false)
-						} else if d.Mastered() == 0 {
-							@hub("Examen", "award", "/exams", "Verrouillé", "S'ouvre quand tu as fini un cours : un examen par cours.", true)
 						} else if d.ExamNeed > 0 {
 							@hub("Examen", "award", "/exams", "Pas encore d'examen", "Prochain examen conseillé après "+plural(d.ExamNeed, "leçon travaillée", "leçons travaillées")+" de plus.", false)
 						} else {

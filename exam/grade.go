@@ -162,7 +162,7 @@ func (s *Service) record(id string, marks []Mark, notes string) error {
 		sum, total = sum+m.Points, total+m.Max
 	}
 	e, err := s.update(id, []Status{Grading}, func(e *Exam) error {
-		e.Status, e.Marks, e.Notes, e.ByNode = Graded, marks, notes, byNode
+		e.Status, e.Marks, e.Notes, e.ByNode, e.Marked = Graded, marks, notes, byNode, s.now().UTC()
 		e.Score = Score{max(0, sum-e.Penalty), total}
 		return nil
 	})

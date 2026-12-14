@@ -37,7 +37,7 @@ func (s *Service) Profile() (Profile, error) {
 			continue
 		}
 		out.Exams = append(out.Exams, e)
-		if e.Used().Minutes() > float64(e.Minutes) {
+		if e.Penalty > 0 {
 			out.Late++
 		}
 		for id, score := range e.ByNode {

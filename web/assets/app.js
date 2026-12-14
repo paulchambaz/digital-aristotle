@@ -34,6 +34,9 @@ setInterval(() => {
     const abs = Math.abs(left);
     el.textContent = (left < 0 ? "+ " : "") + Math.floor(abs / 60) + ":" + String(abs % 60).padStart(2, "0");
     el.classList.toggle("text-destructive", left < 0);
+    el.classList.toggle("text-gold-ink", left >= 0 && left <= 300);
+    const late = el.parentElement.querySelector("[data-overtime]");
+    if (late) late.hidden = left >= 0;
   }
 }, 250);
 

@@ -22,7 +22,7 @@ const attempts = 2 // the second one is told what was wrong
 // proposed final, and returns its id. The writing goes on in the background.
 func (s *Service) Create(p Plan) (string, error) {
 	if len(p.Nodes) == 0 || p.Minutes <= 0 || p.Total <= 0 {
-		return "", refuse("aucun nœud choisi")
+		return "", refuse("choisis au moins une leçon")
 	}
 	for _, id := range p.Nodes {
 		v, err := s.progress.Show(id)
@@ -30,8 +30,11 @@ func (s *Service) Create(p Plan) (string, error) {
 			return "", err
 		}
 		if !v.State.Studied() {
-			return "", refuse("le nœud %q n'a jamais été travaillé", id)
+			return "", refuse("la leçon %q n'a jamais été travaillée", id)
 		}
+	}
+	if len(p.Nodes) > bigEvery {
+		return "", refuse("%d leçons au plus par examen", bigEvery)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -56,7 +59,7 @@ func (s *Service) Create(p Plan) (string, error) {
 
 func (s *Service) prompt(p Plan) (string, error) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Écris un examen %s : duree: \"%d min\", total: %d, noeuds: %q.\n", p.Kind, p.Minutes, p.Total, strings.Join(p.Nodes, ", "))
+	fmt.Fprintf(&b, "Écris un examen %s : duree: \"%d min\", total: %d, noeuds: %q.\n", string(p.Kind), p.Minutes, p.Total, strings.Join(p.Nodes, ", "))
 	all, err := s.store.all()
 	if err != nil {
 		return "", err

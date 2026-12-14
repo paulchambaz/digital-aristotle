@@ -40,13 +40,16 @@ const (
 	Stopped Status = "stopped" // waiting for the copy and its grading
 	Grading Status = "grading"
 	Graded  Status = "graded"
+	// Abandoned is a sitting given up after it began. It counts for nothing.
+	Abandoned Status = "abandoned"
 )
 
 const (
 	penaltyPerMinute = 1.0
-	weakPercent      = 60 // a node scored below is reopened
-	bigEvery         = 15 // nodes studied between two big exams
-	miniFrom         = 2  // nodes never examined before a mini exam is due
+	weakPercent      = 60 // a lesson scored below is reopened
+	bigEvery         = 15 // lessons studied between two big exams, and the most a big exam covers
+	finalSlice       = 12 // lessons of one final sitting
+	miniFrom         = 2  // lessons never examined before a mini exam is due
 	warning          = 5 * time.Minute
 )
 
@@ -91,6 +94,7 @@ type Exam struct {
 	Created time.Time `json:"created"`
 	Started time.Time `json:"started"`
 	Stopped time.Time `json:"stopped"`
+	Marked  time.Time `json:"marked"` // when the grade was recorded
 
 	Score   Score            `json:"score"` // penalty taken off
 	Penalty float64          `json:"penalty"`
@@ -180,7 +184,7 @@ func Open(c Config) (*Service, error) {
 	return s, nil
 }
 
-// Start schedules the warnings of the exams still running.
+// StartTimers schedules the warnings of the exams still running.
 func (s *Service) StartTimers() error {
 	all, err := s.store.all()
 	if err != nil {
@@ -277,12 +281,7 @@ func (s *Service) Stop(id string) error {
 		return nil
 	})
 	if err == nil {
-		s.mu.Lock()
-		for _, t := range s.timers[id] {
-			t.Stop()
-		}
-		delete(s.timers, id)
-		s.mu.Unlock()
+		s.stopTimers(id)
 	}
 	return err
 }
@@ -296,9 +295,31 @@ func (s *Service) Discard(id string) error {
 		return err
 	}
 	if e.Status != Ready && e.Status != Failed {
-		return refuse("un examen commencé ne se jette pas")
+		return refuse("un examen commencé ne se jette pas : abandonne-le")
 	}
 	return errors.Join(s.store.delete(id), os.RemoveAll(s.path(id)))
+}
+
+// Abandon gives up a sitting that began. It stays in the list, counts for nothing,
+// and frees the place for another exam.
+func (s *Service) Abandon(id string) error {
+	_, err := s.update(id, []Status{Running, Stopped}, func(e *Exam) error {
+		e.Status, e.Error = Abandoned, ""
+		return nil
+	})
+	if err == nil {
+		s.stopTimers(id)
+	}
+	return err
+}
+
+func (s *Service) stopTimers(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, t := range s.timers[id] {
+		t.Stop()
+	}
+	delete(s.timers, id)
 }
 
 func (s *Service) path(id string, name ...string) string {
@@ -328,11 +349,12 @@ func (s *Service) schedule(e Exam) {
 
 // Situation is where the written work stands.
 type Situation struct {
-	Studied  []study.View // nodes an exam may cover, weakest first
-	Proposal *Plan        // what to sit next
-	Due      bool         // the cadence asks for it now
-	Need     int          // lessons to work on, never examined, before the cadence asks for a mini exam
-	Complete bool         // every node mastered and passed in a final sitting
+	Threshold int          // percentage that passes a lesson
+	Studied   []study.View // lessons an exam may cover, weakest first
+	Proposal  *Plan        // what to sit next
+	Due       bool         // the cadence asks for it now
+	Need      int          // lessons to work on, never examined, before the cadence asks for a mini exam
+	Complete  bool         // every node mastered and passed in a final sitting
 }
 
 // last returns the score of each node at the latest graded exam covering it.
@@ -346,6 +368,42 @@ func last(all []Exam) map[string]Score {
 		}
 	}
 	return out
+}
+
+// Threshold is the percentage of a final sitting that passes a lesson.
+func (s *Service) Threshold() int { return cmp.Or(s.progress.Graph.ExamThreshold, 70) }
+
+// Request is the plan of an exam the student asked for on the lessons chosen. Only the
+// final sitting is not told by the number of lessons, and it is the proposed one, as is.
+func (s *Service) Request(kind Kind, nodes []string) (Plan, error) {
+	nodes = slices.Compact(slices.Sorted(slices.Values(nodes)))
+	if len(nodes) == 0 {
+		return Plan{}, refuse("choisis au moins une leçon")
+	}
+	known := map[string]bool{}
+	for _, n := range s.progress.Graph.Nodes {
+		known[n.ID] = true
+	}
+	for _, id := range nodes {
+		if !known[id] {
+			return Plan{}, refuse("leçon inconnue : %q", id)
+		}
+	}
+	if kind != Final {
+		if len(nodes) > bigEvery {
+			return Plan{}, refuse("%d leçons au plus par examen", bigEvery)
+		}
+		return plan("", nodes), nil
+	}
+	situation, err := s.Situation()
+	if err != nil {
+		return Plan{}, err
+	}
+	if situation.Proposal == nil || situation.Proposal.Kind != Final ||
+		!slices.Equal(slices.Sorted(slices.Values(situation.Proposal.Nodes)), nodes) {
+		return Plan{}, refuse("l'examen final ne se compose pas lui-même")
+	}
+	return *situation.Proposal, nil
 }
 
 // plan sizes an exam on the nodes chosen.
@@ -366,7 +424,7 @@ func plan(kind Kind, nodes []string) Plan {
 
 // Situation proposes the next exam.
 func (s *Service) Situation() (Situation, error) {
-	var out Situation
+	out := Situation{Threshold: s.Threshold()}
 	views, err := s.progress.All()
 	if err != nil {
 		return out, err
@@ -375,11 +433,12 @@ func (s *Service) Situation() (Situation, error) {
 	if err != nil {
 		return out, err
 	}
-	threshold := cmp.Or(s.progress.Graph.ExamThreshold, 70)
+	threshold := s.Threshold()
 	scores := last(all)
 	passed := map[string]bool{} // in a final sitting
 	examined := map[string]bool{}
-	sinceBig := map[string]bool{} // nodes already covered by a big exam
+	inBig := map[string]bool{}         // lessons already covered by a big exam
+	gradedAt := map[string]time.Time{} // when each lesson was last marked
 	for _, e := range all {
 		if e.Status != Graded && e.Status != Stopped && e.Status != Grading {
 			continue
@@ -387,7 +446,10 @@ func (s *Service) Situation() (Situation, error) {
 		for _, n := range e.Nodes {
 			examined[n] = true
 			if e.Kind != Mini {
-				sinceBig[n] = true
+				inBig[n] = true
+			}
+			if e.Status == Graded {
+				gradedAt[n] = e.Marked
 			}
 			if e.Kind == Final && e.Status == Graded && e.Score.Percent() >= threshold {
 				passed[n] = true
@@ -417,13 +479,17 @@ func (s *Service) Situation() (Situation, error) {
 		rb, pb := rank(b)
 		return cmp.Or(cmp.Compare(ra, rb), cmp.Compare(pa, pb))
 	})
-	var fresh, notBig, remaining []string
+	var fresh, notBig, remaining, retaken []string
 	for _, v := range out.Studied {
 		id := v.Node.ID
 		if !examined[id] {
 			fresh = append(fresh, id)
 		}
-		if !sinceBig[id] {
+		// A weak lesson worked on again since its mark is worth another try.
+		if score, ok := scores[id]; ok && score.Percent() < weakPercent && v.State.Updated.After(gradedAt[id].Add(time.Minute)) {
+			retaken = append(retaken, id)
+		}
+		if !inBig[id] {
 			notBig = append(notBig, id)
 		}
 		if !passed[id] {
@@ -438,7 +504,7 @@ func (s *Service) Situation() (Situation, error) {
 		out.Complete = true
 		return out, nil
 	case everything:
-		p, out.Due = plan(Final, first(remaining, 12)), true
+		p, out.Due = plan(Final, first(remaining, finalSlice)), true
 	case len(notBig) >= bigEvery:
 		p, out.Due = plan(Big, first(notBig, bigEvery)), true
 	case len(out.Studied) == 0:
@@ -450,7 +516,7 @@ func (s *Service) Situation() (Situation, error) {
 		for _, v := range first3(out.Studied) {
 			ids = append(ids, v.Node.ID)
 		}
-		p, out.Due = plan(Mini, ids), len(fresh) >= miniFrom
+		p, out.Due = plan(Mini, ids), len(fresh) >= miniFrom || len(retaken) > 0
 		out.Need = max(0, miniFrom-len(fresh))
 	}
 	out.Proposal = &p
@@ -458,6 +524,17 @@ func (s *Service) Situation() (Situation, error) {
 }
 
 func first3(v []study.View) []study.View { return v[:min(3, len(v))] }
+
+// Kind names the size of an exam for the student.
+func (k Kind) String() string {
+	switch k {
+	case Mini:
+		return "mini-examen"
+	case Big:
+		return "grand examen"
+	}
+	return "examen final"
+}
 
 // Lines is what the exams say of a node, newest first.
 func (s *Service) Lines(node string) ([]string, error) {
@@ -468,7 +545,7 @@ func (s *Service) Lines(node string) ([]string, error) {
 	var out []string
 	for _, e := range all {
 		if score, ok := e.ByNode[node]; ok && e.Status == Graded {
-			out = append(out, fmt.Sprintf("%s, examen %s : %s sur %s (%d %%)", e.Started.Local().Format("02/01/2006"), e.Kind, number(score.Points), number(score.Max), score.Percent()))
+			out = append(out, fmt.Sprintf("%s, %s : %s sur %s (%d %%)", e.Started.Local().Format("02/01/2006"), e.Kind, number(score.Points), number(score.Max), score.Percent()))
 		}
 	}
 	return out, nil
@@ -477,4 +554,16 @@ func (s *Service) Lines(node string) ([]string, error) {
 // number writes points without useless decimals.
 func number(v float64) string {
 	return strings.Replace(fmt.Sprintf("%g", math.Round(v*100)/100), ".", ",", 1)
+}
+
+// weakNodes lists the lessons of a graded exam scored under the reopening line, weakest first.
+func weakNodes(e Exam) []string {
+	var out []string
+	for _, id := range e.Nodes {
+		if score, ok := e.ByNode[id]; ok && score.Percent() < weakPercent {
+			out = append(out, id)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b string) int { return cmp.Compare(e.ByNode[a].Percent(), e.ByNode[b].Percent()) })
+	return out
 }

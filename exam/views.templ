@@ -1,19 +1,19 @@
 package exam
 
 import (
-	"slices"
 	"fmt"
-	"math"
+	"slices"
 	"strconv"
+	"strings"
+	"time"
 
 	"digital-aristotle/study"
-
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/button"
 )
 
 var labels = map[Status]string{Writing: "en cours d'écriture", Failed: "non écrit", Ready: "prêt", Running: "en cours",
-	Stopped: "copie à rendre", Grading: "en correction", Graded: "corrigé"}
+	Stopped: "copie à rendre", Grading: "en correction", Graded: "corrigé", Abandoned: "abandonné"}
 
 func plural(n int, one, many string) string {
 	if n == 1 {
@@ -22,8 +22,21 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
+// capital puts the first letter in capitals.
+func capital(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
 func describe(p Plan) string {
-	return fmt.Sprintf("Examen %s : %d min, sur %d", p.Kind, p.Minutes, p.Total)
+	return fmt.Sprintf("%s : %d min, sur %d points", capital(p.Kind.String()), p.Minutes, p.Total)
+}
+
+// heading names an exam by its kind and its day.
+func heading(e Exam) string {
+	return capital(e.Kind.String()) + " du " + e.Created.Local().Format("02/01")
 }
 
 func summary(e Exam) string {
@@ -33,30 +46,68 @@ func summary(e Exam) string {
 	return fmt.Sprintf("%s / %s (%d %%)", number(e.Score.Points), number(e.Score.Max), e.Score.Percent())
 }
 
-func confirmation(label string) templ.Attributes {
-	switch label {
-	case "Jeter":
-		return templ.Attributes{"data-confirm": "Jeter cet examen ?"}
-	case "J'ai fini":
-		return templ.Attributes{"data-confirm": "Arrêter le chrono ? Il ne repartira pas."}
+// tone is the colour of a percentage: passed, to work again, or weak.
+func tone(percent, threshold int) string {
+	switch {
+	case percent >= threshold:
+		return "ok"
+	case percent >= weakPercent:
+		return "gold"
 	}
-	return nil
+	return "no"
 }
 
-func unfinished(e Exam) bool { return e.Status == Stopped || e.Status == Grading }
-
-func complete(pages []Page) bool {
-	return !slices.ContainsFunc(pages, func(p Page) bool { return !p.Done && p.Boxes > 0 })
+// spent writes the time used of the time given.
+func spent(e Exam) string {
+	return fmt.Sprintf("%d min %02d s sur %d min", int(e.Used().Minutes()), int(e.Used().Seconds())%60, e.Minutes)
 }
 
-templ rows(all []Exam, keep func(Exam) bool) {
+// left writes the time before the deadline as the page counts it down, and tells
+// whether it is over.
+func left(e Exam) (string, bool) {
+	rest := time.Until(e.Deadline()).Round(time.Second)
+	over := rest < 0
+	if over {
+		rest = -rest
+	}
+	text := fmt.Sprintf("%d:%02d", int(rest.Minutes()), int(rest.Seconds())%60)
+	if over {
+		text = "+ " + text
+	}
+	return text, over
+}
+
+func awaitingCopy(e Exam) bool { return e.Status == Stopped || e.Status == Grading }
+
+func allSent(pages []Page) bool { return len(missing(pages)) == 0 }
+
+// missing lists the pages with an answer that were not sent.
+func missing(pages []Page) []int {
+	var out []int
+	for _, p := range pages {
+		if p.Boxes > 0 && !p.Done {
+			out = append(out, p.N)
+		}
+	}
+	return out
+}
+
+func numbers(ns []int) string {
+	var parts []string
+	for _, n := range ns {
+		parts = append(parts, strconv.Itoa(n))
+	}
+	return strings.Join(parts, ", ")
+}
+
+templ rows(all []Exam, keep func(Exam) bool, threshold int) {
 	<ul class="flex flex-col gap-2">
 		for _, e := range all {
 			if keep(e) {
 				<li>
 					<a class="row" href={ web.Link(ctx, "/exams/" + e.ID) }>
-						<span>{ e.Created.Local().Format("02/01 15:04") }, { string(e.Kind) }</span>
-						<span class={ "chip shrink-0", templ.KV("ok", e.Status == Graded && e.Score.Percent() >= weakPercent), templ.KV("gold", e.Status == Graded && e.Score.Percent() < weakPercent) }>{ summary(e) }</span>
+						<span>{ e.Created.Local().Format("02/01 15:04") }, { e.Kind.String() }</span>
+						<span class={ "chip shrink-0", templ.KV(tone(e.Score.Percent(), threshold), e.Status == Graded) }>{ summary(e) }</span>
 					</a>
 				</li>
 			}
@@ -64,8 +115,9 @@ templ rows(all []Exam, keep func(Exam) bool) {
 	</ul>
 }
 
-templ send(url, label string, variant button.Variant) {
-	<form method="post" action={ web.Link(ctx, url) } { confirmation(label)... }>
+// send is a button that posts to url, after asking confirm if it is not empty.
+templ send(url, label string, variant button.Variant, confirm string) {
+	<form method="post" action={ web.Link(ctx, url) } data-confirm={ confirm }>
 		@button.Button(button.Props{Type: button.TypeSubmit, Variant: variant}) {
 			{ label }
 		}
@@ -90,20 +142,25 @@ templ page(title string) {
 	}
 }
 
+// waiting reloads the page every few seconds, for a job that goes on in the background.
+templ waiting(path, text string) {
+	<p class="wait text-ink-2" hx-get={ web.URL(ctx, path) } hx-trigger="load delay:3s" hx-target="main" hx-select="main" hx-swap="outerHTML">{ text }</p>
+}
+
 // steps tell how an exam goes, for who has never sat one here.
 templ steps() {
 	<ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		@step("1", "printer", "Imprimer", "Le sujet en PDF, sur une feuille A4.")
-		@step("2", "clock", "Composer", "Le chrono part quand tu cliques sur Commencer. Pas d'aide.")
+		@step("2", "clock", "Composer", "Le chrono part quand tu cliques sur Commencer. Pas d'aide. Chaque minute de dépassement coûte un point.")
 		@step("3", "camera", "Envoyer", "Scanne chaque page, ou photographie-la avec les quatre repères visibles.")
-		@step("4", "check", "Corriger", "Claude corrige les cadres de réponse. Chaque minute de retard coûte un point.")
+		@step("4", "check", "Corriger", "Claude corrige les cadres de réponse. Les leçons sous 60 % sont rouvertes.")
 	</ol>
 }
 
 templ step(n, icon, title, text string) {
 	<li class="tile">
 		<p class="flex items-center gap-2 font-extrabold">
-			<span class="grid size-8 place-items-center rounded-full text-ink-2" style="background:var(--surface-2)">
+			<span class="grid size-8 place-items-center rounded-full text-ink-2" style="background:var(--surface-2)" aria-hidden="true">
 				@web.Icon(icon)
 			</span>
 			{ n }. { title }
@@ -116,11 +173,12 @@ templ step(n, icon, title, text string) {
 // may tick others. The final sitting keeps its kind.
 templ composer(s Situation, titles map[string]string) {
 	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-2">
+		<input type="hidden" name="composer" value="1"/>
 		if s.Proposal.Kind == Final {
 			<input type="hidden" name="kind" value="final"/>
 		}
 		<fieldset class="flex flex-col gap-2">
-			<legend class="mb-2 font-bold">Leçons à examiner</legend>
+			<legend class="mb-2 font-bold">Leçons à examiner <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>
 			for _, v := range s.Studied {
 				<label class="check">
 					<input type="checkbox" name="node" value={ v.Node.ID } checked?={ slices.Contains(s.Proposal.Nodes, v.Node.ID) }/>
@@ -133,16 +191,18 @@ templ composer(s Situation, titles map[string]string) {
 	</form>
 }
 
-templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string) {
+templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string, problem string) {
 	@page("Examens") {
 		<p class="lede !mt-0 mb-5">Un examen papier, chronométré et sans aide : c'est lui qui prouve ce que tu sais, mieux que l'oral.</p>
-		@steps()
+		if problem != "" {
+			<p class="mb-4 text-destructive" role="alert">{ problem }</p>
+		}
 		if s.Complete {
 			<p class="verdict ok mt-6">Graphe complet : tout est maîtrisé et réussi à l'écrit.</p>
 		}
-		if slices.ContainsFunc(all, unfinished) {
+		if slices.ContainsFunc(all, awaitingCopy) {
 			<h2 class="h2">À terminer</h2>
-			@rows(all, unfinished)
+			@rows(all, awaitingCopy, 0)
 		}
 		if current != nil {
 			<h2 class="h2">En cours</h2>
@@ -165,9 +225,9 @@ templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string)
 					</div>
 				} else {
 					<p class="mt-2 text-ink-2">
-						Pas encore utile : { plural(s.Need, "leçon travaillée", "leçons travaillées") } de plus, jamais examinée(s), et il le deviendra.
+						Encore { plural(s.Need, "leçon", "leçons") } à travailler avant le prochain examen conseillé.
 					</p>
-					<div class="bar mt-3 max-w-sm"><i style={ fmt.Sprintf("width:%d%%", (miniFrom-s.Need)*100/miniFrom) }></i></div>
+					<div class="bar mt-3 max-w-sm" role="progressbar" aria-valuemin="0" aria-valuemax={ strconv.Itoa(miniFrom) } aria-valuenow={ strconv.Itoa(miniFrom - s.Need) } aria-label="Leçons travaillées avant le prochain examen"><i style={ fmt.Sprintf("width:%d%%", (miniFrom-s.Need)*100/miniFrom) }></i></div>
 					<details class="mt-4">
 						<summary class="cursor-pointer font-bold text-ink-2">Composer mon propre examen</summary>
 						<div class="mt-3">
@@ -178,50 +238,70 @@ templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string)
 			</div>
 		} else if !s.Complete {
 			<div class="mt-6">
-				@web.Empty("pen", "Rien à examiner pour l'instant", plural(s.Need, "leçon travaillée", "leçons travaillées")+" avant le premier examen : le tuteur t'interroge d'abord, l'écrit vient ensuite.")
+				@web.Empty("pen", "Rien à examiner pour l'instant", "Encore "+plural(s.Need, "leçon", "leçons")+" à travailler avant le premier examen : le tuteur t'interroge d'abord, l'écrit vient ensuite.")
 			</div>
 		}
-		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) {
+		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded || e.Status == Abandoned }) {
 			<h2 class="h2">Passés</h2>
-			@rows(all, func(e Exam) bool { return e.Status == Graded })
+			@rows(all, func(e Exam) bool { return e.Status == Graded || e.Status == Abandoned }, s.Threshold)
 		}
+		<details class="mt-8" open?={ !slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) }>
+			<summary class="cursor-pointer font-bold text-ink-2">Comment se passe un examen</summary>
+			<div class="mt-3">
+				@steps()
+			</div>
+		</details>
 		<p class="mt-8"><a class="ghost" href={ web.Link(ctx, "/profile") }>Voir mes résultats</a></p>
 	}
 }
 
 templ subject(e Exam) {
-	<p class="my-3"><a class="underline" href={ web.Link(ctx, "/exams/" + e.ID + "/subject.pdf") }>Sujet (PDF)</a></p>
+	<p class="my-3"><a class="ghost" href={ web.Link(ctx, "/exams/" + e.ID + "/subject.pdf") } target="_blank" rel="noopener">Ouvrir le sujet (PDF)</a></p>
 }
 
 templ examPage(d pageData, titles map[string]string) {
-	@page(describe(d.Exam.Plan)) {
-		@nodes(d.Exam.Nodes, titles)
+	@page(heading(d.Exam)) {
+		<p class="lede !mt-0">{ describe(d.Exam.Plan) }</p>
+		if d.Error != "" {
+			<p class="my-3 text-destructive" role="alert">{ d.Error }</p>
+		}
+		if d.Exam.Status != Graded {
+			<h2 class="h2 !mt-6">Leçons</h2>
+			@nodes(d.Exam.Nodes, titles)
+		}
 		switch d.Exam.Status {
 			case Writing:
-				<meta http-equiv="refresh" content="5"/>
-				<p class="wait text-ink-3">Claude écrit le sujet et son corrigé. La page se met à jour seule.</p>
+				@waiting("/exams/"+d.Exam.ID, "Claude écrit le sujet et son corrigé, en général quelques minutes. La page se met à jour seule.")
 			case Failed:
 				<p class="mb-3 text-destructive" role="alert">Claude n'a pas réussi à écrire le sujet.</p>
-				<details class="mb-3 text-sm text-ink-3">
-					<summary class="cursor-pointer">Détail</summary>
-					<p class="whitespace-pre-wrap">{ d.Exam.Error }</p>
-				</details>
+				@failure(d.Exam)
 				<div class="flex gap-2">
-					@send("/exams/"+d.Exam.ID+"/retry", "Réessayer", button.VariantDefault)
-					@send("/exams/"+d.Exam.ID+"/discard", "Jeter", button.VariantOutline)
+					@send("/exams/"+d.Exam.ID+"/retry", "Réessayer", button.VariantDefault, "")
+					@send("/exams/"+d.Exam.ID+"/discard", "Jeter", button.VariantOutline, "Jeter cet examen ?")
 				</div>
 			case Ready:
 				@subject(d.Exam)
-				<p class="mb-3 text-sm text-ink-3">Imprime en A4, quand tu veux. Le chrono ne part que sur « Commencer ». 1 point de pénalité par minute de dépassement. Réponses à la main, dans les cadres.</p>
+				<div class="card my-4">
+					<h2 class="font-extrabold">Avant de commencer</h2>
+					<ul class="mt-2 list-disc pl-6 text-ink-2">
+						<li>{ fmt.Sprintf("Tu as %d minutes, sans aide ni cours.", d.Exam.Minutes) }</li>
+						<li><strong>Chaque minute de dépassement coûte 1 point.</strong></li>
+						<li>Imprime le sujet en A4 : tu réponds à la main, dans les cadres.</li>
+						<li>Le chrono ne part que sur « Commencer ».</li>
+					</ul>
+				</div>
 				<div class="flex gap-2">
-					@send("/exams/"+d.Exam.ID+"/begin", "Commencer", button.VariantDefault)
-					@send("/exams/"+d.Exam.ID+"/discard", "Jeter", button.VariantOutline)
+					@send("/exams/"+d.Exam.ID+"/begin", "Commencer", button.VariantDefault, "Lancer le chrono ? Il ne s'arrêtera plus.")
+					@send("/exams/"+d.Exam.ID+"/discard", "Jeter", button.VariantOutline, "Jeter cet examen ?")
 				</div>
 			case Running:
-				<p class="my-4 text-center font-mono text-5xl" data-deadline={ strconv.FormatInt(d.Exam.Deadline().UnixMilli(), 10) }></p>
+				{{ text, over := left(d.Exam) }}
+				<p class={ "my-4 text-center font-mono text-5xl", templ.KV("text-destructive", over) } role="timer" data-deadline={ strconv.FormatInt(d.Exam.Deadline().UnixMilli(), 10) }>{ text }</p>
+				<p class="mb-1 text-center text-destructive" data-overtime hidden?={ !over }>Temps écoulé : chaque minute de plus coûte 1 point.</p>
 				<p class="mb-3 text-center text-ink-3">Fin à { d.Exam.Deadline().Local().Format("15:04") }</p>
-				<div class="flex justify-center">
-					@send("/exams/"+d.Exam.ID+"/stop", "J'ai fini", button.VariantDefault)
+				<div class="flex justify-center gap-2">
+					@send("/exams/"+d.Exam.ID+"/stop", "J'ai fini", button.VariantDefault, "Arrêter le chrono ? Il ne repartira pas.")
+					@send("/exams/"+d.Exam.ID+"/abandon", "Abandonner", button.VariantOutline, "Abandonner cet examen ? Il ne comptera pour rien.")
 				</div>
 				@subject(d.Exam)
 			case Stopped:
@@ -229,20 +309,34 @@ templ examPage(d pageData, titles map[string]string) {
 				@subject(d.Exam)
 				@copyForm(d)
 			case Grading:
-				<meta http-equiv="refresh" content="5"/>
 				@clock(d.Exam)
-				<p class="wait mt-3 text-ink-3">Claude corrige. La page se met à jour seule.</p>
+				<div class="mt-3">
+					@waiting("/exams/"+d.Exam.ID, "Claude corrige, en général quelques minutes. La page se met à jour seule.")
+				</div>
+			case Abandoned:
+				<p class="text-ink-2">Examen abandonné : il ne compte ni dans tes résultats ni dans ton parcours.</p>
+				<p class="mt-4"><a class="ghost" href={ web.Link(ctx, "/exams") }>Retour aux examens</a></p>
 			case Graded:
-				@grade(d.Exam, titles)
+				@grade(d.Exam, titles, d.Threshold)
 		}
+	}
+}
+
+// failure tells what went wrong without the technical detail in front.
+templ failure(e Exam) {
+	if e.Error != "" {
+		<details class="mb-3 text-sm text-ink-3">
+			<summary class="cursor-pointer">Détail technique</summary>
+			<p class="whitespace-pre-wrap">{ e.Error }</p>
+		</details>
 	}
 }
 
 templ clock(e Exam) {
 	<p class="text-ink-2">
-		{ fmt.Sprintf("%d min %02d s sur %d min", int(e.Used().Minutes()), int(e.Used().Seconds())%60, e.Minutes) }
+		{ spent(e) }
 		if e.Penalty > 0 {
-			<span class="block text-destructive">Pénalité : { number(e.Penalty) } pt</span>
+			<span class="block text-destructive">Pénalité : { number(e.Penalty) } pt pour le temps dépassé</span>
 		}
 	</p>
 }
@@ -250,20 +344,21 @@ templ clock(e Exam) {
 templ copyForm(d pageData) {
 	<h2 class="h2">La copie</h2>
 	if d.Message != "" {
-		<p class="mb-2 text-success">{ d.Message }</p>
-	}
-	if d.Error != "" {
-		<p class="mb-2 text-destructive">{ d.Error }</p>
+		<p class="mb-2 text-success" role="status">{ d.Message }</p>
 	}
 	if d.Exam.Error != "" {
-		<p class="mb-2 text-destructive">{ d.Exam.Error }</p>
+		<p class="mb-1 text-destructive" role="alert">La correction n'a pas abouti. Tu peux la relancer.</p>
+		@failure(d.Exam)
 	}
-	<ul class="mb-3 flex flex-col gap-1">
+	<ul class="mb-3 flex flex-col gap-2">
 		for _, p := range d.Pages {
 			<li class="row">
 				<span>Page { strconv.Itoa(p.N) }</span>
 				if p.Done {
-					<a class="text-success underline" href={ web.Link(ctx, fmt.Sprintf("/exams/%s/page/%d", d.Exam.ID, p.N)) }>reçue, voir</a>
+					<a class="flex items-center gap-3 text-success underline" href={ web.Link(ctx, fmt.Sprintf("/exams/%s/page/%d", d.Exam.ID, p.N)) } target="_blank" rel="noopener">
+						<img class="h-12 rounded border border-line" src={ web.URL(ctx, fmt.Sprintf("/exams/%s/page/%d", d.Exam.ID, p.N)) } alt={ fmt.Sprintf("Page %d reçue", p.N) } loading="lazy"/>
+						reçue, voir
+					</a>
 				} else if p.Boxes == 0 {
 					<span class="text-ink-3">sans réponse</span>
 				} else {
@@ -273,43 +368,80 @@ templ copyForm(d pageData) {
 		}
 	</ul>
 	<h3 class="mb-1 font-semibold">1. Envoyer chaque page</h3>
-	<p class="mb-2 text-sm text-ink-3">Une page à la fois, les quatre cibles visibles. Un nouvel envoi remplace la page.</p>
+	<p class="mb-2 text-sm text-ink-2">Une page à la fois, les quatre cibles visibles. Un nouvel envoi remplace la page : vérifie l'aperçu.</p>
 	<div class="flex flex-col gap-3">
 		if d.CanScan {
-			@send("/exams/"+d.Exam.ID+"/scan", "Scanner une page", button.VariantSecondary)
+			@send("/exams/"+d.Exam.ID+"/scan", "Scanner une page", button.VariantSecondary, "")
 		}
 		<form method="post" action={ web.Link(ctx, "/exams/" + d.Exam.ID + "/upload") } enctype="multipart/form-data" class="flex flex-col items-start gap-2">
-			<input type="file" name="image" accept="image/jpeg,image/png" required aria-label="Photo ou scan d'une page"/>
+			<input type="file" name="image" accept="image/jpeg,image/png" required aria-label="Photo ou scan d'une page (JPEG ou PNG)"/>
 			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary}) {
 				Envoyer la page
 			}
 		</form>
-		<form method="post" action={ web.Link(ctx, "/exams/" + d.Exam.ID + "/grade") } class="mt-6 flex flex-col items-start gap-2">
+		{{ gaps := missing(d.Pages) }}
+		<form method="post" action={ web.Link(ctx, "/exams/" + d.Exam.ID + "/grade") } class={ "mt-6 flex flex-col items-start gap-2", templ.KV("needs-blank", len(gaps) > 0) }>
 			<h3 class="font-semibold">2. Faire corriger</h3>
-			<label class="flex gap-2 text-sm text-ink-3"><input type="checkbox" name="blank" value="1"/> Les pages manquantes sont restées vides</label>
-			if complete(d.Pages) {
-				@button.Button(button.Props{Type: button.TypeSubmit}) {
-					Corriger
-				}
-			} else {
-				@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
-					Corriger
-				}
+			if len(gaps) > 0 {
+				<p class="text-sm text-destructive">{ "Il manque : page " + numbers(gaps) + ". Envoie-la, ou coche la case si elle est restée vide." }</p>
+				<label class="flex gap-2 text-sm text-ink-2"><input type="checkbox" name="blank" value="1"/> Les pages manquantes sont restées vides</label>
+			}
+			@button.Button(button.Props{Type: button.TypeSubmit}) {
+				Corriger
+			}
+		</form>
+		<form method="post" action={ web.Link(ctx, "/exams/" + d.Exam.ID + "/abandon") } data-confirm="Abandonner cet examen ? Il ne comptera pour rien.">
+			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantGhost}) {
+				Abandonner l'examen
 			}
 		</form>
 	</div>
 }
 
-templ grade(e Exam, titles map[string]string) {
-	<p class="text-3xl font-semibold">{ summary(e) }</p>
+templ grade(e Exam, titles map[string]string, threshold int) {
+	{{ passed := e.Score.Percent() >= threshold }}
+	<p class={ "verdict", templ.KV("ok", passed), templ.KV("no", !passed) }>
+		{ summary(e) }
+		<span class="block text-base font-semibold">
+			if passed {
+				Réussi : le seuil est de { strconv.Itoa(threshold) } %.
+			} else {
+				Sous le seuil de { strconv.Itoa(threshold) } %.
+			}
+		</span>
+	</p>
+	{{ var sum float64 }}
+	for _, m := range e.Marks {
+		{{ sum += m.Points }}
+	}
+	if e.Penalty > 0 {
+		<p class="mt-2 text-destructive">{ fmt.Sprintf("Questions : %s sur %s, moins %s pt de pénalité pour le temps dépassé.", number(sum), number(e.Score.Max), number(e.Penalty)) }</p>
+	}
 	@clock(e)
-	<p class="my-3"><a class="underline" href={ web.Link(ctx, "/exams/" + e.ID + "/correction.pdf") }>Corrigé (PDF)</a></p>
+	<p class="my-3"><a class="ghost" href={ web.Link(ctx, "/exams/" + e.ID + "/correction.pdf") } target="_blank" rel="noopener">Ouvrir le corrigé (PDF)</a></p>
+	<h2 class="h2">À retravailler</h2>
+	{{ weak := weakNodes(e) }}
+	if len(weak) == 0 {
+		<p class="text-ink-2">Aucune leçon sous { strconv.Itoa(weakPercent) } % : rien n'est rouvert.</p>
+	} else {
+		<p class="mb-2 text-ink-2">Ces leçons sont rouvertes dans ton parcours : reprends-les avec le tuteur.</p>
+		<ul class="flex flex-col gap-2">
+			for _, id := range weak {
+				<li>
+					<a class="row" href={ web.Link(ctx, "/progress/" + id + "/tutor") }>
+						<span>{ titles[id] }</span>
+						<span class="chip no shrink-0">{ fmt.Sprintf("%d %%", e.ByNode[id].Percent()) }</span>
+					</a>
+				</li>
+			}
+		</ul>
+	}
 	<h2 class="h2">Par leçon</h2>
-	<ul>
+	<ul class="flex flex-col gap-2">
 		for _, id := range e.Nodes {
-			<li class="flex justify-between gap-4">
+			<li class="flex items-center justify-between gap-4">
 				<span>{ titles[id] }</span>
-				<span class={ "shrink-0", templ.KV("text-destructive", e.ByNode[id].Percent() < weakPercent) }>{ fmt.Sprintf("%d %%", e.ByNode[id].Percent()) }</span>
+				<span class={ "chip shrink-0", tone(e.ByNode[id].Percent(), threshold) }>{ fmt.Sprintf("%d %%", e.ByNode[id].Percent()) }</span>
 			</li>
 		}
 	</ul>
@@ -317,7 +449,10 @@ templ grade(e Exam, titles map[string]string) {
 	<ol class="flex flex-col gap-3">
 		for _, m := range e.Marks {
 			<li class="tile">
-				<p class="font-semibold">{ fmt.Sprintf("Question %d : %s / %s", m.N, number(m.Points), number(m.Max)) }</p>
+				<p class="flex items-center justify-between gap-4 font-semibold">
+					<span>{ fmt.Sprintf("Question %d", m.N) } <span class="font-normal text-ink-3">· { titles[m.Node] }</span></span>
+					<span class={ "chip shrink-0", tone(Score{m.Points, m.Max}.Percent(), threshold) }>{ number(m.Points) } / { number(m.Max) }</span>
+				</p>
 				<p class="text-sm text-ink-3">Lu : { m.Read }</p>
 				<p>{ m.Comment }</p>
 			</li>
@@ -351,8 +486,8 @@ templ profilePage(p Profile, summary string, due []study.View) {
 				for _, e := range p.Exams {
 					<li>
 						<a class="row" href={ web.Link(ctx, "/exams/" + e.ID) }>
-							<span>{ e.Started.Local().Format("02/01") }, { string(e.Kind) }</span>
-							<span class="text-ink-3">{ fmt.Sprintf("%d %%, %d min sur %d", e.Score.Percent(), int(math.Ceil(e.Used().Minutes())), e.Minutes) }</span>
+							<span>{ e.Started.Local().Format("02/01") }, { e.Kind.String() }</span>
+							<span class="text-ink-3">{ fmt.Sprintf("%d %%, %s", e.Score.Percent(), spent(e)) }</span>
 						</a>
 					</li>
 				}

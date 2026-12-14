@@ -204,6 +204,7 @@
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold text-ink-2; background: var(--surface-2); }
   .chip.gold { color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 22%, transparent); }
   .chip.ok { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); }
+  .chip.no { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 12%, transparent); }
   .chip.review { color: var(--lilac); background: color-mix(in srgb, var(--lilac) 14%, transparent); }
   a.chip:hover { background: var(--tonal); }
   .chip[aria-current] { color: var(--foreground); background: var(--tonal); box-shadow: inset 0 0 0 2px var(--primary-edge); }
@@ -484,6 +485,8 @@
   .pcard[data-side="back"] .front { visibility: hidden; }
   .pcard[data-side="back"] .back, .pcard[data-side="back"] .cardback { visibility: visible; }
   .cardback::after { content: ""; @apply absolute rounded-[1.4rem]; inset: 14px; border: 2.5px dashed color-mix(in srgb, var(--gold) 55%, var(--surface)); }
+  /* Corriger waits for the missing pages, or for the box that says they are empty. */
+  .needs-blank:not(:has(input[name=blank]:checked)) button[type=submit] { opacity: .5; pointer-events: none; }
   .verdict { @apply rounded-3xl px-5 py-4 text-xl font-extrabold; border: 2.5px solid; }
   .verdict.ok { color: var(--success); border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, var(--surface)); }
   .verdict.no { color: var(--destructive); border-color: var(--destructive); background: color-mix(in srgb, var(--destructive) 10%, var(--surface)); }
