@@ -185,11 +185,99 @@ document.addEventListener("htmx:afterRequest", (e) => e.detail.successful && e.t
 
 // Compacting takes a moment: the button says when it is done.
 document.addEventListener("htmx:beforeRequest", (e) => {
-  if (e.target.matches?.("[data-compact]")) e.target.textContent = "Compactage…";
+  const b = e.target;
+  if (!b.matches?.("[data-compact]")) return;
+  b.dataset.label ||= b.textContent;
+  b.textContent = "Résumé en cours…";
 });
 document.addEventListener("htmx:afterRequest", (e) => {
   const b = e.target;
   if (!b.matches?.("[data-compact]")) return;
-  b.textContent = e.detail.successful ? "Compacté ✓" : "Échec, réessaie";
-  setTimeout(() => (b.textContent = "Compacter"), 2500);
+  b.textContent = e.detail.successful ? "Résumé ✓" : "Échec, réessaie";
+  setTimeout(() => (b.textContent = b.dataset.label), 2500);
+});
+
+// A menu (the options of a conversation) closes when something in it is chosen, or elsewhere is clicked.
+document.addEventListener("click", (e) => {
+  for (const menu of document.querySelectorAll("details.menu[open]")) {
+    if (!menu.contains(e.target) || e.target.closest(".menu-item")) menu.open = false;
+  }
+});
+
+// Shortcuts under the field: one click sends a sentence, or starts one to complete.
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-say], [data-draft]");
+  const form = chip?.closest("form");
+  if (!form) return;
+  const field = form.querySelector("textarea");
+  if (chip.dataset.say) {
+    field.value = chip.dataset.say;
+    form.requestSubmit();
+  } else if (chip.dataset.draft) {
+    field.value = chip.dataset.draft;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  }
+});
+
+// A toast says a thing in passing, and goes.
+function toast(text) {
+  let box = document.querySelector(".toasts");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "toasts";
+    box.setAttribute("role", "status");
+    document.body.append(box);
+  }
+  const t = document.createElement("p");
+  t.className = "toast";
+  t.textContent = text;
+  box.append(t);
+  setTimeout(() => t.remove(), 4500);
+}
+
+// The levels of the skills move when the tutor saves: the page says which ones, and Aristotle reacts
+// when one goes up.
+const levels = () => new Map([...document.querySelectorAll("#tutor-skills [data-skill]")].map((li) => [li.dataset.skill, Number(li.dataset.level)]));
+let before = null;
+document.addEventListener("htmx:oobBeforeSwap", (e) => {
+  if ((e.detail?.target ?? e.target)?.id === "tutor-skills") before = levels();
+});
+document.addEventListener("htmx:oobAfterSwap", (e) => {
+  if (!before || (e.detail?.target ?? e.target)?.id !== "tutor-skills") return;
+  let up = false;
+  for (const [name, now] of levels()) {
+    const was = before.get(name);
+    if (was === undefined || was === now) continue;
+    up ||= now > was;
+    toast(`${name} : ${was} → ${now}`);
+  }
+  if (up) setTimeout(() => react("proud"), 400);
+  before = null;
+});
+
+// The sheet beside the tutor: a switch between the conversation and the sheet. Side by side where there
+// is room, one at a time on a phone. The choice is kept.
+document.addEventListener("DOMContentLoaded", () => {
+  const page = document.querySelector("[data-tutor]");
+  if (!page) return;
+  const fiche = page.querySelector("[data-fiche]");
+  const set = (pane) => {
+    page.dataset.pane = pane;
+    for (const b of page.querySelectorAll("[data-pane]")) b.setAttribute("aria-pressed", String(b.dataset.pane === pane));
+    if (pane === "fiche" && !fiche.dataset.loaded) {
+      fiche.dataset.loaded = "1";
+      htmx.trigger(fiche, "fiche:open");
+    }
+    try {
+      localStorage.setItem("tutor-pane", pane);
+    } catch {}
+  };
+  for (const b of page.querySelectorAll("button[data-pane]")) b.addEventListener("click", () => set(b.dataset.pane));
+  let saved = "chat";
+  try {
+    saved = localStorage.getItem("tutor-pane") || "chat";
+  } catch {}
+  // On a phone the page opens on the conversation, whatever was kept.
+  set(saved === "fiche" && matchMedia("(min-width: 64rem)").matches ? "fiche" : "chat");
 });

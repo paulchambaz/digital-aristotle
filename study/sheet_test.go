@@ -104,5 +104,13 @@ func TestSheetDraft(t *testing.T) {
 	}
 	call("POST", "/progress/a/sheet/approve", 303, "")
 	call("GET", "/progress/a/sheet", 200, "Une règle importante.")
+	// Beside the tutor, only the sheet is sent, not a page.
+	call("GET", "/progress/a/sheet?fragment=1", 200, "Une règle importante.")
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/progress/a/sheet?fragment=1", nil)
+	mux.ServeHTTP(rec, req.WithContext(web.With(req.Context(), "", "a", "admin", true)))
+	if body := rec.Body.String(); strings.Contains(body, "<html") || strings.Contains(body, "Tuteur</a>") || !strings.Contains(body, `<article class="sheet">`) {
+		t.Errorf("a fragment is the article alone: %s", body)
+	}
 	call("POST", "/progress/a/sheet/write", 409, "already has a sheet")
 }

@@ -78,7 +78,7 @@ func (s *Service) Widget(agent, id string) templ.Component {
 		if err != nil {
 			return err
 		}
-		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.agent.speaker(), c.history(), c.busy(), c.agent.Start != "" && c.empty() && !c.busy()).Render(ctx, w)
+		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.agent.speaker(), c.history(), c.busy(), c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick).Render(ctx, w)
 	})
 }
 

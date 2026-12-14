@@ -89,9 +89,18 @@ func (t Tutor) Chat(a chat.Agent) chat.Agent {
 	a.Start = "Ouvre la séance : c'est à toi de parler en premier, selon la section « Commencer une séance ». L'élève a lu la fiche et n'a pas encore fait les cartes : c'est normal, elles viennent après toi."
 	a.After = func(ctx context.Context, node string) (templ.Component, error) {
 		v, err := t.Progress.Show(node)
-		return skillsCard(v.State.Skills, true), err
+		return skillsCard(v.State.Skills, saved(v.State), true), err
 	}
 	a.Anims = Reactions
+	// What the method of the tutor already understands (agents/aristotle/SKILL.md).
+	a.Quick = []chat.Quick{
+		{Label: "Plus dur", Say: "plus dur", Hint: "Des questions plus difficiles"},
+		{Label: "Plus facile", Say: "plus facile", Hint: "Des questions plus simples"},
+		{Label: "Dis-moi", Say: "dis-moi", Hint: "Le tuteur répond directement à la question en cours"},
+		{Label: "J'ai une question", Draft: "Question de côté : ", Hint: "Une question hors sujet est toujours la bienvenue"},
+		{Label: "Enregistre", Say: "enregistre", Hint: "Enregistre où tu en es"},
+		{Label: "Je m'arrête", Say: "enregistre, je m'arrête pour aujourd'hui", Hint: "Enregistre et termine la séance"},
+	}
 	a.Speaker = "Aristote"
 	a.System = t.system
 	a.Context = t.context
@@ -233,7 +242,7 @@ func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(status)
-		if err := page(node, v.State.Skills, widget, reason, todo).Render(r.Context(), w); err != nil {
+		if err := page(node, v.State.Skills, saved(v.State), widget, reason, todo).Render(r.Context(), w); err != nil {
 			log.Printf("tutor: render: %v", err)
 		}
 	})
@@ -241,4 +250,12 @@ func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
 
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	web.Fail(w, r, fmt.Errorf("tutor: %w", err))
+}
+
+// saved is the time of the last save of a node, "" when it has none.
+func saved(s study.State) string {
+	if s.Updated.IsZero() {
+		return ""
+	}
+	return s.Updated.Local().Format("15:04")
 }

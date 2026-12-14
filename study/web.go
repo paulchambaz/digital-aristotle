@@ -95,6 +95,10 @@ func (h handlers) sheet(rw http.ResponseWriter, r *http.Request) {
 	}
 	// The page holds compiled documents: no script of theirs may run.
 	rw.Header().Set("Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'none'")
+	if r.URL.Query().Get("fragment") != "" { // the sheet beside the tutor
+		render(rw, r, sheetFragment(d))
+		return
+	}
 	render(rw, r, sheetPage(d))
 }
 

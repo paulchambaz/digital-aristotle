@@ -1,6 +1,8 @@
 package tutor
 
 import (
+	"fmt"
+
 	"digital-aristotle/chat"
 	"digital-aristotle/cards"
 	"digital-aristotle/study"
@@ -8,25 +10,45 @@ import (
 	"digital-aristotle/web"
 )
 
-templ page(node study.Node, skills []study.Skill, chat templ.Component, reason string, todo []cards.Todo) {
+templ page(node study.Node, skills []study.Skill, saved string, chat templ.Component, reason string, todo []cards.Todo) {
 	@web.Layout(node.Title) {
 		@web.Nav()
-		<main id="contenu" class="page">
-			<h1 class="title mb-6">{ node.Title }</h1>
-			<p class="mb-3 flex gap-4 text-sm text-ink-3">
-				<a class="underline" href={ web.Link(ctx, "/progress/" + node.ID + "/sheet") }>Fiche</a>
-				<a class="underline" href={ web.Link(ctx, "/progress/" + node.ID) }>La leçon</a>
-			</p>
+		<main id="contenu" class="page" data-tutor data-pane="chat">
+			<div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+				<div class="min-w-0">
+					<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/progress/" + node.ID) }>La leçon</a></p>
+					<h1 class="title">{ node.Title }</h1>
+				</div>
+				<div class="paneswitch" role="group" aria-label="Affichage">
+					<button type="button" data-pane="chat" aria-pressed="true">Tuteur</button>
+					<button type="button" data-pane="fiche" aria-pressed="false">Fiche</button>
+				</div>
+			</div>
 			if chat != nil {
 				@web.MascotReacting("tutor-aristotle")
-				@skillsCard(skills, false)
 			}
-			if chat != nil {
-				@chat
-			} else {
-				@locked(reason, todo)
-			}
+			<div class="tutor-grid">
+				<div class="tutor-chat min-w-0">
+					if chat != nil {
+						@skillsCard(skills, saved, false)
+						@chat
+					} else {
+						@locked(reason, todo)
+					}
+				</div>
+				<aside
+					class="tutor-fiche"
+					data-fiche
+					aria-label="Fiche de la leçon"
+					hx-get={ web.URL(ctx, "/progress/" + node.ID + "/sheet?fragment=1") }
+					hx-trigger="fiche:open once"
+					hx-swap="innerHTML"
+				>
+					<p class="wait text-ink-2">Chargement de la fiche…</p>
+				</aside>
+			</div>
 		</main>
+		<script src="/assets/refs.js" defer></script>
 	}
 }
 
@@ -55,23 +77,50 @@ templ blocked(reason string, todo []cards.Todo) {
 	}
 }
 
-func levels(skills []study.Skill) []viz.Level {
-	out := make([]viz.Level, len(skills))
-	for i, k := range skills {
-		out[i] = viz.Level{Label: k.Name, Value: k.Level}
+func average(skills []study.Skill) float64 {
+	total := 0
+	for _, k := range skills {
+		total += k.Level
 	}
-	return out
+	return float64(total) / float64(max(len(skills), 1))
 }
 
-// skillsCard is the radar of the levels; the tutor refreshes it after each turn.
-templ skillsCard(skills []study.Skill, swap bool) {
-	<div id="tutor-skills" hx-swap-oob?={ swap }>
-		if len(skills) >= 3 {
-			<section class="card mb-6">
-				<h2 class="font-extrabold">Où tu en es</h2>
-				<p class="mb-2 text-sm text-ink-2">Niveau de chaque sous-compétence sur 5. Le contour doré, c'est l'objectif : 4 partout.</p>
-				@viz.Skills(levels(skills))
-			</section>
+// skillsCard is the levels of the skills, folded to one line; the tutor refreshes it after each turn,
+// and the page tells the levels that moved. It is the content of #tutor-skills, which keeps its
+// open or closed state when swapped.
+templ skillsCard(skills []study.Skill, saved string, swap bool) {
+	<details
+		id="tutor-skills"
+		class="card tight mb-4"
+		if swap {
+			hx-swap-oob="innerHTML"
 		}
-	</div>
+	>
+		if len(skills) > 0 {
+			<summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
+				<span class="chev text-ink-3">
+					@web.Icon("chevron")
+				</span>
+				<span class="font-extrabold">Où tu en es</span>
+				<span class="tnum text-ink-2">{ fmt.Sprintf("niveau moyen %.1f sur 5 · %d sous-compétences", average(skills), len(skills)) }</span>
+				if saved != "" {
+					<span class="ml-auto text-sm text-ink-2" data-saved>{ "enregistré à " + saved }</span>
+				}
+			</summary>
+			<p class="mt-3 mb-2 text-sm text-ink-2">Niveau de chaque sous-compétence sur 5 ; l'objectif est 4 partout.</p>
+			<ul class="flex flex-col gap-2">
+				for _, k := range skills {
+					<li class="flex items-center justify-between gap-4" data-skill={ k.Name } data-level={ fmt.Sprint(k.Level) }>
+						<span>{ k.Name }</span>
+						@viz.Segments(k.Level)
+					</li>
+				}
+			</ul>
+		} else {
+			<summary class="flex cursor-pointer list-none items-center gap-3">
+				<span class="font-extrabold">Où tu en es</span>
+				<span class="text-ink-2">Le tuteur établit tes sous-compétences à la première séance.</span>
+			</summary>
+		}
+	</details>
 }

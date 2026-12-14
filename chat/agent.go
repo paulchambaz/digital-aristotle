@@ -39,6 +39,17 @@ type Agent struct {
 	// After, if set, gives a fragment sent to the page after each turn, to
 	// refresh what the turn may have changed.
 	After func(ctx context.Context, id string) (templ.Component, error)
+	// Quick are shortcuts under the field, for what the student says often.
+	Quick []Quick
+}
+
+// Quick is a button under the field of the conversation: one click sends Say, or puts Draft in
+// the field to be completed.
+type Quick struct {
+	Label string
+	Say   string
+	Draft string
+	Hint  string // what it does, as a tooltip
 }
 
 func (a Agent) speaker() string {

@@ -718,6 +718,23 @@ templ sheetPage(d sheetPageData) {
 	}
 }
 
+// sheetFragment is only the sheet, to read beside the tutor.
+templ sheetFragment(d sheetPageData) {
+	<div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
+		if !d.Written {
+			<span>Passage du livre, fiche pas encore écrite.</span>
+		}
+		<a class="underline" href={ web.Link(ctx, "/progress/" + d.Node.ID + "/sheet") }>Ouvrir seule</a>
+		<a class="underline" href={ web.Link(ctx, "/progress/" + d.Node.ID + "/sheet.pdf") }>PDF</a>
+	</div>
+	if d.Error != "" {
+		<p class="whitespace-pre-wrap text-destructive" role="alert">{ d.Error }</p>
+	}
+	<article class="sheet">
+		@templ.Raw(d.HTML)
+	</article>
+}
+
 templ sheetWriting(d sheetPageData) {
 	switch  {
 		case !web.Admin(ctx):

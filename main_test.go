@@ -65,8 +65,15 @@ func TestHome(t *testing.T) {
 	if _, err := progress.Save(first.ID, study.Update{Skills: skills}); err != nil {
 		t.Fatal(err)
 	}
-	if body := get(page).Body.String(); !strings.Contains(body, `ws-connect="/chat/aristotle/`+first.ID+`/ws"`) {
+	body := get(page).Body.String()
+	if !strings.Contains(body, `ws-connect="/chat/aristotle/`+first.ID+`/ws"`) {
 		t.Fatal(body)
+	}
+	// The sheet opens beside the conversation, the skills fold to a line, the shortcuts are there.
+	for _, want := range []string{`data-pane="fiche"`, `hx-get="/progress/` + first.ID + `/sheet?fragment=1"`, `id="tutor-skills"`, `data-skill="a"`, `data-say="plus dur"`, `data-draft="Question de côté : "`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("tutor page without %q", want)
+		}
 	}
 	if rec := get("/progress/" + locked.ID + "/tutor"); rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), "ws-connect") {
 		t.Fatal(rec.Code, rec.Body)

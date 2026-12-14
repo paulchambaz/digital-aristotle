@@ -46,13 +46,19 @@ templ animSlot(dom, name string) {
 	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
 }
 
-templ widget(url, dom, who string, messages []message, busy, start bool) {
+templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
-		<div class="mb-4 flex items-center justify-between gap-2">
-			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/compact" } hx-swap="none" hx-disabled-elt="this" title="Résume la conversation pour la garder légère, sans rien effacer de ce que tu vois" data-compact>Compacter</button>
-			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
+		<div class="mb-3 flex items-center justify-end">
+			<details class="menu">
+				<summary class="ghost !px-3 !py-2" aria-label="Options de la conversation" title="Options de la conversation">
+					@web.Icon("more")
+				</summary>
+				<div class="menu-list">
+					<button type="button" class="menu-item" hx-post={ url + "/compact" } hx-swap="none" hx-disabled-elt="this" title="Résume la conversation pour la garder légère, sans rien effacer de ce que tu vois" data-compact>Résumer la conversation</button>
+					<button type="button" class="menu-item" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
+				</div>
+			</details>
 		</div>
-		@animSlot(dom, lastAnim(messages))
 		<div id={ dom + "-messages" } class="flex flex-col gap-4 pb-4" role="log">
 			for _, m := range messages {
 				@bubble(m)
@@ -66,9 +72,19 @@ templ widget(url, dom, who string, messages []message, busy, start bool) {
 		}
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
 		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2" ws-send>
+			if len(quick) > 0 {
+				<div class="flex flex-wrap gap-2" role="group" aria-label="Raccourcis">
+					for _, q := range quick {
+						<button type="button" class="chip" data-say={ q.Say } data-draft={ q.Draft } title={ q.Hint }>{ q.Label }</button>
+					}
+				</div>
+			}
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-28 !text-lg", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
 			@web.Keys(dom + "-prompt")
-			<button type="submit" class="cta self-end">Envoyer</button>
+			<div class="flex items-center justify-between gap-3">
+				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline">Entrée pour envoyer · Maj+Entrée : nouvelle ligne</span>
+				<button type="submit" class="cta ml-auto">Envoyer</button>
+			</div>
 		</form>
 	</section>
 }
