@@ -63,9 +63,8 @@
   [MM ou I̅I̅], [_duo mília_ (_millia_)], [_bis millēsimus_],
   [MMM ou I̅I̅I̅], [_tria mília_], [_ter millēsimus_],
   [MMMM ou I̅V̅], [_quattuor mília_, etc.], [_quater millēsimus_, etc.],
-  // TODO-OCR p-078: notations des grands nombres (CCIↃↃ, CCCIↃↃↃ, X̅X̅, C̅) peu lisibles sur l'image
   [CCIↃↃ ou X̅], [_dĕcem mília_], [_dĕciēs millēsimus_],
-  [CCIↃↃ ou X̅X̅], [_vīgintī mília_, etc.], [_vīciēs millēsimus_, etc.],
+  [CCIↃↃ CCIↃↃ ou X̅X̅], [_vīgintī mília_, etc.], [_vīciēs millēsimus_, etc.],
   [CCCIↃↃↃ ou C̅], [_centum mília_], [_centiēs millēsimus_],
 )]
 

@@ -50,7 +50,6 @@ On remarquera que le verbe de la proposition interrogative indirecte est au subj
 #sect(447) *_Quæro utrum æger sis an valeas._* — Quand l’interrogation est double, _si_ se rend par _utrum_ ou par _ne_, qui peut d’ailleurs ne pas être exprimé ; ou _si_ se rend par _an_.
 
 - Ex. : Je te demande si tu es malade ou si tu te portes bien (litt. : je te demande lequel des deux \[est vrai\] si tu es malade ou si tu te portes bien), _quæro a te utrum æger sis an valeas_, ou _ægerne sis an valeas_, ou encore _ægér sis an valeas_.
-// TODO-OCR p-325: troisième forme « ou encore … » peu lisible, lecture « ægér sis an valeas »
 
 Ou non se rend par _necne._
 
@@ -645,7 +644,6 @@ On pourrait dire aussi : _quanto quis melior est, tanto magis laudatur_.]
 - Ex. : Qui que vous soyez, _quisquis es_ ou _quicumque es_ (littér. : qui que tu es).
 - Quel que fût son sort, il \[le\] supportait, _quæcumque fortuna erat, patiebatur_ (littér. : quel qu'était son sort...).
 - Toute cette gloire, quelque grande qu'elle soit (et elle est très grande) est à vous, bien à vous, _totum hoc, quantumcumque est (quod certe maximum est), totum est, inquam, tuum._ (Cic., _pr. Marc._, 2, 7.)
-// TODO-OCR p-350: référence « 2, 7 » lue « 217 » sur l'image, à vérifier.
 
 #remarque[Il a été question plus haut de l'emploi du subjonctif dans les propositions relatives qui marquent :
 
@@ -682,8 +680,7 @@ Les exemples suivants feront comprendre la construction.
 
 #remarque[I. On trouve quelquefois aussi, mais rarement, le participe passé passif employé non plus avec un substantif comme dans les exemples ci-dessus, mais _tout seul_ et _au neutre_, avec la valeur d'un _passif impersonnel_.
 
-- Ex. : La décadence qu'il y avait eu pour le reste (mot à mot, _ce fait que_, pour le reste, il y avait eu décadence) ternit même l'éclat de cette gloire, _degeneratum in aliis huic quoque decori officit._ (T.-Liv., I, 53, 1.)
-// TODO-OCR p-354: dernier mot « offe-gît » sur l'image, lecture « officit » incertaine.
+- Ex. : La décadence qu'il y avait eu pour le reste (mot à mot, _ce fait que_, pour le reste, il y avait eu décadence) ternit même l'éclat de cette gloire, _degeneratum in aliis huic quoque decori offecit._ (T.-Liv., I, 53, 1.)
 
 II. On rattache à cet emploi du participe la construction bien connue, _facto, consulto, properato opus est_, on a besoin d'agir, de délibérer, de se hâter. (Cf. Nep., _Eum._, 9, 1 ; Cés., _B. G._, I, 42, 5.)]
 
@@ -708,10 +705,8 @@ De même _profectus_ ou (à l'ablatif absolu) _eo profecto_ peut signifier :
 - Ex. : Par ma foi, si tu ne m'en avais pas averti, je n'y aurais pas pensé, _non, hercule, mihi nisi admonito venisset in mentem._ (Cic., _de Orat._, II, 42, 180.)
 
 - (Ils disent que) même si l'on éprouve quelque dommage, on pourra, du moins, sauver l'ensemble de l'armée en s'emparant de la position qu'on a en vue, _dicunt; etsi aliquo accepto detrimento, tamen summā exercitus salvā locum quem petant_ (§ 498) _capi posse._ (Cés., _B. C._, I, 67, 5.)
-// TODO-OCR p-354: « § 498 » lu sur l'image (OCR « § 493 »), à vérifier.
 
 - Dans la pensée que tout était fini, chacun se relâche de son zèle, _ut re confecta, omnes curam et diligentiam remittunt._ (Cés., _B. C._, II, 13, 2.)
-// TODO-OCR p-354: chiffre « 13 » lu sur l'image (OCR « 43 »), à vérifier.
 
 #sect(488) *_Vidi eum ingredientem._* — Les verbes _facio_, représenter, _induco_, mettre en scène, _video_, voir, _audio_, entendre, se construisent avec un complément accompagné d'un participe présent de la manière suivante.
 

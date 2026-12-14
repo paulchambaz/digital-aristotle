@@ -125,7 +125,6 @@ On les distingue par la forme de l’_infinitif_ actif.
   [*Destiné ou disposé à être, devant être* \ _fūtūrŭs_, -ă, -um],
 )
 
-// TODO-OCR p-117: « potuétam » lu sur l'image ; probablement potueram (écrit ici potuĕram)
 #remarque[
 I°. Le verbe _esse_ n’a ni gérondif ni supin.
 
@@ -283,7 +282,6 @@ On conjugue sur _amō_ les verbes suivants : _accūsāre_, accuser ; — _clām�
   )),
 )
 
-// TODO-OCR p-121: impératif futur 2e pers. plur. lu « dēlēlĕ ou delētōtĕ » ; forme probable dēlētĕ ou dēlētōtĕ, à vérifier
 #table(
   columns: (1fr, 1fr, 1fr),
   stroke: (x, y) => (top: if y == 0 { .5pt }, bottom: if y == 0 { .5pt }),
@@ -477,7 +475,6 @@ Le _gérondif_ et le _supin_ ont les formes suivantes :
 
 #sect(212) *Quatrième conjugaison.*
 
-// TODO-OCR p-126: troisième forme du titre de colonne lue « j’eus entendu » (OCR « j’ous »), à vérifier.
 #table(
   columns: (auto, auto, 1fr, 1fr),
   align: (left, left, left, left),
@@ -801,8 +798,7 @@ Parmi les verbes irréguliers de cette conjugaison, on remarquera :
   [_augĕo_, j’augmente], [_auxi_], [_auctum_], [_augēre_],
   [_cavĕo_, je prends garde], [_cāvi_], [_cautum_], [_cavēre_],
   [_censĕo_, je suis d’avis], [_censŭi_], [_censum_], [_censēre_],
-  // TODO-OCR p-137: note (1), « accīo » lu sur une image peu nette ; vérifier la forme du composé.
-  [_ciĕo_, je mets en mouvement], [_cīvi_], [_cītum_], [_ciēre_#footnote[Les composés de _ciĕo_ suivent la quatrième conjugaison. Ex. : _accīo_, faire venir.]],
+  [_ciĕo_, je mets en mouvement], [_cīvi_], [_cītum_], [_ciēre_#footnote[Les composés de _ciĕo_ suivent la quatrième conjugaison. Ex. : _accīre_, faire venir.]],
   [_docĕo_, j’enseigne], [_docŭi_], [_doctum_], [_docēre_],
   [_favĕo_, je favorise], [_fāvi_], [_fautum_], [_favēre_],
   [_fovĕo_, je réchauffe], [_fōvi_], [_fōtum_], [_fovēre_],
@@ -930,7 +926,6 @@ L’usage et le dictionnaire apprendront les autres.
   [_ēdo_, je mets au jour], [_edĭdi_], [_editum_], [_edĕre_],
   [_elicio_, je fais sortir], [_elicui_], [_elicitum_], [_elicĕre_],
   [_eligo_, je choisis], [_elēgi_], [_electum_], [_eligĕre_],
-  // TODO-OCR p-141: note (3), nom du verbe composé de _emo_ qui garde l’e (lu « coemo » ; image floue).
   [_ĕmo_, j’achète], [_ēmi_], [_emptum_], [_emĕre_#footnote[Des composés de _emo_, le verbe _coemo_ est le seul qui garde l’_e_. Les autres changent régulièrement (§ 339, 3°) l’_e_ en _i_ au présent et aux temps qui en sont formés. Ex. : _redimo_, je rachète ; _adimo_, j’enlève.]],
   [_excello_, je surpasse], [_pas de parfait_], [_pas de supin_], [_excellĕre_],
   [_extollo_, je lève], [_extŭli_], [_ēlātum_], [_extollĕre_],
@@ -2956,7 +2951,6 @@ Ainsi le nom ou le pronom qui, en français, est le sujet se met en latin à l'a
 - On admire beaucoup un orateur abondant et sage. — _Magna est admiratio copiose sapienterque dicentis._ (Cic., Off., II, 14, 48.)
 - Je hais les Romains et j'en suis haï. — _Odi odioque sum Romanis._ (Liv., XXXV, 19, 6.)
 - Être craint et haï. — _Metui et in odio esse._ (Cic., Phil., I, 14, 38.)
-// TODO-OCR p-208: référence « Phil., I, 14, 38 » (le dernier chiffre pourrait être 33) ; vérifier sur l'image.
 - On vénère justement tout ce qui est supérieur. — _Habet venerationem justam quidquid excellit._ (Cic., de Nat. deor., I, 17, 45.)
 - Choses qu'il est facile de connaître et dont on est obligé de se servir. — _Quæ cognitionem habent facilem, usum necessarium._ (Cic., de orat., III, 10, 38.)
 - Être oublié. — _Oblivione obrui_ ou _in oblivionem adduci._
@@ -2980,7 +2974,6 @@ Ainsi le nom ou le pronom qui, en français, est le sujet se met en latin à l'a
 - Rechercher avec ardeur. — _Appetere atque deposcere._ (Cic., Phil., 3, 13, 33.)
 - Désirer de tout son cœur. — _Cupere et optare._ (Cic., Phil., 14, 1, 2.)
 - Il défend expressément. — _Interdicit atque imperat._ (Cés., B. G., V, 22, 5.)
-// TODO-OCR p-209: référence « in Verr., II, 4, 39, 85 » (chiffres peu nets sur l'image) ; vérifier.
 - Profondément troublé. — _Commotus perturbatusque._ (Cic., in Verr., II, 4, 39, 85.)
 
 *6° Un verbe latin remplaçant un adverbe français.*
@@ -3040,5 +3033,4 @@ VOULOIR :
 
 *8° Verbes français dont l'idée est rendue en latin par un adverbe ou par une expression analogue.*
 
-// TODO-OCR p-211: renvois « (p. 319) », « (p. 374) », « (p. 379) » peu nets sur l'image ; vérifier.
-NE LAISSER PAS DE VENIR (p. 319) : Voy. (p. 374) ; PENSER (p. 379) ; VENIR (p. 379).
+NE LAISSER PAS DE : Voy. (p. 374) ; PENSER (p. 379) ; VENIR (p. 379).

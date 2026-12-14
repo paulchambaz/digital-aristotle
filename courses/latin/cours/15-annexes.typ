@@ -59,9 +59,8 @@ Il arrive moins souvent que la césure soit _après la première syllabe_ du _qu
 
 #align(center)[
 _Inde toro pater Æneas \| sic orsus ab alto._ (Virg.) \
-– ∪ ∪ \| – ∪ ∪ \| – – \| – \| – ∪ ∪ \| – –
+– ∪ ∪ \| – ∪ ∪ \| – – \| – – \| – ∪ ∪ \| – –
 ]
-// TODO-OCR p-380: marques de scansion du vers « Inde toro… » lues approximativement sur l’image.
 
 Puis le vénérable Énée, du haut de son lit élevé commença ainsi.
 
@@ -124,14 +123,13 @@ Ex.#footnote[Les syllabes imprimées en petits caractères ne comptent pas dans 
 
 #align(center)[
 _Monstr#text(size: .75em)[um] horrend#text(size: .75em)[um], inform#text(size: .75em)[e], ingens, cui lumen ademptum._ \
-– \| – \| – \| – \| – ∪ ∪ \| – ∪
+– – \| – – \| – – \| – – \| – ∪ ∪ \| – ∪
 ]
-// TODO-OCR p-382: marques de scansion des deux vers de l’exemple du § 509 lues approximativement.
 
 #align(center)[
 Monstre horrible, difforme, gigantesque, à qui la vue a été enlevée#footnote[Il s’agit de Polyphème, aveuglé par Ulysse.]. \
 _Quid tempestates autumni et sidera dicam ?_ \
-– \| – – \| – – \| – \| – ∪ ∪ \| – ∪
+– – \| – – \| – – \| – – \| – ∪ ∪ \| – ∪
 ]
 
 Que dirai-je des tempêtes et des constellations de l’automne ?

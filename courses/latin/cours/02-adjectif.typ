@@ -329,8 +329,7 @@ e. Par une proposition relative :
 #sect(4) *Adjectif latin remplaçant un adverbe français ou une expression adverbiale.*
 
 - Personne n’accueille _avec gaieté_ l’approche de la mort — _Mortem venientem nemo hilaris excipit._ (Sen., _epist._, 30, 12.)
-// TODO-OCR p-072: citation « Cic., de Amic. » (3, 4 ou 1, 4) illisible au niveau de l'image
-- J’ai agi _de mon plein gré_. — _Feci non invitus._ (Cic., _de Amic._, 3, 4.)
+- J’ai agi _de mon plein gré_. — _Feci non invitus._ (Cic., _de Amic._, 1, 4.)
 - Ils résistent _avec intrépidité_. — _Haud timidi resistunt._ (Sall., _Cat._, 60, 3.)
 - Obéissons _avec joie_. — _Læti pareamus._ (Cic., _Tusc._, I, 49, 118.)
 - Je le ferai _volontiers_. — _Faciam libens._

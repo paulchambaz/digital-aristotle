@@ -355,7 +355,6 @@ Ou bien il a un sens voisin de celui de _tuus_.
 En d’autres termes, il n’est pas permis, dans les phrases de ce genre, de remplacer par un pronom démonstratif un substantif précédemment exprimé ; il faut répéter le substantif.
 
 Toutefois on préfère sous-entendre le substantif quand il serait répété du même cas. Ainsi l’on disait : _Scipionis orationes meliores sunt quam Lælii_
-// TODO-OCR p-097: parenthèse ouvrante absente sur l’image devant « sous-entendu », ajoutée par équilibre
 (sous-entendu : _orationes_).
 
 #remarque[
@@ -476,7 +475,6 @@ I°. Le pronom relatif avait à l’ablatif singulier neutre une ancienne forme 
 II°. Chez certains auteurs, on trouve, au pluriel, un datif et un ablatif _quis_, au lieu de _quibus_ (cette forme _quis_ appartient à la première ou à la deuxième déclinaison).
 
 - Ex. : (Choses) dont il s’agit maintenant, _de quis nunc agitur._ (Phèdre, _Fables_, III, 13, 13.)
-// TODO-OCR p-100: nom de l’auteur de la référence (« Pakrak » dans l’OCR, Phèdre attendu) peu lisible sur l’image
 ]
 
 #sect(168) Sur _qui, quæ, quod_, on décline _quicumque, quæcumque, quodcumque_, qui que ce soit qui, pronom dans lequel _cumque_ reste invariable.
@@ -873,8 +871,7 @@ Là où le français dit : ils s’en allèrent les uns dans une direction, les 
 
 #sect(201) — _Alteruter_, l’un ou l’autre.
 
-// TODO-OCR p-113: « On peut … bien » lu « On peut qu bien » ; « aussi bien » proposé, à vérifier sur l’image.
-On peut aussi bien décliner _alter_ et _uter_ : _alterautra_, _alterumutrum_, etc., ou bien ne décliner que _uter_ (_alter_ restant invariable) : _alterutra_, _alterutrum_, etc.
+On peut ou bien décliner _alter_ et _uter_ : _alterautra_, _alterumutrum_, etc., ou bien ne décliner que _uter_ (_alter_ restant invariable) : _alterutra_, _alterutrum_, etc.
 
 #sect(202) *_Totus_ et _solus_.* — Aux pronoms ou adjectifs indéfinis, on peut encore rattacher les adjectifs _tōtus_, tout entier, et _sōlus_, seul, solitaire, qui se déclinent sur _unus_ (page 79) : gén. _tōtīus_, _sōlīus_, dat. _tōtī_, _sōlī_, etc.
 

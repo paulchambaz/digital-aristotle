@@ -173,7 +173,6 @@ Ainsi _littera_, au singulier, signifie une lettre de l’alphabet ; mais le plu
 
 #sect(37) *SUBSTANTIFS NEUTRES. — ADJECTIFS NEUTRES.*
 
-// TODO-OCR p-018: traduction du singulier de l’adjectif neutre (« bon » ou « bons » ?) peu lisible sur l’image
 #table(
   columns: (auto, auto, auto, auto, auto),
   stroke: none,
@@ -1320,7 +1319,6 @@ Mais, en dehors de ces deux cas, on se sert d’une périphrase pour rendre l’
 - Ils _lui_ firent de l’opposition. — _Consiliis ejus obstiterunt._
 - Les Gaulois firent _leur jonction_ avec Annibal. — _Galli copias (ou castra) cum Hannibale conjunxerunt._
 - L’espoir est une lutte avec _le désespoir._ — _Bona spes cum omnium rerum desperatione confligit._ (Cic., _in Cat._, II, 11, 25.)
-// TODO-OCR p-059: « et non la peine » ou « et non à peine » ? Le latin (poenam) suggère « la peine ».
 - Ils voient _le profit_ et non la peine. — _Emolumenta rerum vident, poenam non vident._ (Cic., _de Off._, III, 8, 36.)
 - S’aliéner quelqu’un. — _Voluntatem alicujus a se alienare._ (Cic., _Phil._, II, 15, 38.)
 - Corriger _quelqu’un._ — _Mores alicujus corrigere._

@@ -23,7 +23,6 @@
   - « selon. » Ex. : Faire toutes choses selon la volonté de quelqu’un, _ad arbitrium alicujus omnia agere_.
   - « en comparaison de » (devant le nom du terme qui est supérieur à l’autre). Ex. : La terre occupe pour ainsi dire un point (litt. : l’équivalent d’un point) en comparaison de l’espace qu’embrasse le ciel tout entier, _terra ad universi cæli complexum quasi puncti instar obtinet_.
   - « en plus de, outre. » Ex. : En outre, _ad hoc_. (SALL., Jug., 31, 29.)
-// TODO-OCR p-233: référence Sall., Jug. « 31, 89 » (OCR) ou « 31, 29 » (image), lecture incertaine
 
 #remarque[1. Au sens de _vers_, du côté de, _ad_ est quelquefois accompagné de l’adverbe _versus_ qui se place après le substantif#footnote[Quelques auteurs se servent de _versus_ (_versum_) avec la valeur d’une préposition signifiant « vers, du côté de ». Mais cet emploi est rare et peu correct.].]
 

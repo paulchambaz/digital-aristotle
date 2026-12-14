@@ -1,42 +1,30 @@
 # Digital Aristotle
 
-A private tutor that knows what you have mastered and what you have not. A graph of
-prerequisites, short readings, Socratic testing with Claude, spaced repetition, and timed
-paper exams. Several accounts, several courses. The interface is in French.
+A tutor for self-study, built on Claude Code. It keeps a graph of what you have to learn, tests
+you in conversation, schedules flashcards, and sets timed paper exams. The interface is in
+French. It comes with a Latin course.
 
-**Every student uses their own Claude subscription.** The server pays for nobody, and each
-student's Claude runs in a sandbox that sees only their own folder.
+Each student uses their own Claude subscription, and their Claude runs in bubblewrap, seeing
+only their own folder.
 
-## Run it
-
-With Docker (the image is built by the Nix flake):
+## Running it
 
     just run-docker       # http://127.0.0.1:8080
-    just invite-docker    # code of the first admin
+    just invite-docker    # code for the first admin
 
-Or from source, in the dev shell (`nix develop`):
+Without Docker, in `nix develop`:
 
     just build
     ./target/digital-aristotle invite -admin
     ./target/digital-aristotle
 
-Open the site, sign up with the code, and follow the tour: it ends with connecting your Claude
-account. An admin then makes the other invitation codes on `/admin`.
+Sign up with the code. The tour at the end connects your Claude account. More invitation codes
+are made on `/admin`.
 
-## Courses
+New courses are built on `/admin/courses`, in conversation with Claude. They live in `courses/`.
 
-A course is a folder in `courses/`. `/admin/courses` builds a new one with Claude, from
-your sources. A Latin course comes with the repository.
+It needs `claude`, `bwrap` and `typst`. Ollama (card grading) and whisper.cpp (dictation) are optional.
 
-## Needs
+For a server, see `just man` and [docs/details.md](docs/details.md).
 
-`claude` (Claude Code), `bwrap`, `typst`. Optional: Ollama for grading the cards, and
-whisper.cpp for dictation.
-
-## More
-
-Putting it on a server (HTTPS, backup, update): `just man`, or [docs/details.md](docs/details.md).
-
-## License
-
-GPL-3.0. Components in `web/components` are MIT.
+GPL-3.0. The components in `web/components` are MIT.

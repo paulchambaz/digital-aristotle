@@ -107,7 +107,7 @@ II. On remarquera le sens particulier que le subjonctif donne à la phrase dans 
 - Les grenouilles demandèrent à Jupiter un autre roi, puisque, disaient-elles, celui qu'il leur avait donné n'était bon à rien, _alium rogantes regem misere ad Jovem. Inutilis quoniam esset qui fuerat_#footnote[_Erat datus_ vaudrait mieux (voy. p. 167, Rem.).] _datus._ (Phèdre, Fables, I, 2, 22-23.)
 
 Quoniam esset traduit le français « puisque, disaient-elles,... » S'il y avait _inutilis quoniam erat_, ce serait l'auteur de la fable qui affirmerait que réellement le roi-soliveau qu'avaient les grenouilles n'était bon à rien.]
-// TODO-OCR p-361: renvoi « p. 167, Rem. » peu net sur l'image (167 ou 107 ?), lu 167.
+
 
 #sect(499) *_Invitor a Cæsare ut ad se veniam._* — Dans le style indirect, on emploie le pronom réfléchi (_sui, sibi, se_), ainsi que l'adjectif possessif réfléchi (_suus, sua, suum_), pour renvoyer au nom de la personne dont on rapporte les paroles ou la pensée (cf. § 449).
 
@@ -134,18 +134,6 @@ Quoniam esset traduit le français « puisque, disaient-elles,... » S'il y avai
 
 *Règles.* — 1° Les propositions à un mode personnel qui, dans le style direct, seraient déjà des propositions subordonnées, se mettent au subjonctif dans le style indirect (voy. ci-dessus : \[§ 3\] _Si... faceret_ ; _ubi... constituisset atque... voluisset_ ; \[§ 4\] _sin bello perseveraret_ ; \[§ 5\] _quod adortus esset_ ; _qui... transissent_ ; \[§ 6\] _contenderent et niterentur_ ; \[§ 7\] _ubi constitissent_ ; _caperet et proderet_).
 
-La question de savoir si le subjonctif doit être au présent ou au passé#footnote[Sur ce qu'il faut entendre par présent et passé du subjonctif, voy. p. 334, note 1 et § 489, Rem.] est réglée par les lois de la concordance des temps \[§ 489\].
-
-#remarque[Les subjonctifs _constituisset_ et _voluisset_ \[§ 3\] sont au plus-que-parfait, en vertu de la règle 489.]
-
-2° Les propositions qui, dans le style direct, seraient des propositions indépendantes à l'indicatif, sont, dans le style indirect, à l'infinitif avec un accusatif sujet, lorsqu'elles sont affirmatives (voy. ci-dessus \[§ 3\] : _Helvetios ituros et futuros_ ; \[§ 6\] _se... didicisse_)#footnote[Une proposition qui, dans le style direct, serait une proposition indépendante à l'indicatif, est, dans le style indirect, à l'infinitif ou au subjonctif, lorsqu'elle est interrogative. On emploie ordinairement le subjonctif si l'interrogation directe devrait être à la seconde personne. Ex. : _Quid tandem vererentur?_ (Cés., _B. G._, I, 40, 9.) Que craignaient-ils enfin ? (Style direct : _quid veremini ?_)].
-
-// TODO-OCR p-363: lecture de « I, 40, 9 » douteuse sur l'image (le chiffre des dizaines paraît être 0 ou 4).
-
-3° Les propositions qui, dans le style direct, seraient des propositions indépendantes à l'impératif ou au subjonctif, se mettent au subjonctif dans le style indirect (voy. ci-dessus \[§ 4\] : _reminisceretur_ ; \[§ 5\] _ne tribueret... despiceret_ ; \[§ 7\] _ne committeret_).
-
-4° Pour l'emploi de _suus_, voy. § 499.
-// TODO-OCR p-363: numéro de page du renvoi « p. 33? » (331 ou 334 ?), lu 334.
 
 La question de savoir si le subjonctif doit être au présent ou au passé #footnote[Sur ce qu’il faut entendre par _présent_ et _passé_ du subjonctif, voy. p. 334, note 1 et § 489, _Rem._] est réglée par les lois de la concordance des temps (§ 489).
 
@@ -157,7 +145,6 @@ On emploie ordinairement le subjonctif si l’interrogation directe devrait êtr
 
 _Ex._ : _Quid tandem vererentur ?_ (Cés., _B. G._, I, 40, 9). Que craignaient-ils enfin ? (_Style direct_ : _quid veremini ?_)]
 
-// TODO-OCR p-363: chiffre de la référence César (lu « 00 » sur l'image, probablement 40)
 
 3° Les propositions qui, dans le style direct, seraient des propositions indépendantes à l’impératif ou au subjonctif, se mettent au _subjonctif_ dans le style indirect (voy. ci-dessus (§ 4) : _reminisceretur_ ; (§ 5) _ne tribueret_ … _despiceret_ ; (§ 7) _ne committeret_).
 
@@ -358,13 +345,12 @@ _Ex._ : _Quid tandem vererentur ?_ (Cés., _B. G._, I, 40, 9). Que craignaient-i
 
 === LIEU
 
-// TODO-OCR p-373: note (3) « De l’irréel-subjonctif » lue approximativement (« Do lir lo subjonctif »), à vérifier sur l’image.
 - _Au lieu_ de s’entourer des armes des citoyens, qu’on s’entoure de leur amour. — _Benevolentia civium saeptum esse oportet, non armis_ (_litt._ : il convient que quelqu’un soit entouré de l’amour et non des armes de ses concitoyens)#footnote[L’attribut _saeptum_ s’accorde avec le sujet sous-entendu de l’infinitif qui est _quemque_ ou _aliquem_.].
 - Voilà ce que je pense, _au lieu_ de suivre les mages. — _Hoc ego censeo, nec sequor magos_ (_litt._ : et je ne suis pas les mages).
 - _Au lieu_ de m’aimer, il me regarde à peine. — _Vix aspicit nedum amet_ (_litt._ : il me regarde à peine loin de m’aimer)#footnote[La proposition où se trouve _nedum_ doit toujours venir la seconde.].
 - L’Asie fermait ses portes à Flaccus, _au lieu_ qu’elle les ouvrait à un Cappadocien. — _Flacco portas Asia claudebat, Cappadocem autem illum recipiebat_ (_litt._ : or elle accueillait un Cappadocien).
 - Il n’y a pas _lieu_ de discuter. — _Non ou nihil est quod disputemus_ (_litt._ : il n’y a pas une raison, il n’y a aucune raison pour laquelle…)#footnote[Le subjonctif, en vertu de la règle 481, 1°.].
-- J’ai _lieu_ de me réjouir. — _Habeo quod gaudeam_ ou _est quod gaudeam_#footnote[_Habeo quod gaudeam_ est l’équivalent logique de _est mihi quod gaudeam_. De l’irréel-subjonctif, voy. ci-dessus, n° 2.].
+- J’ai _lieu_ de me réjouir. — _Habeo quod gaudeam_ ou _est quod gaudeam_#footnote[_Habeo quod gaudeam_ est l’équivalent logique de _est mihi quod gaudeam_. De là le subjonctif, voy. ci-dessus, n° 2.].
 - Ce fait _donna lieu à_ un grand nombre de guerres. — _Quae res multorum bellorum causa fuit._
 - Il craignait que cet événement ne _donnât lieu à_ quelque trouble. — _Verebatur ne quis motus existeret ex ea re_ (_litt._ : il craignait que quelque trouble ne sortît de…).
 - Ils avaient _donné lieu à_ ce qu’on les traitât en ennemis. — _Commiserant ut loco hostium essent_ (_litt._ : ils s’étaient exposés à ce que…).

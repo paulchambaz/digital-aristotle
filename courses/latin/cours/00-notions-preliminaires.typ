@@ -221,9 +221,8 @@ On dit de ces substantifs qu’ils sont du _genre commun_.
 
 == LA CONSTRUCTION LATINE COMPARÉE À LA CONSTRUCTION FRANÇAISE
 
-Nous devons nous borner ici à quelques renseignements généraux. Si l’on veut avoir des détails plus précis et plus complets, on se trouvera bien de consulter la _Stylistique latine_ de Berger (Paris, Klincksieck, 1890, nouvelle édition française remaniée par MM. Max Bonnet et Gacho), pp. 373 à 307. Pour la construction de la période, nous ne pouvons que renvoyer aussi à cet excellent livre (pp. 307 à 331).
+Nous devons nous borner ici à quelques renseignements généraux. Si l’on veut avoir des détails plus précis et plus complets, on se trouvera bien de consulter la _Stylistique latine_ de Berger (Paris, Klincksieck, 1890, nouvelle édition française remaniée par MM. Max Bonnet et Gache), pp. 273 à 307. Pour la construction de la période, nous ne pouvons que renvoyer aussi à cet excellent livre (pp. 307 à 331).
 
-// TODO-OCR p-012: pagination « pp. 373 à 307 » douteuse sur l'image (307 ou 397 ?), lue telle quelle.
 
 #table(
   columns: (1fr, 1fr),
@@ -232,7 +231,6 @@ Nous devons nous borner ici à quelques renseignements généraux. Si l’on veu
   align: top,
   [#align(center)[#smallcaps[Texte latin]]],
   [#align(center)[#smallcaps[Traduction française]]],
-  // TODO-OCR p-012: chiffres en exposant du texte latin (renvois 1 à 9) peu lisibles sur l'image ; numérotation reconstruite d'après la nature des mots (sujet, complément, verbe, circonstance).
   [Eporedorix¹ Hæduus, summo loco² natus adulescens et summæ domi potentiæ, et una Viridomarus pari ætate et gratia, sed genere dispari, quem Cæsar, sibi ab Divitiaco transditum³ ex humili loco ad summam dignitatem⁴ perduxerat³, in equitum numero² convenerant³, nominatim ab eo² evocati³. His erat inter se de principatu² contentio, et in illa magistratuum² controversia, alter pro Convictolitane³, alter pro Coto, summis opibus pugnaverat³. Ex iis Eporedorix, cognito Littavici consilio, media fere nocte rem ad Cæsarem defert³. Orat ne patiatur civitatem, pravis adulescentium consiliis, ab amicitia populi romani deficere³ ; quod futurum provideat³, si se tot hominum milia cum hostibus conjunxerint³, quorum salutem neque propinqui neglegere³, neque civitas levi momento æstimare posset³ (Cæsar, _B. G._, VII, 39).],
   [L’Héduen Eporédorix, jeune homme d’une haute naissance et très puissant dans son pays et avec lui Viridomare, de même âge et de même crédit, mais de moins bonne famille, élevé par César, sur la recommandation de Divitiacus, d’une condition basse aux plus hautes dignités, étaient arrivés avec le corps de cavalerie, appelés spécialement par César. Ils se disputaient l’un à l’autre le premier rang, et dans le conflit entre les deux magistrats, ils avaient combattu de toutes leurs forces, l’un pour Convictolitan, l’autre pour Coto. L’un d’eux, Eporédorix, informé du dessein de Littavicus, vient environ au milieu de la nuit en donner avis à César. Il le prie de ne pas permettre que l’État (des Héduens) séduit par les mauvais conseils de quelques jeunes gens renonce à l’amitié du peuple romain ; et c’est ce qui arrivera, il le prévoit, si César laisse s’unir aux ennemis tant de milliers d’hommes dont le salut ne peut être indifférent à leurs proches ni passer aux yeux de leur concitoyens pour une chose de peu d’importance.],
 )

@@ -459,8 +459,7 @@ II°. « Interdire à quelqu'un quelque chose » se dit : _interdicere alicui al
 
 #remarque[I. On dit également avec l'ablatif _mercede docere_, enseigner pour un salaire, faire payer ses leçons.
 
-II. On a vu plus haut (p. 301 et 302) la manière de rendre en latin les idées : coûter (acheter, vendre) cher, plus cher, moins cher, etc.]
-// TODO-OCR p-300: numéros de page « p. 301 et 302 » flous sur l'image (lecture incertaine)
+II. On a vu plus haut (p. 221 et 222) la manière de rendre en latin les idées : coûter (acheter, vendre) cher, plus cher, moins cher, etc.]
 
 #sect(405) *_Amor a Deo. — Mærore conficior._* — Le complément des verbes passifs se met :
 
@@ -908,13 +907,12 @@ On remarquera les constructions suivantes.
 + Génitif complément d'un substantif (§§ 369, 370), d'un pronom neutre (§ 380).
 + Génitif complément d'un adjectif (§§ 372, 373), d'un superlatif (§ 379).
 + Génitif complément d'un adverbe (§ 406), d'un adverbe de quantité (p. 198 et 199).
-+ Génitif complément d'un verbe (§ 387 à 392). — Génitif avec les verbes signifiant « se souvenir de, faire souvenir de, oublier » (§ 391). — Génitif de cause avec les verbes exprimant un sentiment, _pænitet_, _pudet_, etc. (§ 388), — avec les verbes relatifs à des actes judiciaires (§ 387). — Génitif de prix (p. 201). — Génitif avec _interest_, _refert_ (§ 389).
++ Génitif complément d'un verbe (§ 387 à 392). — Génitif avec les verbes signifiant « se souvenir de, faire souvenir de, oublier » (§ 391). — Génitif de cause avec les verbes exprimant un sentiment, _pænitet_, _pudet_, etc. (§ 388), — avec les verbes relatifs à des actes judiciaires (§ 387). — Génitif de prix (p. 221). — Génitif avec _interest_, _refert_ (§ 389).
 
 === 3° Le datif
 
 1. Datif, complément d'attribution (§ 392). Datif, complément d'objet indirect de diverses catégories de verbes (§ 393). Datif, complément de verbes composés de prépositions (§ 394).
 
-// TODO-OCR p-316: numérotation imprimée « 3. » deux fois de suite (2 attendu ?) ; vérifier sur le livre.
 3. Datif complément d'adjectifs (§ 374).
 
 3. Datif d'intérêt (§ 408). — Datif complément d'un verbe passif (§ 406, _Rem._ II et III), d'un adjectif verbal en _-ndus_ (§ 406, _Rem._ I). — Datif de possession (§ 396).
