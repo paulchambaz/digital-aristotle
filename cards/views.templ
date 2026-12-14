@@ -2,6 +2,7 @@ package cards
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/paulchambaz/flash"
 
@@ -123,26 +124,104 @@ type tile struct {
 var stages = [3]string{"Nouvelle", "En apprentissage", "À revoir"}
 var dots = [3]string{"var(--accent)", "var(--lilac)", "var(--gold)"}
 
-type entry struct{ Deck, Name, Detail string }
+// entry is a deck of the list: what it asks today, and how its cards are spread.
+type entry struct {
+	Deck, Name, Detail string
+	Reason             string // why it is not open yet, for the decks to come
+	Owed, New          int    // cards to review, cards never seen
+	Learning, Total    int
+}
+
+func count(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+// detail says what the deck asks of the student.
+func (e entry) detail() string {
+	var parts []string
+	if e.Owed > 0 {
+		parts = append(parts, count(e.Owed, "carte à revoir", "cartes à revoir"))
+	}
+	if e.New > 0 {
+		parts = append(parts, count(e.New, "nouvelle", "nouvelles"))
+	}
+	if len(parts) == 0 {
+		return "à jour"
+	}
+	return strings.Join(parts, ", ")
+}
+
+// spread is the share of the cards that are new, being learnt, and known, in percent.
+func (e entry) spread() (n, l, k int) {
+	if e.Total == 0 {
+		return 0, 0, 0
+	}
+	n, l = e.New*100/e.Total, e.Learning*100/e.Total
+	return n, l, 100 - n - l
+}
+
+func (e entry) spreadText() string {
+	return fmt.Sprintf("%d nouvelles, %d en apprentissage, %d en révision sur %d", e.New, e.Learning, e.Total-e.New-e.Learning, e.Total)
+}
+
+// todo is the cards the decks ask for, and the minutes they take at about eight seconds each.
+func todo(list []entry) (cards, minutes int) {
+	for _, e := range list {
+		cards += e.Owed + e.New
+	}
+	return cards, max(1, (cards*8+59)/60)
+}
 
 templ entries(list []entry) {
-	<ul class="flex flex-col gap-1">
+	<ul class="flex flex-col gap-2">
 		for _, e := range list {
 			<li>
-				<a class="row" href={ web.Link(ctx, "/cards/" + e.Deck) }>
-					<span>{ e.Name }</span>
-					<span class="shrink-0 text-ink-3">{ e.Detail }</span>
-				</a>
+				if e.Reason != "" {
+					<p class="row opacity-80">
+						<span class="flex min-w-0 items-center gap-3">
+							<span class="text-ink-3">
+								@web.Icon("lock")
+							</span>
+							<span class="min-w-0">
+								<span class="block truncate">{ e.Name }</span>
+								<span class="block text-sm font-normal text-ink-2">{ e.Reason }</span>
+							</span>
+						</span>
+					</p>
+				} else {
+					<a class="row" href={ web.Link(ctx, "/cards/" + e.Deck) }>
+						<span class="min-w-0">
+							<span class="block truncate">{ e.Name }</span>
+							if e.Total > 0 {
+								{{ n, l, k := e.spread() }}
+								<span class="deckbar mt-1.5" role="img" aria-label={ e.spreadText() }>
+									<i class="n" style={ fmt.Sprintf("width:%d%%", n) }></i>
+									<i class="l" style={ fmt.Sprintf("width:%d%%", l) }></i>
+									<i class="k" style={ fmt.Sprintf("width:%d%%", k) }></i>
+								</span>
+							}
+						</span>
+						<span class="flex shrink-0 items-center gap-2 text-ink-2">
+							{ e.Detail }
+							@web.Icon("arrow")
+						</span>
+					</a>
+				}
 			</li>
 		}
 	</ul>
 }
 
-templ listPage(due, fresh, available []entry) {
+templ listPage(due, fresh, available, later []entry) {
 	@page("Cartes") {
 		if len(due) > 0 {
-			<p class="lede !mt-0 mb-6">Réviser un peu chaque jour vaut mieux qu'une longue séance : le site te représente chaque carte juste avant que tu l'oublies.</p>
-			<h2 class="h2 !mt-0">À revoir maintenant</h2>
+			{{ n, minutes := todo(due) }}
+			<p class="lede !mt-0">{ count(n, "carte à faire", "cartes à faire") } · environ { fmt.Sprint(minutes) } min. Réviser un peu chaque jour vaut mieux qu'une longue séance.</p>
+			<p class="mt-4"><a class="cta" href={ web.Link(ctx, "/cards/" + due[0].Deck) }>Tout réviser</a></p>
+			<h2 class="h2">À revoir maintenant</h2>
 			@entries(due)
 		} else if len(fresh) > 0 {
 			<div class="verdict ok flex items-center gap-4">@web.MascotHead("h-16 w-16 shrink-0") Tout est à jour. Reviens demain !</div>
@@ -160,9 +239,13 @@ templ listPage(due, fresh, available []entry) {
 			<h2 class="h2">À commencer</h2>
 			@entries(available)
 		}
+		if len(later) > 0 {
+			<h2 class="h2">Bientôt</h2>
+			@entries(later)
+		}
 		if len(fresh) > 0 {
 			<details class="mt-8">
-				<summary class="cursor-pointer py-2 text-ink-3">{ fmt.Sprintf("Paquets à jour (%d)", len(fresh)) }</summary>
+				<summary class="cursor-pointer py-2 text-ink-2">{ fmt.Sprintf("Paquets à jour (%d)", len(fresh)) }</summary>
 				<div class="mt-2">
 					@entries(fresh)
 				</div>
@@ -272,7 +355,10 @@ templ Todos(todos []Todo) {
 			<li>
 				<a class="row" href={ web.Link(ctx, "/cards/" + t.Deck) }>
 					<span>{ t.Name }</span>
-					<span class="text-ink-3">{ t.Text }</span>
+					<span class="flex shrink-0 items-center gap-2 text-ink-2">
+						{ t.Text }
+						@web.Icon("arrow")
+					</span>
 				</a>
 			</li>
 		}

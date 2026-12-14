@@ -2,17 +2,49 @@ package home
 
 import (
 	"fmt"
+	"strings"
+	"time"
 
 	"digital-aristotle/cards"
 	"digital-aristotle/viz"
 	"digital-aristotle/web"
 )
 
-func words(g cards.Gate) string {
-	if len(g.Known) == 0 {
-		return "Aucun paquet de vocabulaire validé"
+// total is the cards to do to open the gate, all the decks together.
+func total(g cards.Gate) (n int) {
+	for _, t := range g.Todo {
+		n += t.N
 	}
-	return fmt.Sprintf("Paquets de vocabulaire validés : %d", len(g.Known))
+	return n
+}
+
+// cardMinutes is the time to go through n cards, at about eight seconds each.
+func cardMinutes(n int) int { return max(1, (n*8+59)/60) }
+
+// verb is what the first deck of the gate asks for: reviews, or new words.
+func verb(g cards.Gate) string {
+	if strings.HasSuffix(g.Todo[0].Text, "à revoir") {
+		return "Réviser"
+	}
+	return "Apprendre"
+}
+
+// A day of the strip of the week.
+type day struct {
+	Letter string
+	N      int
+	Today  bool
+}
+
+// week is the last seven days, the oldest first.
+func (d data) week(now time.Time) []day {
+	letters := [7]string{"D", "L", "M", "M", "J", "V", "S"}
+	out := make([]day, 7)
+	for i := range out {
+		t := now.AddDate(0, 0, i-6)
+		out[i] = day{letters[t.Weekday()], d.Activity.Days[t.Format("2006-01-02")], i == 6}
+	}
+	return out
 }
 
 func (d data) rings() []viz.Ring {
@@ -73,9 +105,12 @@ templ page(d data) {
 					@web.Mascot("hidden h-64 w-48 shrink-0 sm:block")
 					<div class="min-w-0">
 						if !d.Gate.Open() {
-							<h2 class="text-2xl font-extrabold md:text-3xl">{ plural(len(d.Gate.Todo), "paquet à faire d'abord", "paquets à faire d'abord") }</h2>
-							<p class="mt-2 max-w-xl text-ink-2">Termine-le : la suite du cours s'ouvre ensuite.</p>
-							<p class="mt-5"><a class="cta" href={ web.Link(ctx, "/cards/" + d.Gate.Todo[0].Deck) }>Continuer</a></p>
+							<h2 class="text-2xl font-extrabold md:text-3xl">{ plural(total(d.Gate), "carte à faire d'abord", "cartes à faire d'abord") }</h2>
+							<p class="mt-2 max-w-xl text-ink-2">{ plural(len(d.Gate.Todo), "paquet à terminer", "paquets à terminer") } : la suite du cours s'ouvre ensuite.</p>
+							<p class="mt-5 flex flex-wrap items-center gap-3">
+								<a class="cta" href={ web.Link(ctx, "/cards/" + d.Gate.Todo[0].Deck) }>{ verb(d.Gate) } { plural(d.Gate.Todo[0].N, "carte", "cartes") }</a>
+								<span class="chip">environ { fmt.Sprint(cardMinutes(total(d.Gate))) } min en tout</span>
+							</p>
 						} else if d.Next != nil {
 							<p class="eyebrow">{ d.Why }</p>
 							<h2 class="mt-1 text-2xl font-extrabold md:text-3xl">{ d.Next.Node.Title }</h2>
@@ -107,37 +142,60 @@ templ page(d data) {
 					@cards.Todos(d.Gate.Todo)
 				</div>
 			}
+			if d.After != nil {
+				<p class="tile mt-4 flex items-center gap-3 text-ink-2">
+					<span class="text-ink-3">
+						@web.Icon("lock")
+					</span>
+					<span class="min-w-0">Ensuite : <strong class="text-foreground">{ d.After.Node.Title }</strong></span>
+				</p>
+			}
 			if d.Exam != "" {
 				<a class="row mt-4" href={ web.Link(ctx, "/exams") }>
 					<span class="flex items-center gap-3">@web.Icon("award") <span>{ d.Exam }</span></span>
 					@web.Icon("arrow")
 				</a>
 			}
-			<section class="card mt-8 flex flex-wrap justify-between gap-x-8 gap-y-3">
-				<p><span class="stat-n">{ fmt.Sprintf("%d/%d", d.Activity.Today, d.Activity.Today+d.Activity.Due) }</span> <span class="text-ink-2">cartes du jour</span></p>
-				<p><span class="stat-n">{ fmt.Sprintf("%d/%d", d.Mastered(), len(d.Views)) }</span> <span class="text-ink-2">leçons maîtrisées</span></p>
-				<p><span class="stat-n">{ fmt.Sprint(d.Streak) }</span> <span class="text-ink-2">jours de suite</span></p>
-			</section>
+			if !d.Fresh {
+				<section class="card mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+					<p>
+						<span class="stat-n">{ fmt.Sprint(d.Activity.Today) }</span>
+						<span class="text-ink-2">cartes faites aujourd'hui, { fmt.Sprint(d.Activity.Today+d.Activity.Due) } à voir</span>
+					</p>
+					<p>
+						<span class="stat-n">{ fmt.Sprintf("%d/%d", d.Mastered(), len(d.Views)) }</span>
+						<span class="text-ink-2">leçons maîtrisées</span>
+					</p>
+					if d.Streak > 0 {
+						<p>
+							<span class="stat-n">{ fmt.Sprint(d.Streak) }</span>
+							<span class="text-ink-2">{ plural(d.Streak, "jour de suite", "jours de suite") }</span>
+						</p>
+					} else {
+						<p class="text-ink-2">Travaille aujourd'hui pour lancer ta série.</p>
+					}
+					<ol class="flex gap-1.5" aria-label="Les sept derniers jours">
+						for _, w := range d.week(time.Now()) {
+							<li class="grid justify-items-center gap-1 text-sm text-ink-2">
+								<span
+									class={ "size-6 rounded-lg", templ.KV("bg-success", w.N > 0), templ.KV("bg-surface-2", w.N == 0), templ.KV("ring-2 ring-foreground", w.Today) }
+									if w.N > 0 {
+										title="Travail ce jour-là"
+									}
+								></span>
+								{ w.Letter }
+							</li>
+						}
+					</ol>
+				</section>
+			}
 			if d.Milestone != nil {
 				<section class="card mt-4">
-					<p class="flex items-baseline justify-between gap-4"><span class="font-extrabold">{ d.Milestone.Title }</span><span class="text-sm font-bold text-ink-3 tnum">{ fmt.Sprintf("%d sur %d", d.Milestone.Have, d.Milestone.Goal) }</span></p>
+					<p class="flex items-baseline justify-between gap-4"><span class="font-extrabold">{ d.Milestone.Title }</span><span class="text-sm font-bold text-ink-2 tnum">{ fmt.Sprintf("%d sur %d", d.Milestone.Have, d.Milestone.Goal) }</span></p>
 					<p class="mt-1 text-sm text-ink-2">{ d.Milestone.Detail }</p>
 					<div class="bar mt-3"><i style={ fmt.Sprintf("width:%d%%", int(d.Milestone.Ratio()*100)) }></i></div>
 				</section>
 			}
-			if viz.Active(d.Weeks) {
-				<section class="card mt-4">
-					<h2 class="mb-3 font-extrabold">Activité des 26 dernières semaines</h2>
-					@viz.Heatmap(d.Weeks)
-				</section>
-			}
-			<p class="mt-6 text-sm text-ink-3">
-				if len(d.Gate.Known) > 0 {
-					<a class="underline" href={ web.Link(ctx, "/vocab") }>{ words(d.Gate) }</a>
-				} else {
-					{ words(d.Gate) }
-				}
-			</p>
 		</main>
 	}
 }

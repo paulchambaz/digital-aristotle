@@ -14,6 +14,7 @@ import (
 type Todo struct {
 	Deck, Text string
 	Name       string // of the deck
+	N          int    // cards to review, or to start
 }
 
 // Gate is where the day stands.
@@ -88,7 +89,7 @@ func (s *Service) Gate() (Gate, error) {
 			return g, fmt.Errorf("deck %s: %w", name, err)
 		}
 		if st.owed > 0 {
-			g.Todo = append(g.Todo, Todo{Deck: name, Text: fmt.Sprintf("%d cartes à revoir", st.owed)})
+			g.Todo = append(g.Todo, Todo{Deck: name, Text: fmt.Sprintf("%d cartes à revoir", st.owed), N: st.owed})
 		}
 		if !pack {
 			continue
@@ -104,7 +105,7 @@ func (s *Service) Gate() (Gate, error) {
 		case !st.validated():
 			g.Current = name
 			if st.new > 0 {
-				vocabulary = append(vocabulary, Todo{Deck: name, Text: fmt.Sprintf("%d mots à commencer", st.new)})
+				vocabulary = append(vocabulary, Todo{Deck: name, Text: fmt.Sprintf("%d mots à commencer", st.new), N: st.new})
 			}
 		case exists[reverse]:
 			fr, err := s.state(reverse)
@@ -114,7 +115,7 @@ func (s *Service) Gate() (Gate, error) {
 			if !fr.validated() {
 				g.Current = name
 				if fr.new > 0 {
-					vocabulary = append(vocabulary, Todo{Deck: reverse, Text: fmt.Sprintf("%d mots à commencer, du français au latin", fr.new)})
+					vocabulary = append(vocabulary, Todo{Deck: reverse, Text: fmt.Sprintf("%d mots à commencer, du français au latin", fr.new), N: fr.new})
 				}
 			}
 		}

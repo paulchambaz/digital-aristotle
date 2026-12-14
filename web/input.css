@@ -338,6 +338,10 @@
   .toast { @apply rounded-full px-5 py-2.5 font-extrabold; background: var(--foreground); color: var(--background); box-shadow: 0 4px 0 rgb(0 0 0 / .2); }
   @media (prefers-reduced-motion: no-preference) { .toast { animation: rise .25s ease-out both; } }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+  .deckbar { @apply flex h-2 w-28 max-w-full overflow-hidden rounded-full; background: var(--surface-2); }
+  .deckbar .n { background: var(--accent); }
+  .deckbar .l { background: var(--lilac); }
+  .deckbar .k { background: var(--success); }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

@@ -27,6 +27,7 @@ type data struct {
 	Fresh     bool // nothing done yet
 	Gate      cards.Gate
 	Next      *study.View // node to work on once the gate is open
+	After     *study.View // node to work on after the gate, shown while it is closed
 	Why       string
 	Deck      study.Deck
 	Exam      string // what the written work asks for, if anything
@@ -77,6 +78,9 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 			d.Milestone = &m
 		}
 		d.Fresh = len(d.Activity.Days) == 0 && d.Mastered() == 0
+		if !d.Gate.Open() {
+			d.After, _ = study.Next(d.Views)
+		}
 		if d.Gate.Open() {
 			views := d.Views
 			if d.Next, d.Why = study.Next(views); d.Next != nil {

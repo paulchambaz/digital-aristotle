@@ -124,6 +124,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	begun := map[string]bool{}
+	stats := map[string]flash.DeckStats{}
 	var started []flash.DeckListItem
 	for _, d := range items {
 		st, err := s.decks.Stats(d.Name)
@@ -133,15 +134,22 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		}
 		if st.Total > st.New {
 			begun[d.Name] = true
+			stats[d.Name] = st
 			started = append(started, d)
 		}
 	}
 	var available []string
+	var later []entry // what is not open yet, and why, for the packs of vocabulary only
 	for _, name := range course {
 		if begun[name] || strings.HasPrefix(name, "rare-") {
 			continue
 		}
 		if vocabPack.MatchString(name) && name != gate.Current {
+			if name == gate.Current+"-fr" {
+				if reason, err := s.refusal(name, gate); err == nil && reason != "" {
+					later = append(later, entry{Deck: name, Name: s.Name(name), Reason: reason})
+				}
+			}
 			continue
 		}
 		reason, err := s.refusal(name, gate)
@@ -153,9 +161,13 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 			available = append(available, name)
 		}
 	}
+	// A pack comes before its reverse, as on the front page.
+	slices.SortFunc(started, func(a, b flash.DeckListItem) int { return strings.Compare(a.Name, b.Name) })
 	var due, fresh, offered []entry
 	for _, d := range started {
-		e := entry{d.Name, s.Name(d.Name), fmt.Sprintf("%d à voir sur %d", d.Due, d.Total)}
+		st := stats[d.Name]
+		e := entry{Deck: d.Name, Name: s.Name(d.Name), Owed: st.Due - st.New, New: st.New, Learning: st.Learning, Total: st.Total}
+		e.Detail = e.detail()
 		if d.Due > 0 {
 			due = append(due, e)
 		} else {
@@ -165,7 +177,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	for _, name := range available {
 		offered = append(offered, entry{Deck: name, Name: s.Name(name)})
 	}
-	render(w, r, http.StatusOK, listPage(due, fresh, offered))
+	render(w, r, http.StatusOK, listPage(due, fresh, offered, later))
 }
 
 func (s *Service) allowed(w http.ResponseWriter, r *http.Request, deck string) bool {
