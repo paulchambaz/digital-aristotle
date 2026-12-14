@@ -12,14 +12,29 @@ import (
 type baseKey struct{}
 
 type session struct {
-	base, course, user, path string
-	admin                    bool
+	base, course, title, user, path string
+	keys                            []string
+	admin                           bool
 }
 
 // With records where the pages of this request are mounted and who reads them.
 func With(ctx context.Context, base, course, user string, admin bool) context.Context {
 	return context.WithValue(ctx, baseKey{}, session{base: base, course: course, user: user, admin: admin, path: of(ctx).path})
 }
+
+// Titled records the title of the course of the request and the special characters its
+// students may need to type (course.json, "keyboard"). Call it after With.
+func Titled(ctx context.Context, title string, keys []string) context.Context {
+	s := of(ctx)
+	s.title, s.keys = title, keys
+	return context.WithValue(ctx, baseKey{}, s)
+}
+
+// Title is the title of the course of the request, empty outside a course.
+func Title(ctx context.Context) string { return of(ctx).title }
+
+// Keyboard lists the special characters of the course, empty when it has none.
+func Keyboard(ctx context.Context) []string { return of(ctx).keys }
 
 func of(ctx context.Context) session {
 	s, _ := ctx.Value(baseKey{}).(session)
@@ -47,17 +62,20 @@ func At(ctx context.Context, path string) context.Context {
 	return context.WithValue(ctx, baseKey{}, s)
 }
 
-// current tells whether the page asked for is under path.
+// current tells whether the page asked for is the one of path, or under it. A lesson and its
+// sheet belong to Cours, the tutor of a lesson to Tuteur, and the map and the exam results to
+// Progrès.
 func current(ctx context.Context, path string) bool {
-	at := of(ctx).path
-	// The tutor of a node lives under /progress/{node}/tutor, but belongs to the Tuteur tab.
-	if strings.HasSuffix(at, "/tutor") {
+	s := of(ctx)
+	at := s.path
+	switch {
+	case strings.HasSuffix(at, "/tutor"):
 		return strings.HasSuffix(path, "/tutor")
-	}
-	if strings.HasSuffix(at, "/sheet") {
-		return strings.HasSuffix(path, "/lessons")
-	}
-	if path == of(ctx).base+"/" || path == "/" {
+	case strings.HasPrefix(at, s.base+"/progress/"):
+		return path == s.base+"/lessons"
+	case path == s.base+"/progress":
+		return at == path || at == s.base+"/map" || at == s.base+"/profile"
+	case path == s.base+"/" || path == "/":
 		return at == path
 	}
 	return at == path || strings.HasPrefix(at, path+"/")

@@ -81,17 +81,21 @@ templ Nav() {
 	@skip()
 	<header class="topbar">
 		<div class="topbar-in compact">
-			@Brand()
-			<nav class="hidden items-center gap-1 md:flex" aria-label="Matière">
+			<div class="flex min-w-0 items-center gap-3">
+				@Brand()
+				if t := Title(ctx); t != "" {
+					<a class="coursechip" href={ Link(ctx, "/") } title="Accueil de la matière">{ t }</a>
+				}
+			</div>
+			<nav class="ml-4 hidden items-center gap-1 md:flex" aria-label="Matière">
 				@item(URL(ctx, "/"), "Accueil", "home")
 				@item(URL(ctx, "/cards"), "Cartes", "cards")
 				@item(URL(ctx, "/lessons"), "Cours", "book")
 				@item(URL(ctx, "/tutor"), "Tuteur", "chat")
 				@item(URL(ctx, "/progress"), "Progrès", "chart")
 				@item(URL(ctx, "/exams"), "Examens", "award")
-				@item(URL(ctx, "/map"), "Carte", "map")
 			</nav>
-			<nav class="ml-auto flex items-center gap-1 md:justify-self-end" aria-label="Compte">
+			<nav class="acct ml-auto flex items-center gap-1" aria-label="Compte">
 				@item("/", "Matières", "grid")
 				@item("/account", cmp.Or(of(ctx).user, "Compte"), "user")
 			</nav>
@@ -104,7 +108,6 @@ templ Nav() {
 		@tab(URL(ctx, "/tutor"), "Tuteur", "chat")
 		@tab(URL(ctx, "/progress"), "Progrès", "chart")
 		@tab(URL(ctx, "/exams"), "Examens", "award")
-		@tab(URL(ctx, "/map"), "Carte", "map")
 	</nav>
 }
 
@@ -180,6 +183,34 @@ templ Icon(name string) {
 				<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"></path>
 		}
 	</svg>
+}
+
+// Empty tells that there is nothing to show yet, and what to do about it. The children, if any,
+// are the way out: a button or a link.
+templ Empty(icon, title, text string) {
+	<div class="empty">
+		<span class="empty-icon">
+			@Icon(icon)
+		</span>
+		<h2 class="empty-title">{ title }</h2>
+		if text != "" {
+			<p class="empty-text">{ text }</p>
+		}
+		{ children... }
+	</div>
+}
+
+// Keys is the row of special characters of the course (course.json, "keyboard") under the field
+// with the id target. It draws nothing when the course has no keyboard.
+templ Keys(target string) {
+	if keys := Keyboard(ctx); len(keys) > 0 {
+		<div class="keys" role="group" aria-label="Caractères spéciaux" data-keys-for={ target }>
+			for _, k := range keys {
+				<button type="button" class="key" data-key={ k } tabindex="-1" title={ "Insérer " + k + " (Alt + lettre)" }>{ k }</button>
+			}
+			<button type="button" class="key shift" data-key-shift aria-pressed="false" tabindex="-1" title="Majuscules">⇧</button>
+		</div>
+	}
 }
 
 templ errorPage(status int, message string) {

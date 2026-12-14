@@ -85,7 +85,7 @@
   --line: #e4d6b0;
   --line-strong: #b9a47a;
   --lift: 0 4px 0 #e4d6b0;
-  --dots: #eadfbd;
+  --dots: #efe5c6;
   --sky: #d6ecfa;
   --peach: #fde6bd;
   --mint: #d5f0d9;
@@ -109,7 +109,7 @@
     --success: #8fdcae;
     --destructive: #f4978c;
     --ink-2: #cdc3a8;
-    --ink-3: #aaa088;
+    --ink-3: #bdb298;
     --faint: rgba(243, 234, 210, 0.2);
     --line: #3a5163;
     --lift: 0 4px 0 #14202b;
@@ -152,9 +152,14 @@
   .brand svg { color: var(--success); width: 1.5rem; height: 1.5rem; }
   .navlink { @apply relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-ink-2 transition-colors hover:bg-surface-2 hover:text-foreground; }
   .navlink[aria-current="page"] { background: var(--tonal); color: var(--foreground); box-shadow: inset 0 0 0 2px var(--primary-edge); }
-  .topbar-in.compact { @apply max-w-none md:grid md:grid-cols-[1fr_auto_1fr]; padding-inline: max(1.5rem, calc((100% - 64rem) / 3)); }
-  .compact .navlink > span { @apply hidden xl:inline; }
-  .compact .brand > span { @apply hidden xl:inline; }
+  /* the bar of a course lines up with the column of the page: the brand is only its star, the
+     course says where we are, and the labels come back as the room does */
+  .compact .navlink { @apply px-3; }
+  .compact nav:not(.acct) .navlink > span { @apply hidden lg:inline; }
+  .compact .acct .navlink > span { @apply hidden xl:inline; }
+  .compact .brand > span { @apply hidden; }
+  .coursechip { @apply truncate rounded-full px-3 py-1 text-sm font-extrabold text-foreground; background: var(--tonal); border: 2px solid var(--primary-edge); }
+  .coursechip:hover { filter: brightness(.97); }
   .topbar-in:not(.compact) .brand > span { @apply hidden sm:inline; }
   .topbar-in:not(.compact) .navlink { @apply px-3 sm:px-4; }
   .topbar-in:not(.compact) .navlink:not(:last-child) > span { @apply hidden sm:inline; }
@@ -163,19 +168,34 @@
     @apply fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-surface px-1 pt-1 md:hidden;
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
   }
-  .tab { @apply flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-xs font-bold text-ink-3; }
+  .tab { @apply flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[0.8125rem] font-bold text-ink-3; }
   .tab svg { @apply size-6; }
   .tab[aria-current="page"] { color: var(--foreground); }
   .tab[aria-current="page"] svg { @apply rounded-full px-2.5; width: min(3.5rem, 100%); height: 2rem; padding-block: 0.375rem; background: var(--tonal); }
 
   /* Surfaces */
-  .card { @apply rounded-[1.75rem] bg-surface p-5; box-shadow: var(--lift); border: 2.5px solid var(--line); }
+  /* Only what can be clicked stands up: a plain card is flat. */
+  .card { @apply rounded-[1.75rem] bg-surface p-5; border: 2.5px solid var(--line); }
   .card.tight { @apply p-4; }
+  a.card, button.card, .card.lift { box-shadow: var(--lift); transition: background-color .15s, transform .1s, box-shadow .1s; }
+  a.card:hover, button.card:hover, .card.lift:hover { background: var(--tonal); }
+  a.card:active, button.card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
+  .empty { @apply flex flex-col items-center gap-2 rounded-[1.75rem] px-6 py-10 text-center; border: 2.5px dashed var(--line-strong); }
+  .empty-icon { @apply grid size-12 place-items-center rounded-full text-ink-2; background: var(--surface-2); }
+  .empty-icon svg { @apply size-6; }
+  .empty-title { @apply text-xl font-extrabold; }
+  .empty-text { @apply max-w-md text-ink-2; }
+  .empty > :last-child:not(.empty-title):not(.empty-text) { @apply mt-3; }
+  /* special characters under a field */
+  .keys { @apply flex flex-wrap items-center gap-1.5; }
+  .key { @apply grid size-10 place-items-center rounded-xl bg-surface text-lg font-bold text-foreground hover:bg-surface-2; border: 2px solid var(--line); box-shadow: 0 2px 0 var(--line); }
+  .key:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+  .key[aria-pressed="true"] { background: var(--tonal); border-color: var(--primary-edge); }
   .row { @apply flex items-center justify-between gap-4 rounded-2xl bg-surface px-4 py-3.5 font-semibold transition-all hover:bg-tonal; border: 2.5px solid var(--line); box-shadow: 0 3px 0 var(--line); }
   .row:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
   textarea.input { font-size: 1.125rem !important; line-height: 1.6; }
   .input { @apply w-full rounded-2xl bg-surface px-4 py-3 text-lg font-semibold text-foreground placeholder:text-ink-3 focus-visible:border-accent; border: 2.5px solid var(--line-strong, var(--line)); }
-  .auth { @apply mx-auto mt-6 w-full max-w-md rounded-[2rem] bg-surface p-6 md:mt-14 md:p-8; box-shadow: var(--lift); border: 2.5px solid var(--line); }
+  .auth { @apply mx-auto mt-6 w-full max-w-md rounded-[2rem] bg-surface p-6 md:mt-14 md:p-8; border: 2.5px solid var(--line); }
   .tile { @apply rounded-2xl bg-surface px-4 py-3; border: 2.5px solid var(--line); }
   /* A speech bubble: what to do now. */
   .hero { @apply relative rounded-[2rem] p-6 md:p-8; background: var(--tonal); border: 2.5px solid var(--primary-edge); box-shadow: 0 4px 0 var(--primary-edge); }
@@ -218,7 +238,7 @@
   .chart .grid { stroke: var(--line); }
   .chart .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
   .chart .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
-  .axis { fill: var(--ink-3); font-size: 12px; }
+  .axis { fill: var(--ink-3); font-size: 13px; }
   .chart-area { fill: url(#fade); }
   .ringtrack { fill: none; stroke: color-mix(in srgb, var(--foreground) 10%, transparent); }
   .ringval { fill: none; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
@@ -250,7 +270,7 @@
   .seg > i.goal { box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 50%, transparent); }
 
   /* The map of lessons. Status is told by the colour and by the mark. */
-  .sky { @apply relative overflow-hidden rounded-[2rem] bg-surface; border: 2.5px solid var(--line); box-shadow: var(--lift); touch-action: none; cursor: grab; user-select: none; }
+  .sky { @apply relative overflow-hidden rounded-[2rem] bg-surface; border: 2.5px solid var(--line); touch-action: none; cursor: grab; user-select: none; }
   .sky.drag { cursor: grabbing; }
   .sky svg { @apply block h-full w-full; }
   .sky .star { display: none; }
@@ -294,8 +314,8 @@
   .sky .panel[hidden] { display: none; }
   .legend-dot { @apply inline-block size-3 rounded-full align-middle; }
 
-  .say { @apply rounded-[1.75rem] bg-surface px-5 py-4; border: 2.5px solid var(--line); box-shadow: var(--lift); }
-  .say-me { @apply ml-12 self-end rounded-2xl px-4 py-3 font-semibold whitespace-pre-wrap; background: color-mix(in srgb, var(--gold) 22%, var(--surface)); border: 2.5px solid color-mix(in srgb, var(--gold) 55%, var(--line)); }
+  .say { @apply rounded-[1.75rem] bg-surface px-5 py-4 text-[1.0625rem] leading-relaxed; border: 2.5px solid var(--line-strong); }
+  .say-me { @apply ml-12 self-end rounded-2xl px-4 py-3 text-[1.0625rem] font-semibold whitespace-pre-wrap; background: color-mix(in srgb, var(--gold) 22%, var(--surface)); border: 2.5px solid color-mix(in srgb, var(--gold) 55%, var(--line)); }
   .say strong { @apply font-extrabold; }
   .say ol li::marker, .say ul li::marker { color: var(--gold-ink); font-weight: 800; }
   .wait { opacity: .6; }

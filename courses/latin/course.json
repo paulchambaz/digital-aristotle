@@ -1,4 +1,5 @@
 {
  "title": "Latin",
- "book": "Riemann & Goelzer"
+ "book": "Riemann & Goelzer",
+ "keyboard": ["ā", "ē", "ī", "ō", "ū", "ȳ"]
 }

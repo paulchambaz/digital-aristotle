@@ -16,6 +16,9 @@ type Info struct {
 	Name  string `json:"-"` // its directory
 	Title string `json:"title"`
 	Book  string `json:"book"` // author of the source, on the sheets
+	// Keyboard is the special characters to offer under the fields where the student types,
+	// for the macrons of Latin or the accents of a language the keyboard lacks.
+	Keyboard []string `json:"keyboard"`
 	// Notes is <course>/consignes.md: what the instructions of Claude say for this
 	// course only.
 	Notes string `json:"-"`

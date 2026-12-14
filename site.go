@@ -83,7 +83,7 @@ func (s *site) list() ([]account.Course, error) {
 		if err != nil {
 			return nil, fmt.Errorf("course %s: %w", e.Name(), err)
 		}
-		out = append(out, account.Course{Name: e.Name(), Title: info.Title})
+		out = append(out, account.Course{Name: e.Name(), Title: info.Title, Keyboard: info.Keyboard})
 	}
 	return out, nil
 }
@@ -211,7 +211,8 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 		http.Error(w, "erreur interne, voir le journal", http.StatusInternalServerError)
 		return
 	}
-	if !slices.ContainsFunc(courses, func(c account.Course) bool { return c.Name == name }) {
+	i := slices.IndexFunc(courses, func(c account.Course) bool { return c.Name == name })
+	if i < 0 {
 		web.NotFound(w, r)
 		return
 	}
@@ -222,7 +223,9 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 		return
 	}
 	base := "/c/" + name
-	r = r.WithContext(web.At(web.With(r.Context(), base, name, u.Name, u.Admin), r.URL.Path))
+	ctx := web.With(r.Context(), base, name, u.Name, u.Admin)
+	ctx = web.Titled(ctx, courses[i].Title, courses[i].Keyboard)
+	r = r.WithContext(web.At(ctx, r.URL.Path))
 	http.StripPrefix(base, sp.handler).ServeHTTP(w, r)
 }
 
