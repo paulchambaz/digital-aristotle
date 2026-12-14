@@ -34,7 +34,7 @@
           src = ./.;
           env.CGO_ENABLED = 0;
           ldflags = [ "-s" "-w" ];
-          vendorHash = "sha256-FpjOIruA0ClvZz3ERDl+GyQMCPIuwTxFJhgFMwp1fNU=";
+          vendorHash = "sha256-opCFQF75VpkXVHCzTsrj+51/lsw/tXXt+oIWkOgzs9I=";
           nativeBuildInputs = [ pkgs.templ pkgs.tailwindcss_4 ];
           preBuild = ''
             if [ -f web/input.css ]; then
