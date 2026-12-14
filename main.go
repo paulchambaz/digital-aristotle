@@ -242,6 +242,7 @@ func main() {
 	ollama := flag.String("ollama-url", cmp.Or(os.Getenv("OLLAMA_URL"), "http://127.0.0.1:11434/v1/systemone"), "Ollama decision endpoint (d3) grading the cards (default: $OLLAMA_URL)")
 	ollamaModel := flag.String("ollama-model", "d3:4b", "Ollama model grading the cards")
 	flag.Parse()
+	c.onboarding = true
 
 	var err error
 	if c.data, err = filepath.Abs(*data); err != nil {

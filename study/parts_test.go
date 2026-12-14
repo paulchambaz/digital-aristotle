@@ -73,7 +73,7 @@ func TestSheetByParts(t *testing.T) {
 			t.Errorf("%s: the bar of parts", name)
 		}
 	}
-	if strings.Contains(page.String(), "hx-get") || !strings.Contains(frag.String(), `hx-get="/c/x/progress/a/sheet?partie=3&amp;fragment=1"`) {
+	if strings.Contains(page.String(), "fragment=1") || !strings.Contains(frag.String(), `hx-get="/c/x/progress/a/sheet?partie=3&amp;fragment=1"`) {
 		t.Error("a part is a page, beside the tutor it is fetched in place")
 	}
 	if strings.Contains(page.String(), "/progress/a/tutor") {

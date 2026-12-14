@@ -41,6 +41,7 @@ export async function mount(host, { reduced = false } = {}) {
     document.addEventListener('aristotle:react', (e) => aristotle.play(e.detail));
     aristotle.play(document.querySelector('[data-anim-slot]')?.dataset.anim ?? '', true);
   }
+  if (host.dataset.intro && !reduced) aristotle.play(host.dataset.intro);
   const pose = host.dataset.pose;
   if (pose in aristotle.pose) aristotle.pose[pose] = 1;
 

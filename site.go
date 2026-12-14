@@ -37,6 +37,7 @@ type config struct {
 	whisper                  string        // address of whisper-server, empty without voice
 	claude                   claude.Client // the settings shared by every account, see claudeFor
 	sandbox                  bool          // the Claude of a student sees only their folder
+	onboarding               bool          // a new student does the welcome tour first
 	grader                   flash.Grader
 }
 
@@ -76,6 +77,8 @@ func newSite(c config) (*site, error) {
 		Check:   func(dir string) []string { return builder.Check(dir, c.typst).Problems },
 		Catalog: web.UICatalog})
 	s.accounts.Personalize = s.personalize
+	s.accounts.Connected = s.connected
+	s.accounts.Onboarding = c.onboarding
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
 	if err != nil {
 		return nil, err
@@ -353,6 +356,9 @@ func (s *site) close() {
 
 // course serves /c/{course}/..., to who may open it.
 func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
+	if s.accounts.Tour(w, r, u) {
+		return
+	}
 	name := r.PathValue("course")
 	courses, err := s.accounts.Open(u)
 	if err != nil {
@@ -451,6 +457,7 @@ func inviteCommand(args []string, out io.Writer) error {
 	data := flags.String("data", "data", "directory of the accounts")
 	admin := flags.Bool("admin", false, "the account will be an administrator")
 	courses := flags.String("courses", "", "courses it may open, comma separated")
+	address := flags.String("url", "", "address of the site, to print the link to send instead of the code")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -464,7 +471,11 @@ func inviteCommand(args []string, out io.Writer) error {
 	}
 	code, err := store.Invite(*admin, list)
 	if err == nil {
-		_, err = fmt.Fprintln(out, code)
+		if *address != "" {
+			_, err = fmt.Fprintf(out, "%s/signup?code=%s\n", strings.TrimRight(*address, "/"), code)
+		} else {
+			_, err = fmt.Fprintln(out, code)
+		}
 	}
 	return errors.Join(err, store.Close())
 }

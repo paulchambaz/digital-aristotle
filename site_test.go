@@ -278,3 +278,16 @@ func TestExpiredSessionInHTMX(t *testing.T) {
 		t.Fatal(res.StatusCode, res.Header)
 	}
 }
+
+func TestTourBeforeCourses(t *testing.T) {
+	s, visit := newTestSite(t, t.TempDir())
+	s.accounts.Onboarding = true
+	b := visit()
+	code, err := s.accounts.Store.Invite(false, []string{"latin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.do("POST", "/signup", signup("lea", code), 200, "Salve")
+	b.do("GET", "/c/latin/", nil, 200, "Salve")
+	b.do("POST", "/c/latin/progress/x/write", url.Values{}, 403)
+}

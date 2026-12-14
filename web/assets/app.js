@@ -27,6 +27,11 @@ document.addEventListener("htmx:oobAfterSwap", (e) => {
   const slot = [e.target, e.detail?.target].find((n) => n?.matches?.("[data-anim-slot]"));
   if (slot) react(slot.dataset.anim || "");
 });
+// A step of the welcome tour asks for a reaction with [data-react] in what it brings.
+document.addEventListener("htmx:afterSettle", (e) => {
+  const named = e.target.matches?.("[data-react]") ? e.target : e.target.querySelector?.("[data-react]");
+  if (named) react(named.dataset.react);
+});
 document.addEventListener("htmx:wsAfterMessage", () => follow && bottom());
 
 // Countdown to data-deadline (milliseconds since 1970); negative is overtime.

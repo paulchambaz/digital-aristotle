@@ -56,6 +56,9 @@ templ Layout(title string) {
 			<script type="module" src="/assets/mascot/boot.js"></script>
 		</head>
 		<body class="min-h-dvh font-sans" hx-ext="preload">
+			if of(ctx).user != "" {
+				<div id="claude-banner" hx-get="/account/claude/banner" hx-trigger="load" hx-swap="outerHTML"></div>
+			}
 			{ children... }
 		</body>
 	</html>
@@ -284,6 +287,12 @@ templ Mascot(class string) {
 // data-anim-slot of the chat): see mascot3d.js.
 templ MascotReacting(class string) {
 	<div class={ "mascot", class } data-mascot3d data-reacts aria-hidden="true"></div>
+}
+
+// MascotIntro is Aristotle at full size who plays the reaction named when he appears, then reacts
+// to the data-react of what a page loads (see app.js).
+templ MascotIntro(class, name string) {
+	<div class={ "mascot", class } data-mascot3d data-reacts data-intro={ name } aria-hidden="true"></div>
 }
 
 // MascotHead is only his head, with the hair and the beard, framed on its own.

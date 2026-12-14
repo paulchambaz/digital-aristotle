@@ -30,6 +30,10 @@ type Web struct {
 	Created func(User) error
 	// Claude, if set, lets each student connect their own Claude account: they pay for what they ask.
 	Claude *claude.Connections
+	// Onboarding makes each student go through the welcome tour, which ends with their Claude connected.
+	Onboarding bool
+	// Connected, if set, tells whether the Claude account of a student is signed in.
+	Connected func(ctx context.Context, user string) error
 	// Personalize, if set, lets the students change their copy of a course.
 	Personalize *personalize.Service
 }
@@ -119,6 +123,9 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	}
 
 	mux.HandleFunc("GET /{$}", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+		if a.Tour(w, r, u) {
+			return
+		}
 		courses, err := a.Open(u)
 		if err != nil {
 			fail(w, r, err)
@@ -306,6 +313,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}))
 	}
 
+	a.mountWelcome(mux, post)
 	// Each student connects their own Claude account.
 	if a.Claude != nil {
 		mux.HandleFunc("GET /account/claude", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {

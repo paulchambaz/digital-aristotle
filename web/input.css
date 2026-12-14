@@ -8,6 +8,7 @@
 @source "../tutor/views.templ";
 @source "../exam/views.templ";
 @source "../account/views.templ";
+@source "../account/welcome.templ";
 @source "../builder/views.templ";
 @source "../viz/views.templ";
 @source "./components";

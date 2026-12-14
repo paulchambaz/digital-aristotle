@@ -80,6 +80,10 @@ templ loginPage(name, reason string) {
 templ signupPage(name, code, reason string) {
 	@auth("Créer ton compte", "Il faut un code d'invitation : demande-le à la personne qui t'a invité.") {
 		@problem(reason)
+		<p class="mb-4 rounded-xl border border-line p-3 text-sm text-ink-2">
+			Digital Aristotle est un tuteur qui t'apprend une matière en entier, avec des fiches, des cartes, un tuteur et des examens.
+			Le tuteur utilise <strong>ton propre abonnement Claude</strong> (Pro ou Max), que tu connectes juste après avoir créé ton compte.
+		</p>
 		<form class="flex flex-col gap-4" method="post" action="/signup">
 			@field("code", "Code d'invitation", "text", code, "off")
 			@field("name", "Nom", "text", name, "username")
@@ -110,7 +114,13 @@ templ courseList(courses []Course) {
 templ coursesPage(courses []Course) {
 	@page("Tes matières", true) {
 		if len(courses) == 0 {
-			<p class="card text-ink-2">Aucune matière ne t'est ouverte pour l'instant : demande à un administrateur.</p>
+			<div class="card flex flex-col gap-2">
+				<p class="font-bold">Aucune matière ne t'est ouverte pour l'instant.</p>
+				<p class="text-ink-2">Demande à la personne qui t'a invité de t'en ouvrir une, elle apparaîtra ici.</p>
+				if web.Admin(ctx) {
+					<p><a class="ghost" href="/admin/courses">Créer une matière</a></p>
+				}
+			</div>
 		}
 		@courseList(courses)
 	}
@@ -594,6 +604,7 @@ templ claudeCard(d *claudeData) {
 					</form>
 				</div>
 		}
+		<p><a class="eyebrow underline underline-offset-4 hover:text-foreground" href="/bienvenue">Revoir la présentation</a></p>
 	</section>
 }
 

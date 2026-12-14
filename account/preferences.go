@@ -218,6 +218,19 @@ func (s *Store) SetPreferences(name string, p Preferences) error {
 	return tx.Commit()
 }
 
+// Onboarded reports whether the student went through the welcome tour, which ends with their Claude
+// account connected.
+func (s *Store) Onboarded(name string) bool {
+	var value string
+	return s.db.QueryRow(`SELECT value FROM preference WHERE user = ? AND key = 'onboarded'`, name).Scan(&value) == nil && value == "yes"
+}
+
+// SetOnboarded remembers that the tour was done.
+func (s *Store) SetOnboarded(name string) error {
+	_, err := s.db.Exec(`INSERT INTO preference VALUES (?, 'onboarded', 'yes') ON CONFLICT(user, key) DO UPDATE SET value = excluded.value`, name)
+	return err
+}
+
 // EndOthers ends every session of the user but the one of token.
 func (s *Store) EndOthers(name, token string) (int, error) {
 	res, err := s.db.Exec(`DELETE FROM session WHERE user = ? AND token <> ?`, name, digest(token))

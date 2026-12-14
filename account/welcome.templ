@@ -1,0 +1,187 @@
+package account
+
+import (
+	"strconv"
+
+	"digital-aristotle/web"
+)
+
+// claudeBanner is the line at the top of the pages when the Claude account is not signed in.
+templ claudeBanner(text string) {
+	if text == "" {
+		<div id="claude-banner" hidden></div>
+	} else {
+		<div id="claude-banner" class="verdict no !text-base m-3 flex flex-wrap items-center justify-center gap-3 text-center" role="alert">
+			<span>{ text }</span>
+			<a class="ghost !py-1" href="/account#claude">Connecter mon compte</a>
+		</div>
+	}
+}
+
+// welcomePage is the tour a student does once: Aristotle tells how the site works, then the student
+// connects their own Claude account.
+templ welcomePage(d welcomeData) {
+	@web.Layout("Bienvenue") {
+		@web.TopNav()
+		<main id="contenu" class="page wide">
+			<div class="grid items-center gap-8 lg:grid-cols-[17rem_1fr]">
+				@web.MascotIntro("mx-auto h-80 w-64", "cheer")
+				<div id="step" aria-live="polite">
+					@welcomeStep(d)
+				</div>
+			</div>
+		</main>
+	}
+}
+
+// dots shows where the student is in the tour.
+templ dots(step int) {
+	<ol class="mb-4 flex gap-2" aria-label="Étapes de la présentation">
+		for i := 1; i <= lastStep; i++ {
+			<li
+				class={ "h-2 w-10 rounded-full", templ.KV("bg-gold", i <= step), templ.KV("bg-secondary", i > step) }
+				if i == step {
+					aria-current="step"
+				}
+			>
+				<span class="sr-only">Étape { strconv.Itoa(i) } sur { strconv.Itoa(lastStep) }</span>
+			</li>
+		}
+	</ol>
+}
+
+// stepLink loads another step without leaving the page.
+templ stepLink(n int, label string, primary bool) {
+	<a
+		class={ templ.KV("cta", primary), templ.KV("ghost", !primary) }
+		href={ templ.SafeURL("/bienvenue?step=" + strconv.Itoa(n)) }
+		hx-get={ "/bienvenue/step/" + strconv.Itoa(n) }
+		hx-target="#step"
+		hx-swap="innerHTML"
+	>{ label }</a>
+}
+
+templ welcomeStep(d welcomeData) {
+	@dots(d.Step)
+	switch d.Step {
+		case 1:
+			<div hidden data-react="cheer"></div>
+			<div class="say">
+				<h1 class="title">Salve !</h1>
+				<p class="lede mt-2">Je suis Aristote. Je vais t'apprendre une matière en entier, et pas à moitié. Ici, tu ne passes à la leçon suivante que lorsque tu as vraiment compris la précédente.</p>
+				<p class="mt-2 text-ink-2">Cela prend trois minutes. Je te montre comment ça marche, puis tu connectes ton compte Claude.</p>
+			</div>
+			<p class="mt-6 flex flex-wrap gap-3">
+				@stepLink(2, "Suite", true)
+			</p>
+		case 2:
+			<div hidden data-react="read"></div>
+			<div class="say">
+				<h1 class="title">Une leçon, quatre temps</h1>
+				<p class="mt-2 text-ink-2">Chaque leçon suit le même chemin. Rien de neuf tant qu'il reste des révisions à faire.</p>
+			</div>
+			<ol class="mt-4 grid gap-3 sm:grid-cols-2">
+				<li class="tile"><span class="font-extrabold">1. Lire la fiche</span><span class="block text-sm text-ink-2">Une ou deux pages, sans question. Tu lis avant d'être interrogé.</span></li>
+				<li class="tile"><span class="font-extrabold">2. Apprendre les cartes</span><span class="block text-sm text-ink-2">Ce qui s'apprend par cœur, revu aux bons moments.</span></li>
+				<li class="tile"><span class="font-extrabold">3. Parler avec moi</span><span class="block text-sm text-ink-2">Je te pose des questions et je ne te fais pas de cadeau. Aucune honte à poser une question évidente.</span></li>
+				<li class="tile"><span class="font-extrabold">4. Passer l'examen</span><span class="block text-sm text-ink-2">Sur papier, chronométré, court. C'est lui qui prouve que tu sais.</span></li>
+			</ol>
+			<p class="mt-6 flex flex-wrap gap-3">
+				@stepLink(1, "Retour", false)
+				@stepLink(3, "Suite", true)
+			</p>
+		case 3:
+			<div hidden data-react="think"></div>
+			<div class="say">
+				<h1 class="title">Ton compte Claude</h1>
+				<p class="mt-2">Je parle avec toi grâce à Claude. Chaque élève utilise <strong>son propre abonnement Claude</strong> : personne d'autre ne paie pour toi, et personne d'autre n'utilise le tien.</p>
+				<p class="mt-2 text-ink-2">Il te faut un abonnement Claude, Pro ou Max. Tes cartes marchent sans, mais pas le tuteur, ni les examens, ni les fiches.</p>
+			</div>
+			<div class="mt-4">
+				@connectBox(d)
+			</div>
+		case 4:
+			<div hidden data-react="applause"></div>
+			<div class="say">
+				<h1 class="title">Tout est prêt</h1>
+				<p class="mt-2">Ton compte Claude est connecté. Tu peux commencer ta première leçon, je serai là pour t'interroger.</p>
+				<p class="mt-2 text-ink-2">Tu pourras revoir cette présentation depuis la page Compte, et changer de modèle quand tu veux.</p>
+			</div>
+			<form class="mt-6 flex flex-wrap gap-3" method="post" action="/bienvenue/done">
+				if len(d.Courses) == 0 {
+					<p class="verdict" role="status">Aucune matière ne t'est ouverte pour l'instant. Un administrateur doit t'en ouvrir une.</p>
+					<button class="cta" type="submit">Terminer</button>
+				}
+				for _, c := range d.Courses {
+					<button class="cta" type="submit" name="course" value={ c.Name }>Commencer { c.Title }</button>
+				}
+			</form>
+			<p class="mt-4">
+				@stepLink(3, "Retour", false)
+			</p>
+	}
+}
+
+// connectBox is the connection to Claude: the button, then the address to open and the code, then the
+// proof that it works. It asks again by itself while the sign-in runs, and says nothing new until it ends.
+templ connectBox(d welcomeData) {
+	<div
+		id="connect"
+		class="flex flex-col gap-4"
+		if d.Claude != nil && d.Claude.Login.Running {
+			hx-get="/bienvenue/claude?poll=1"
+			hx-trigger="every 2s"
+			hx-swap="outerHTML"
+		}
+	>
+		switch {
+			case d.Connected():
+				<div hidden data-react="cheer"></div>
+				<p class="verdict ok !text-base" role="status">
+					{ connected(d.Claude.Status) }
+					if details(d.Claude.Status) != "" {
+						<span class="block text-sm font-semibold">{ details(d.Claude.Status) }</span>
+					}
+				</p>
+				<p class="flex flex-wrap gap-3">
+					@stepLink(2, "Retour", false)
+					@stepLink(4, "Suite", true)
+				</p>
+			case d.Claude == nil:
+				<p class="text-ink-2">La connexion à Claude n'est pas disponible sur ce serveur.</p>
+			case d.Claude.Login.Running && d.Claude.Login.URL == "":
+				<p class="wait text-ink-2" role="status">Claude Code prépare la connexion…</p>
+			case d.Claude.Login.Running:
+				<ol class="flex list-decimal flex-col gap-3 pl-6">
+					<li>
+						<a class="ghost" href={ templ.SafeURL(d.Claude.Login.URL) } target="_blank" rel="noopener noreferrer">Ouvrir la page de connexion</a>
+						et connecte-toi à ton compte Claude.
+					</li>
+					<li>
+						Si la page te donne un code, colle-le ici. Sinon la connexion se termine toute seule.
+						<form class="mt-2 flex flex-wrap gap-2" hx-post="/bienvenue/claude/code" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/code">
+							<input class="input !w-auto min-w-64 flex-1" type="text" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code de connexion"/>
+							<button class="cta" type="submit">Valider le code</button>
+						</form>
+					</li>
+				</ol>
+				<form hx-post="/bienvenue/claude/cancel" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/cancel">
+					<button class="ghost" type="submit">Annuler</button>
+				</form>
+			default:
+				<div hidden data-react="shy"></div>
+				if d.Claude.Login.Error != "" {
+					<p class="text-destructive" role="alert">{ d.Claude.Login.Error }</p>
+				}
+				if d.Claude.StatusErr != "" {
+					<p class="text-destructive" role="alert">{ d.Claude.StatusErr }</p>
+				}
+				<form hx-post="/bienvenue/claude/login" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/login">
+					<button class="cta" type="submit">Connecter mon compte Claude</button>
+				</form>
+				<p>
+					@stepLink(2, "Retour", false)
+				</p>
+		}
+	</div>
+}
