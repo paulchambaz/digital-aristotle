@@ -29,7 +29,7 @@ func Assets() fs.FS {
 }
 
 // heavy are the files that almost never change and that weigh the most: the browser keeps them
-// for a month without asking. After that, and for every other file, it asks and gets a 304.
+// for a year without asking. After that, and for every other file, it asks and gets a 304.
 var heavy = map[string]bool{
 	".glb": true, ".woff": true, ".woff2": true, ".png": true,
 	"three.module.min.js": true, "GLTFLoader.js": true, "BufferGeometryUtils.js": true,
@@ -55,7 +55,7 @@ func AssetHandler() http.Handler {
 		}
 		w.Header().Set("ETag", tag.(string))
 		if heavy[path.Ext(name)] || heavy[path.Base(name)] {
-			w.Header().Set("Cache-Control", "public, max-age=2592000")
+			w.Header().Set("Cache-Control", "public, max-age=31536000")
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
 		}

@@ -18,7 +18,7 @@ func TestAssetCaching(t *testing.T) {
 		return rec
 	}
 	for path, want := range map[string]string{
-		"/mascot/aristotle.glb": "public, max-age=2592000",
+		"/mascot/aristotle.glb": "public, max-age=31536000",
 		"/app.js":               "no-cache",
 	} {
 		rec := get(path, "")
