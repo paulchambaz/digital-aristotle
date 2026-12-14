@@ -553,7 +553,7 @@ templ claudeCard(d *claudeData) {
 	>
 		<div>
 			<h2 class="text-xl font-extrabold">Connexion à Claude Code</h2>
-			<p class="mt-1 text-sm text-ink-2">C'est ton abonnement Claude. Ton tuteur, tes examens et tes modifications de cours s'en servent, personne d'autre n'y touche.</p>
+			<p class="mt-1 text-sm text-ink-2">C'est ton abonnement Claude.</p>
 		</div>
 		switch {
 			case d.StatusErr != "":
@@ -566,7 +566,7 @@ templ claudeCard(d *claudeData) {
 					<span class="block text-sm font-semibold">{ details(d.Status) }</span>
 				</p>
 			default:
-				<p class="verdict no !text-base">Pas connecté : le tuteur et les examens ne répondront pas. Tes cartes restent disponibles.</p>
+				<p class="verdict no !text-base">Pas connecté.</p>
 		}
 		<form method="post" action="/account/claude/model" class="flex flex-col gap-2">
 			<label class="font-bold" for="claude-model">Modèle utilisé</label>

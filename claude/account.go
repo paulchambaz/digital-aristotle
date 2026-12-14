@@ -82,19 +82,19 @@ func Text(err error, other string) string {
 func Explain(err error) string {
 	switch {
 	case errors.Is(err, ErrNotConnected):
-		return "Ton compte Claude n'est pas connecté. Connecte-le depuis la page Compte, puis recommence."
+		return "Ton compte Claude n'est pas connecté."
 	case errors.Is(err, ErrExpired):
-		return "Ta connexion à Claude a expiré. Reconnecte-la depuis la page Compte, puis recommence."
+		return "Ta connexion à Claude a expiré."
 	case errors.Is(err, ErrLimit):
-		return "Tu as atteint la limite de ton abonnement Claude. Elle revient dans quelques heures. Tes cartes restent disponibles."
+		return "Tu as atteint la limite de ton abonnement Claude."
 	case errors.Is(err, ErrTimeout):
-		return "Claude a mis trop de temps à répondre. Recommence dans un instant."
+		return "Claude a mis trop de temps à répondre."
 	case errors.Is(err, ErrSandbox):
-		return "Claude ne peut pas démarrer sur ce serveur pour l'instant. Préviens l'administrateur."
+		return "Claude ne peut pas démarrer sur ce serveur."
 	case errors.Is(err, ErrUnavailable):
-		return "Claude est injoignable pour le moment. Recommence dans quelques minutes."
+		return "Claude est injoignable pour le moment."
 	}
-	return "Claude n'a pas pu répondre. Recommence, et préviens l'administrateur si cela continue."
+	return "Claude n'a pas pu répondre."
 }
 
 // Sandbox runs Claude in bubblewrap: the system is read-only and only the listed folders exist.
