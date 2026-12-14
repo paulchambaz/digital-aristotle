@@ -195,7 +195,7 @@ templ page(d data) {
 							for _, w := range d.week(time.Now()) {
 								<li class="grid justify-items-center gap-1 text-sm text-ink-2">
 									<span
-										class={ "size-6 rounded-lg", templ.KV("bg-success", w.N > 0), templ.KV("bg-surface-2", w.N == 0), templ.KV("ring-2 ring-foreground", w.Today) }
+										class={ "size-6 rounded-lg", templ.KV("bg-success", w.N > 0), templ.KV("bg-[var(--line)]", w.N == 0), templ.KV("ring-2 ring-foreground", w.Today) }
 										if w.N > 0 {
 											title="Travail ce jour-là"
 										}
