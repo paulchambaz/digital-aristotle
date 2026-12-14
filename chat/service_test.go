@@ -213,3 +213,22 @@ func TestAutoCompaction(t *testing.T) {
 		t.Error("nothing to compact in an empty conversation")
 	}
 }
+
+func TestVoiceButton(t *testing.T) {
+	for _, tc := range []struct {
+		voice string
+		want  bool
+	}{{"", false}, {"/voice", true}} {
+		s, err := New(&fake{}, t.TempDir(), "/chat", Agent{Name: "tutor", Dir: "d", Voice: tc.voice})
+		if err != nil {
+			t.Fatal(err)
+		}
+		html := render(t, s, "tutor", "lecon-1")
+		if got := strings.Contains(html, "data-voice-toggle"); got != tc.want {
+			t.Errorf("Voice %q: button %v, want %v", tc.voice, got, tc.want)
+		}
+		if got := strings.Contains(html, `data-voice-url="/voice?node=lecon-1"`); got != tc.want {
+			t.Errorf("Voice %q: url %v, want %v\n%s", tc.voice, got, tc.want, html)
+		}
+	}
+}
