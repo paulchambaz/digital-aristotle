@@ -209,7 +209,7 @@ templ tiles(list []deckItem, small bool) {
 	</ul>
 }
 
-templ listPage(toReview []deckItem, groups []group) {
+templ listPage(toReview []deckItem, groups []group, rareClosed bool) {
 	@page("Cartes") {
 		if len(toReview) > 0 {
 			{{ n, minutes := todo(toReview) }}
@@ -244,6 +244,12 @@ templ listPage(toReview []deckItem, groups []group) {
 				<h2 class="h2">{ g.Title } <small>{ count(len(g.Tiles), "paquet", "paquets") }</small></h2>
 				@tiles(g.Tiles, g.Small)
 			}
+		}
+		if rareClosed {
+			<p class="mt-10 flex items-center gap-2 text-ink-2">
+				@web.Icon("lock")
+				Les mots rares s'ouvrent quand tout le vocabulaire est validé.
+			</p>
 		}
 		<p class="mt-10 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2" aria-label="Légende">
 			<span class="flex items-center gap-2"><i class="key due"></i> à réviser</span>

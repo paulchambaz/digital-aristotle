@@ -140,7 +140,8 @@ avoir fait ses cartes. Il bloque la séance, pas le déverrouillage des nœuds.
 - `vocab-001` à `040` : liste Dickinson (997 mots). Traductions faites par un petit
   modèle, à relire (douteuses : quālis, quantus, quō, cōgnōscō, prius, iniūria, fore).
 - `vocab-041` à `271` : Collatinus, mots vus au moins 10 fois (5768 mots).
-- `rare-001` à `407` : le reste (10166 mots), hors gate.
+- `rare-001` à `407` : le reste (10166 mots), hors gate. Fermés, et absents de la liste, tant que tout
+  le vocabulaire n'est pas validé dans les deux sens.
 - Le deck `-fr` démarre une fois le sens latin vers français validé.
 - Les mots des paquets validés sont censés connus pour le tuteur et les examens.
 

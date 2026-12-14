@@ -127,12 +127,21 @@ func (s *Service) Gate() (Gate, error) {
 	return g, nil
 }
 
+// rareReason says why the rare words are not open: they wait for the whole vocabulary to be
+// validated, in both senses. Empty when they are open.
+func (s *Service) rareReason(g Gate) string {
+	if g.Current == "" {
+		return ""
+	}
+	return "Les mots rares s'ouvrent quand tout le vocabulaire est validé."
+}
+
 // refusal says why a deck may not be started now, empty if it may.
 func (s *Service) refusal(deck string, g Gate) (string, error) {
 	base, reverse := strings.CutSuffix(deck, "-fr")
 	switch {
 	case strings.HasPrefix(deck, "rare-"):
-		return "", nil
+		return s.rareReason(g), nil
 	case vocabPack.MatchString(deck):
 		if deck != g.Current {
 			if g.Current == "" {

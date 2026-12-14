@@ -120,7 +120,7 @@ func TestGate(t *testing.T) {
 	}
 
 	gate("vocab-001", false, 0)
-	for deck, want := range map[string]int{"vocab-001-fr": 403, "vocab-002": 403, "noun": 403, "locked": 403, "rare-001": 200} {
+	for deck, want := range map[string]int{"vocab-001-fr": 403, "vocab-002": 403, "noun": 403, "locked": 403, "rare-001": 403} {
 		status(deck, want)
 	}
 	if decks.Exists("noun") {
@@ -154,5 +154,44 @@ func TestGate(t *testing.T) {
 	words, err := s.Known()
 	if err != nil || len(words) != 1 || words[0] != (Word{"rosa", "rose, fleur"}) {
 		t.Errorf("known: %v %v", words, err)
+	}
+}
+
+// The rare words wait for the whole vocabulary: closed, and not even listed, until then.
+func TestRareWords(t *testing.T) {
+	course := t.TempDir()
+	for _, name := range []string{"vocab-001", "rare-001", "rare-001-fr"} {
+		if err := os.WriteFile(filepath.Join(course, name+".md"), []byte("rosa\n**rose**, fleur\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	decks, err := flash.OpenCollection(t.TempDir(), flash.DefaultParams())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer decks.Close()
+	s := New(decks, course, &fakeGrader{}, 0.7)
+	mux := http.NewServeMux()
+	s.Mount(mux)
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		return rec
+	}
+	for _, deck := range []string{"rare-001", "rare-001-fr"} {
+		if rec := get("/cards/" + deck); rec.Code != 403 || !strings.Contains(rec.Body.String(), "mots rares") {
+			t.Errorf("%s while the vocabulary is not done: %d", deck, rec.Code)
+		}
+	}
+	if body := get("/cards").Body.String(); strings.Contains(body, `href="/cards/rare-001"`) || !strings.Contains(body, "Les mots rares s'ouvrent") {
+		t.Error("the rare words are not offered, and the page says when they open")
+	}
+	answer(t, s, "vocab-001", 1, true)
+	answer(t, s, "vocab-001", 2, true)
+	if rec := get("/cards/rare-001"); rec.Code != 200 {
+		t.Errorf("rare words once the vocabulary is validated: %d", rec.Code)
+	}
+	if body := get("/cards").Body.String(); !strings.Contains(body, `href="/cards/rare-001"`) || strings.Contains(body, "Les mots rares s'ouvrent") {
+		t.Error("the rare words are listed once open")
 	}
 }
