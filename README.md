@@ -90,7 +90,10 @@ Whisper as a hint, as it has little Latin of its own.
 
 The Whisper server and its model (`small`, 466 MB, fetched by the flake with its hash) are part of the
 flake: nothing to download by hand. The dev shell gives the model as `$WHISPER_MODEL_FILE`, and the
-Docker image runs `whisper-server` beside the site and sets `WHISPER_URL`. For a bigger model, change
+Docker image runs `whisper-server` beside the site and sets `WHISPER_URL`. Whisper is built with Vulkan: it
+uses the graphics card by itself (AMD, Intel, Nvidia; about 15 times faster than the processor for
+the part that listens) and falls back to the processor when there is none. In Docker, the card has to
+be passed through (`--device /dev/dri`). For a bigger model, change
 `whisperModel` in `flake.nix`.
 
 Without `-whisper-url` (or `$WHISPER_URL`) there is no voice and no button. The first use asks the

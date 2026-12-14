@@ -15,7 +15,7 @@
   const LONGEST = 15; // s, a segment is cut there even if the student does not pause
   const SHORTEST = 0.25; // s of speech: less is a click, not a word
   const PREROLL = 0.15; // s kept before the first sound
-  const LIVE = 1; // s of new speech between two drafts of the segment going on
+  const LIVE = 0.6; // s of new speech between two drafts of the segment going on
   const IDLE = 60000; // ms after which the microphone is let go
 
   const WORKLET = `registerProcessor("tap", class extends AudioWorkletProcessor {

@@ -9,7 +9,7 @@ whisper:
     echo "whisper: no model, the voice is off. Enter the dev shell (nix develop or direnv allow)." >&2
     exec sleep infinity
   fi
-  exec whisper-server -m "$WHISPER_MODEL_FILE" --host 127.0.0.1 --port 8178 -l fr -t 8
+  exec whisper-server -m "$WHISPER_MODEL_FILE" --host 127.0.0.1 --port 8178 -l fr -t 6
 
 # Generate templates and stylesheet, then build the binary
 build: generate

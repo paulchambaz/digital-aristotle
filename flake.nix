@@ -21,9 +21,12 @@
           hash = "sha256-G+OpsgY4Z7k35k4ux0gzZKeZF+FX+pjF2UtcH//qmHs=";
         };
 
+        # whisper.cpp on the graphics card (Vulkan: AMD, Intel, Nvidia); without one it runs on the processor.
+        whisper = pkgs.whisper-cpp.override { vulkanSupport = true; };
+
         # The Docker image runs the Whisper server beside the site: it is one container.
         entrypoint = pkgs.writeShellScript "digital-aristotle-entrypoint" ''
-          ${pkgs.whisper-cpp}/bin/whisper-server -m ${whisperModel} --host 127.0.0.1 --port 8178 -l fr -t 4 >/dev/null 2>&1 &
+          ${whisper}/bin/whisper-server -m ${whisperModel} --host 127.0.0.1 --port 8178 -l fr -t 4 >/dev/null 2>&1 &
           exec ${pkgs.lib.getExe app} "$@"
         '';
 
@@ -48,6 +51,7 @@
         packages = {
           default = app;
           whisper-model = whisperModel;
+          inherit whisper;
           # Everything to keep lives in /data: conversation, Claude login and sessions.
           docker = pkgs.dockerTools.buildLayeredImage {
             name = "digital-aristotle";
@@ -55,7 +59,7 @@
             contents = [
               app # for "digital-aristotle invite" with docker exec
               entrypoint
-              pkgs.whisper-cpp
+              whisper
               pkgs.claude-code
               pkgs.bashInteractive
               pkgs.coreutils
@@ -98,7 +102,7 @@
 
         # claude is deliberately absent: the dev shell uses the one installed on the host.
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst git just air hivemind whisper-cpp ];
+          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst git just air hivemind ] ++ [ whisper ];
           # The model is part of the flake: `just whisper` reads it from here.
           WHISPER_MODEL_FILE = "${whisperModel}";
         };
