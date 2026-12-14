@@ -131,10 +131,17 @@ templ hub(title, icon, path, headline, detail string, locked bool) {
 			</p>
 			{ children... }
 		</div>
-		<a class="ghost self-start" href={ web.Link(ctx, path) }>
-			Ouvrir
-			@web.Icon("arrow")
-		</a>
+		if locked {
+			<button type="button" class="ghost self-start" disabled>
+				Ouvrir
+				@web.Icon("arrow")
+			</button>
+		} else {
+			<a class="ghost self-start" href={ web.Link(ctx, path) }>
+				Ouvrir
+				@web.Icon("arrow")
+			</a>
+		}
 	</section>
 }
 
