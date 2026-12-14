@@ -308,7 +308,7 @@ func (s *site) handler() http.Handler {
 	s.accounts.Mount(mux)
 	s.builder.Mount(mux, s.accounts)
 	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
-	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(web.Assets())))
+	mux.Handle("GET /assets/", http.StripPrefix("/assets/", web.AssetHandler()))
 	return http.NewCrossOriginProtection().Handler(account.Looked(mux))
 }
 
