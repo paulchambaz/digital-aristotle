@@ -236,7 +236,7 @@ document.addEventListener("htmx:oobAfterSwap", (e) => {
 });
 
 // The sheet of the lesson, in a panel over the left of the page: the button next to Send opens it,
-// "Retour au tuteur" (or Escape) closes it. The conversation stays in sight but cannot be used meanwhile.
+// "Retour au tuteur", Escape or a click outside closes it. The conversation stays in sight but cannot be used meanwhile.
 // The page always opens on the conversation.
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.querySelector("[data-tutor]");
@@ -265,5 +265,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (back) set(back.dataset.pane);
   });
   addEventListener("keydown", (e) => e.key === "Escape" && page.dataset.pane !== "chat" && set("chat"));
+  // A click anywhere but on the sheet closes it. Not the button that opens it, whose click is the one that
+  // has just opened it, nor a link (it leaves the page), nor the paragraph of the book shown over the sheet.
+  document.addEventListener("click", (e) => {
+    if (page.dataset.pane !== "fiche" || e.target.closest(".tutor-fiche, [data-pane-toggle], a, .reftip")) return;
+    set("chat");
+  });
   set("chat", false);
 });
