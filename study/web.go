@@ -24,7 +24,14 @@ func Mount(mux *http.ServeMux, p *Progress, w *Writer) {
 			fail(rw, r, err)
 			return
 		}
-		render(rw, r, lessonsPage(newLessons(views, p.Chapters(views), r.URL.Query().Get("f"))))
+		closed := false
+		if p.Closed != nil {
+			if closed, err = p.Closed(); err != nil {
+				fail(rw, r, err)
+				return
+			}
+		}
+		render(rw, r, lessonsPage(newLessons(views, p.Chapters(views), r.URL.Query().Get("f"), closed)))
 	})
 	mux.HandleFunc("GET /progress/{node}", h.node)
 	mux.HandleFunc("GET /progress/{node}/sheet", h.sheet)

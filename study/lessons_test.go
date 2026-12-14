@@ -11,7 +11,7 @@ func TestLessonFilters(t *testing.T) {
 	}
 	chapters := []Chapter{{Label: "Un", Views: views[:2], Mastered: 1}, {Label: "Deux", Views: views[2:]}}
 
-	all := newLessons(views, chapters, "")
+	all := newLessons(views, chapters, "", false)
 	if len(all.Chapters) != 2 || all.Counts[""] != 4 || all.Counts["revoir"] != 1 || all.Counts["faire"] != 2 || all.Counts["acquises"] != 1 {
 		t.Fatalf("counts: %v, chapters: %d", all.Counts, len(all.Chapters))
 	}
@@ -22,7 +22,7 @@ func TestLessonFilters(t *testing.T) {
 		t.Error("a lesson with nothing missing waits for nothing")
 	}
 
-	todo := newLessons(views, chapters, "faire")
+	todo := newLessons(views, chapters, "faire", false)
 	if len(todo.Chapters) != 2 || len(todo.Chapters[0].Shown) != 1 || todo.Chapters[0].Shown[0].Node.ID != "b" {
 		t.Fatalf("faire: %+v", todo.Chapters)
 	}
@@ -30,11 +30,47 @@ func TestLessonFilters(t *testing.T) {
 		t.Error("a filtered chapter is unfolded")
 	}
 
-	review := newLessons(views, chapters, "revoir")
+	review := newLessons(views, chapters, "revoir", false)
 	if len(review.Chapters) != 1 || review.Chapters[0].Label != "Un" {
 		t.Fatalf("revoir keeps the chapters with a lesson to review: %+v", review.Chapters)
 	}
-	if got := newLessons(views, chapters, "n'importe quoi"); got.Filter != "" || len(got.Chapters) != 2 {
+	if got := newLessons(views, chapters, "n'importe quoi", false); got.Filter != "" || len(got.Chapters) != 2 {
 		t.Errorf("an unknown filter keeps everything: %q", got.Filter)
+	}
+}
+
+func TestLessonStates(t *testing.T) {
+	mastered := View{Status: Mastered, State: State{Skills: []Skill{{Level: 4}, {Level: 4}}}}
+	best := View{Status: Mastered, State: State{Skills: []Skill{{Level: 5}, {Level: 5}}}}
+	due := View{Status: Mastered, Due: true}
+	learning := View{Status: Learning, State: State{Skills: []Skill{{Level: 1}}}}
+	fresh := View{Status: Available}
+	locked := View{Status: Locked}
+
+	open := lessonsData{}
+	for v, want := range map[string]string{"mastered": "mastered", "due": "due", "learning": "learning", "fresh": "available", "locked": "locked"} {
+		got := map[string]View{"mastered": mastered, "due": due, "learning": learning, "fresh": fresh, "locked": locked}[v]
+		if s := open.state(got); s.Key != want || s.Inert != (want == "locked") {
+			t.Errorf("%s: %+v", v, s)
+		}
+	}
+	// With the cards first, a new lesson waits; one that was begun does not.
+	closed := lessonsData{Closed: true, Next: &fresh}
+	if s := closed.state(fresh); s.Key != "gated" || !s.Inert || s.Reason == "" {
+		t.Errorf("new lesson, gate closed: %+v", s)
+	}
+	for name, v := range map[string]View{"learning": learning, "mastered": mastered, "due": due} {
+		if closed.state(v).Inert {
+			t.Errorf("a lesson %s stays open while the cards come first", name)
+		}
+	}
+	if !closed.gated() || open.gated() || (lessonsData{Closed: true, Next: &learning}).gated() {
+		t.Error("the next lesson waits only when it is new and the gate is closed")
+	}
+	if lessonKnown(mastered) != 20 || lessonKnown(best) != 85 || lessonKnown(due) < 20 {
+		t.Errorf("a lesson mastered is from 20 to 85: %d %d", lessonKnown(mastered), lessonKnown(best))
+	}
+	if lessonLevel(learning) != 1 || open.style(mastered) != "--k:20" || open.style(fresh) != "" {
+		t.Errorf("level %d, style %q", lessonLevel(learning), open.style(mastered))
 	}
 }

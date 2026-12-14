@@ -375,6 +375,15 @@
   .hub-locked { filter: grayscale(1); opacity: .6; }
   .hub-locked .ghost { @apply cursor-not-allowed; box-shadow: none; }
   .hub-locked .ghost:hover { background: var(--surface); }
+  /* the lessons of the list, in the colour of their state, as the decks of the cards */
+  .card[aria-current="true"] { background: var(--tonal); border-color: var(--primary-edge); }
+  .row.l-available { background: color-mix(in srgb, var(--surface-2) 70%, var(--surface)); }
+  .row.l-learning { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+  .row.l-due { background: color-mix(in srgb, var(--gold) 20%, var(--surface)); border-color: var(--gold); }
+  .row.l-mastered { background: color-mix(in srgb, var(--success) calc(var(--k) * .4%), var(--surface)); border-color: color-mix(in srgb, var(--success) calc(var(--k) * .8%), var(--line)); }
+  .row.l-locked, .row.l-gated { filter: grayscale(1); opacity: .55; cursor: not-allowed; box-shadow: none; background: var(--surface); }
+  .row.l-locked:hover, .row.l-gated:hover { background: var(--surface); }
+  button.ghost:disabled { filter: grayscale(1); opacity: .55; cursor: not-allowed; box-shadow: none; }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

@@ -312,6 +312,16 @@ templ gapsView(d progressData) {
 
 func sheetLink(id string) string { return "/progress/" + id + "/sheet" }
 
+// lessonFilterLabel is the name of a filter of the page Cours.
+func lessonFilterLabel(key string) string {
+	for _, f := range lessonFilters {
+		if f.Key == key {
+			return f.Label
+		}
+	}
+	return ""
+}
+
 func filterQuery(key string) string {
 	if key == "" {
 		return ""
@@ -319,39 +329,76 @@ func filterQuery(key string) string {
 	return "?f=" + key
 }
 
+// lessonFigure is a number of the page Cours that is also the filter on that kind of lesson.
+templ lessonFigure(d lessonsData, key, label string) {
+	<a
+		class="card tight"
+		href={ web.Link(ctx, "/lessons" + filterQuery(key)) }
+		if d.Filter == key {
+			aria-current="true"
+		}
+	>
+		<p class="stat-n">{ fmt.Sprint(d.Counts[key]) }</p>
+		<p class="font-bold">{ label }</p>
+	</a>
+}
+
 templ lessonsPage(d lessonsData) {
 	@web.Layout("Cours") {
 		@web.Nav()
 		<main id="contenu" class="page">
 			<h1 class="title">Cours</h1>
-			<p class="lede">Les leçons dans l'ordre du livre : tu lis la fiche, le tuteur t'interroge, les cartes fixent ce qu'il faut savoir par cœur.</p>
+			<div class="mt-6 grid grid-cols-3 gap-3">
+				@lessonFigure(d, "acquises", "maîtrisées")
+				@lessonFigure(d, "faire", "à faire")
+				@lessonFigure(d, "revoir", "à revoir")
+			</div>
+			<div class="mt-5">
+				<p class="flex items-baseline justify-between gap-4">
+					<span class="font-bold">{ fmt.Sprintf("%d sur %d leçons maîtrisées", d.Counts["acquises"], d.Total) }</span>
+					<span class="tnum text-ink-2">{ percent(d.Counts["acquises"], d.Total) }</span>
+				</p>
+				<div class="bar mt-1"><i style={ width(d.Counts["acquises"], d.Total) }></i></div>
+			</div>
 			if d.Next != nil {
-				<section class="hero mt-6 flex flex-wrap items-center gap-x-8 gap-y-4" aria-label="Prochaine leçon">
-					<div class="min-w-0 flex-1">
-						<p class="eyebrow">{ d.Why }</p>
-						<p class="mt-1 text-2xl font-extrabold">{ d.Next.Node.Title }</p>
-					</div>
-					<div class="flex flex-wrap items-center gap-3">
-						<a class="cta" href={ web.Link(ctx, "/progress/" + d.Next.Node.ID) }>Ouvrir la leçon</a>
-						<a class="ghost" href={ web.Link(ctx, sheetLink(d.Next.Node.ID)) }>
-							@web.Icon("book")
-							Relire la fiche
-						</a>
+				<section class="mt-8" aria-labelledby="next">
+					<h2 id="next" class="eyebrow mb-2">{ d.Why }</h2>
+					<div class="hero flex flex-wrap items-center gap-x-8 gap-y-4">
+						if d.gated() {
+							<div class="min-w-0 flex-1">
+								<p class="flex items-center gap-2 text-2xl font-extrabold text-ink-2">
+									@web.Icon("lock")
+									{ d.Next.Node.Title }
+								</p>
+								<p class="mt-1 text-ink-2">{ gatedReason }</p>
+							</div>
+							<a class="cta" href={ web.Link(ctx, "/cards") }>Faire les cartes</a>
+						} else {
+							<p class="min-w-0 flex-1 text-2xl font-extrabold">{ d.Next.Node.Title }</p>
+							<div class="flex flex-wrap items-center gap-3">
+								<a class="cta" href={ web.Link(ctx, "/progress/" + d.Next.Node.ID) }>Ouvrir la leçon</a>
+								<a class="ghost" href={ web.Link(ctx, sheetLink(d.Next.Node.ID)) }>
+									@web.Icon("book")
+									if d.Next.State.Studied() {
+										Relire la fiche
+									} else {
+										Lire la fiche
+									}
+								</a>
+							</div>
+						}
 					</div>
 				</section>
 			}
-			<h2 class="h2">Toutes les leçons</h2>
-			<nav class="mb-4 flex flex-wrap gap-2" aria-label="Filtrer les leçons">
-				for _, f := range lessonFilters {
-					<a
-						class="chip"
-						href={ web.Link(ctx, "/lessons" + filterQuery(f.Key)) }
-						if f.Key == d.Filter {
-							aria-current="true"
-						}
-					>{ f.Label } <span class="tnum text-ink-3">{ fmt.Sprint(d.Counts[f.Key]) }</span></a>
+			<h2 class="eyebrow mt-8 mb-2">
+				if d.Filter == "" {
+					Toutes les leçons
+				} else {
+					<a class="underline underline-offset-4" href={ web.Link(ctx, "/lessons") }>Toutes les leçons</a>
+					<span class="text-ink-3">·</span>
+					{ lessonFilterLabel(d.Filter) }
 				}
-			</nav>
+			</h2>
 			if len(d.Chapters) == 0 {
 				@web.Empty("book", "Aucune leçon ici", "Aucune leçon ne correspond à ce filtre pour l'instant.") {
 					<a class="ghost" href={ web.Link(ctx, "/lessons") }>Voir toutes les leçons</a>
@@ -365,27 +412,12 @@ templ lessonsPage(d lessonsData) {
 								@web.Icon("chevron")
 							</span>
 							<span class="min-w-0 flex-1 text-lg font-semibold">{ c.Label }</span>
-							<span class="bar hidden !h-2 w-24 shrink-0 sm:block"><i style={ width(c.Mastered, len(c.Views)) }></i></span>
 							<span class="shrink-0 text-sm text-ink-2 tnum" title="Leçons maîtrisées">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
 						</summary>
 						<ol class="mt-3 flex flex-col gap-1.5">
 							for _, v := range c.Shown {
 								<li class="flex items-center gap-2">
-									<a class={ "row min-w-0 flex-1 !py-2", templ.KV("opacity-70", v.Status == Locked) } href={ web.Link(ctx, "/progress/" + v.Node.ID) }>
-										<span class="flex min-w-0 items-center gap-3">
-											@statusDot(v)
-											<span class="min-w-0">
-												<span class="block truncate">{ v.Node.Title }</span>
-												if after := d.after(v); after != "" {
-													<span class="block truncate text-sm font-normal text-ink-3">après : { after }</span>
-												}
-											</span>
-										</span>
-										<span class={ "chip shrink-0", templ.KV("ok", v.Status == Mastered && !v.Due), templ.KV("review", v.Due), templ.KV("gold", v.Status == Learning) } title="Le pourcentage est le niveau moyen des sous-compétences">{ note(v) }</span>
-									</a>
-									<a class="ghost !p-2.5" href={ web.Link(ctx, sheetLink(v.Node.ID)) } title="Lire la fiche" aria-label={ "Lire la fiche : " + v.Node.Title }>
-										@web.Icon("book")
-									</a>
+									@lessonRow(d, v)
 								</li>
 							}
 						</ol>
@@ -396,18 +428,65 @@ templ lessonsPage(d lessonsData) {
 	}
 }
 
-templ statusDot(v View) {
-	switch {
-		case v.Due:
-			<span class="grid size-6 shrink-0 place-items-center rounded-full text-lilac" style="background:color-mix(in srgb,var(--lilac) 18%,transparent)" title="À réviser">@web.Icon("clock")</span>
-		case v.Status == Mastered:
-			<span class="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" title="Maîtrisé">@web.Icon("check")</span>
-		case v.Status == Learning:
-			<span class="grid size-6 shrink-0 place-items-center rounded-full border border-accent text-accent" title="En cours">@web.Icon("pen")</span>
-		case v.Status == Available:
-			<span class="grid size-6 shrink-0 place-items-center rounded-full border text-foreground" title="Disponible">@web.Icon("arrow")</span>
+// lessonRow is a lesson of the list, in the colour of its state, with the way to its sheet.
+templ lessonRow(d lessonsData, v View) {
+	{{ st := d.state(v) }}
+	if st.Inert {
+		<div class={ "row l l-" + st.Key, "min-w-0 flex-1 !py-2" } aria-disabled="true" title={ st.Reason }>
+			@lessonBody(d, v, st)
+		</div>
+		<button type="button" class="ghost !px-3 !py-2" disabled title={ st.Reason }>
+			@web.Icon("book")
+			<span class="hidden sm:inline">Fiche</span>
+		</button>
+	} else {
+		<a class={ "row l l-" + st.Key, "min-w-0 flex-1 !py-2" } href={ web.Link(ctx, "/progress/" + v.Node.ID) } style={ d.style(v) }>
+			@lessonBody(d, v, st)
+		</a>
+		<a class="ghost !px-3 !py-2" href={ web.Link(ctx, sheetLink(v.Node.ID)) } aria-label={ "Lire la fiche : " + v.Node.Title }>
+			@web.Icon("book")
+			<span class="hidden sm:inline">Fiche</span>
+		</a>
+	}
+}
+
+templ lessonBody(d lessonsData, v View, st lessonState) {
+	<span class="flex min-w-0 items-center gap-3">
+		@lessonDot(st)
+		<span class="min-w-0">
+			<span class="block truncate">{ v.Node.Title }</span>
+			if after := d.after(v); after != "" {
+				<span class="block truncate text-sm font-normal text-ink-2">après : { after }</span>
+			} else if st.Key == "gated" {
+				<span class="block truncate text-sm font-normal text-ink-2">après les cartes</span>
+			}
+		</span>
+	</span>
+	switch st.Key {
+		case "learning":
+			@viz.Segments(lessonLevel(v))
+		case "due":
+			<span class="chip review shrink-0">à revoir</span>
+		case "mastered":
+			<span class="chip ok shrink-0">maîtrisée</span>
+		case "available":
+			<span class="chip shrink-0">nouvelle</span>
+	}
+}
+
+templ lessonDot(st lessonState) {
+	{{ dot := "grid size-6 shrink-0 place-items-center rounded-full" }}
+	switch st.Key {
+		case "due":
+			<span class={ dot, "text-lilac" } style="background:color-mix(in srgb,var(--lilac) 18%,transparent)">@web.Icon("clock")</span>
+		case "mastered":
+			<span class={ dot, "bg-primary text-primary-foreground" }>@web.Icon("check")</span>
+		case "learning":
+			<span class={ dot, "border border-accent text-accent" }>@web.Icon("pen")</span>
+		case "available":
+			<span class={ dot, "border text-foreground" }>@web.Icon("star")</span>
 		default:
-			<span class="grid size-6 shrink-0 place-items-center rounded-full border text-ink-3" title="Verrouillé">@web.Icon("lock")</span>
+			<span class={ dot, "text-ink-3" }>@web.Icon("lock")</span>
 	}
 }
 

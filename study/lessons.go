@@ -1,6 +1,10 @@
 package study
 
-import "slices"
+import (
+	"math"
+	"slices"
+	"strconv"
+)
 
 // A lessonFilter keeps some of the lessons of the page Cours.
 type lessonFilter struct {
@@ -29,13 +33,16 @@ type lessonsData struct {
 	Filter   string
 	Chapters []lessonChapter
 	Counts   map[string]int // lessons each filter keeps, by key
-	titles   map[string]string
+	Total    int
+	// Closed tells that the gate is closed: no new lesson is started until the cards are done.
+	Closed bool
+	titles map[string]string
 }
 
 // newLessons narrows the chapters to the lessons of the filter, by its key. An unknown key keeps all.
-func newLessons(views []View, chapters []Chapter, filter string) lessonsData {
+func newLessons(views []View, chapters []Chapter, filter string, closed bool) lessonsData {
 	next, why := Next(views)
-	d := lessonsData{Next: next, Why: why, Counts: map[string]int{}, titles: map[string]string{}}
+	d := lessonsData{Next: next, Why: why, Closed: closed, Total: len(views), Counts: map[string]int{}, titles: map[string]string{}}
 	i := slices.IndexFunc(lessonFilters, func(f lessonFilter) bool { return f.Key == filter })
 	if i < 0 {
 		i = 0
@@ -74,3 +81,52 @@ func (d lessonsData) opens(c lessonChapter) bool {
 	}
 	return d.Next != nil && slices.ContainsFunc(c.Views, func(v View) bool { return v.Node.ID == d.Next.Node.ID })
 }
+
+// A lessonState is how a lesson shows in the list. An inert one cannot be opened.
+type lessonState struct {
+	Key, Reason string
+	Inert       bool
+}
+
+// gatedReason is what a new lesson says while the cards come first.
+const gatedReason = "S'ouvre quand les cartes à faire d'abord sont terminées."
+
+func (d lessonsData) state(v View) lessonState {
+	switch {
+	case v.Status == Locked:
+		return lessonState{"locked", "Ses prérequis ne sont pas tous maîtrisés.", true}
+	case d.Closed && v.Status == Available:
+		return lessonState{"gated", gatedReason, true}
+	case v.Due:
+		return lessonState{Key: "due"}
+	case v.Status == Mastered:
+		return lessonState{Key: "mastered"}
+	case v.Status == Learning:
+		return lessonState{Key: "learning"}
+	}
+	return lessonState{Key: "available"}
+}
+
+// gated tells that the next lesson is a new one and the cards come first.
+func (d lessonsData) gated() bool {
+	return d.Closed && d.Next != nil && d.Next.Status == Available
+}
+
+// lessonLevel is the mean level of the skills of a lesson, from 0 to 5.
+func lessonLevel(v View) int { return int(math.Round(float64(v.State.Percent()) / 20)) }
+
+// lessonKnown is how well a lesson mastered is held, from 20 to 85: a lesson with every skill at 4 is pale
+// green, with every skill at 5 it is as green as can be.
+func lessonKnown(v View) int {
+	return 20 + int(math.Round(65*min(1, max(0, float64(v.State.Percent()-80)/20))))
+}
+
+// style gives a lesson mastered its colour, as a deck done has.
+func (d lessonsData) style(v View) string {
+	if d.state(v).Key == "mastered" {
+		return "--k:" + itoa(lessonKnown(v))
+	}
+	return ""
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
