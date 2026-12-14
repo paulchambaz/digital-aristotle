@@ -274,3 +274,26 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   set("chat", false);
 });
+
+// Copy buttons: data-copy is the text, data-copy-url a path of this site.
+document.addEventListener("click", async (e) => {
+  const button = e.target.closest("[data-copy], [data-copy-url]");
+  if (!button) return;
+  const text = button.dataset.copyUrl ? new URL(button.dataset.copyUrl, location.origin).href : button.dataset.copy;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Outside a secure context there is no clipboard API: select and copy by hand.
+    const field = Object.assign(document.createElement("textarea"), { value: text });
+    field.style.cssText = "position:fixed;opacity:0";
+    document.body.append(field);
+    field.select();
+    document.execCommand("copy");
+    field.remove();
+  }
+  const label = button.dataset.label ?? button.textContent;
+  button.dataset.label = label;
+  button.textContent = "Copié";
+  clearTimeout(button.copied);
+  button.copied = setTimeout(() => (button.textContent = label), 1500);
+});
