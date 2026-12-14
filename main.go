@@ -212,6 +212,12 @@ func main() {
 			"study":  func(args []string) error { return studyCommand(args, os.Stdin, os.Stdout) },
 			"invite": func(args []string) error { return inviteCommand(args, os.Stdout) },
 			"course": func(args []string) error { return courseCommand(args, os.Stdout) },
+			// Writes the list of the texts of the site, which a student may have replaced.
+			"strings": func(args []string) error {
+				n, err := web.WriteCatalog(".", "web/ui-catalog.json")
+				fmt.Fprintf(os.Stdout, "%d textes dans web/ui-catalog.json\n", n)
+				return err
+			},
 		}
 		if run, ok := commands[os.Args[1]]; ok {
 			if err := run(os.Args[2:]); err != nil {

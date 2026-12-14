@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/paulchambaz/flash"
 
@@ -45,6 +47,7 @@ type site struct {
 
 	mu     sync.Mutex
 	spaces map[string]*space // by "account/course"
+	tables map[string]uiTable
 }
 
 type space struct {
@@ -66,7 +69,8 @@ func newSite(c config) (*site, error) {
 		Space:   s.dir,
 		Shared:  func(course string) string { return filepath.Join(c.courses, course) },
 		Applied: s.forgetUser,
-		Check:   func(dir string) []string { return builder.Check(dir, c.typst).Problems }})
+		Check:   func(dir string) []string { return builder.Check(dir, c.typst).Problems },
+		Catalog: web.UICatalog})
 	s.accounts.Personalize = s.personalize
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
 	if err != nil {
@@ -117,6 +121,42 @@ func (s *site) space(user, course string) (*space, error) {
 	}
 	s.spaces[key] = sp
 	return sp, nil
+}
+
+// table is the texts of the interface that a student replaced in their copy of a course, read
+// again when the file changes.
+func (s *site) table(user, course string) map[string]string {
+	if !s.personalize.Customized(user, course) {
+		return nil
+	}
+	file := filepath.Join(s.personalize.Dir(user, course), "ui.json")
+	info, err := os.Stat(file)
+	if err != nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if hit, ok := s.tables[file]; ok && hit.at.Equal(info.ModTime()) {
+		return hit.table
+	}
+	var table map[string]string
+	if data, err := os.ReadFile(file); err == nil {
+		if problems := personalize.CheckStrings(data, web.UICatalog); len(problems) > 0 {
+			log.Printf("ui.json of %s/%s: %s", user, course, problems[0])
+		} else if err := json.Unmarshal(data, &table); err != nil {
+			table = nil
+		}
+	}
+	if s.tables == nil {
+		s.tables = map[string]uiTable{}
+	}
+	s.tables[file] = uiTable{info.ModTime(), table}
+	return table
+}
+
+type uiTable struct {
+	at    time.Time
+	table map[string]string
 }
 
 // forgetUser drops the space of one student, whose copy of a course changed.
@@ -259,7 +299,8 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 	ctx := web.With(r.Context(), base, name, u.Name, u.Admin)
 	ctx = web.Titled(ctx, courses[i].Title)
 	r = r.WithContext(web.At(ctx, r.URL.Path))
-	http.StripPrefix(base, sp.handler).ServeHTTP(w, r)
+	// A student who asked for the texts of the interface to be changed has them in their copy.
+	web.Interface(http.StripPrefix(base, sp.handler), func(*http.Request) map[string]string { return s.table(u.Name, name) }).ServeHTTP(w, r)
 }
 
 func (s *site) handler() http.Handler {

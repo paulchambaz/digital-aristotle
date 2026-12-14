@@ -44,3 +44,7 @@ login-docker:
 
 clean:
   rm -rf target
+
+# Write the list of the texts of the site again, after the templates changed.
+strings:
+  go run . strings
