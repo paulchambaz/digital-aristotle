@@ -348,3 +348,17 @@ func TestHealth(t *testing.T) {
 	_ = s.accounts.Store.Close()
 	b.do("GET", "/health", nil, 503)
 }
+
+func TestCardsNeedNoClaude(t *testing.T) {
+	s, visit := newTestSite(t, t.TempDir())
+	s.claude.Bin = "/nonexistent/claude"
+	b := visit()
+	code, err := s.accounts.Store.Invite(false, []string{"latin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.do("POST", "/signup", signup("lea", code), 200)
+	b.do("GET", "/c/latin/cards", nil, 200)
+	b.do("GET", "/c/latin/", nil, 200)
+	b.do("GET", "/c/latin/cards/nothing", nil, 404)
+}

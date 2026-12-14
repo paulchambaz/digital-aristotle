@@ -3,6 +3,7 @@ package cards
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"crypto/sha256"
 	"digital-aristotle/web"
 	"errors"
@@ -18,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/paulchambaz/flash"
@@ -468,7 +470,9 @@ func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	grade, err := s.grader.Grade(r.Context(), card.Concept, card.Reference, answer)
+	ctx, stop := context.WithTimeout(r.Context(), 30*time.Second)
+	defer stop()
+	grade, err := s.grader.Grade(ctx, card.Concept, card.Reference, answer)
 	if err != nil {
 		slog.Warn(fmt.Sprintf("cards: grade: %v", err))
 		render(w, r, http.StatusBadGateway, questionPage(question{Name: s.Name(deck), Deck: deck, Card: card, Answer: answer, Error: "Le correcteur ne répond pas : rien n'est enregistré, ta réponse est gardée. Réessaie.", Tally: s.withBoard(s.tally(deck, 1), deck, card.ID)}))

@@ -3,6 +3,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"embed"
 	"errors"
 	"flag"
@@ -13,9 +14,11 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/a-h/templ"
@@ -276,6 +279,24 @@ func main() {
 		log.Fatal(err)
 	}
 	server := &http.Server{Addr: *addr, Handler: localOnly(strings.Split(*hosts, ","), site.handler()), ReadHeaderTimeout: 10 * time.Second}
+	// An update stops the site with a signal: what is being answered is finished, then the databases are closed.
+	stop, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		<-stop.Done()
+		ctx, done := context.WithTimeout(context.Background(), 10*time.Second)
+		defer done()
+		if err := server.Shutdown(ctx); err != nil {
+			slog.Warn(fmt.Sprintf("shutdown: %v", err))
+		}
+	}()
 	slog.Info(fmt.Sprintf("listening on http://%s", *addr))
-	log.Fatal(server.ListenAndServe())
+	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+	<-finished
+	site.close()
+	slog.Info("stopped")
 }
