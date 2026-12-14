@@ -370,9 +370,11 @@ func TestStatusPage(t *testing.T) {
 	code, _ := s.accounts.Store.Invite(true, nil)
 	b.do("POST", "/signup", signup("paul", code), 200)
 	b.do("GET", "/admin/status", nil, 200, "Correcteur des cartes", "ne répond pas", "Dernière sauvegarde", "Espace disque")
+	b.do("POST", "/admin/backup", url.Values{}, 200)
 	code, _ = s.accounts.Store.Invite(false, nil)
 	other.do("POST", "/signup", signup("lea", code), 200)
 	other.do("GET", "/admin/status", nil, 403)
+	other.do("POST", "/admin/backup", url.Values{}, 403)
 }
 
 func TestPrivacyPage(t *testing.T) {

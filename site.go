@@ -85,6 +85,7 @@ func newSite(c config) (*site, error) {
 	s.accounts.Personalize = s.personalize
 	s.accounts.Connected = s.connected
 	s.accounts.Status = s.status
+	s.accounts.Backup = func(w io.Writer) error { return backup.Create(s.data, w) }
 	s.accounts.Removed = s.removeUser
 	s.accounts.Onboarding = c.onboarding
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")

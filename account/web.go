@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 
@@ -36,6 +38,8 @@ type Web struct {
 	Removed func(name string) error
 	// Status, if set, lists what an administrator should know about the health of the site.
 	Status func(ctx context.Context, u User) []StatusLine
+	// Backup, if set, writes an archive of the data.
+	Backup func(w io.Writer) error
 	// Connected, if set, tells whether the Claude account of a student is signed in.
 	Connected func(ctx context.Context, user string) error
 	// Personalize, if set, lets the students change their copy of a course.
@@ -429,6 +433,17 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}))
 	}
 
+	post("POST /admin/backup", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
+		if a.Backup == nil {
+			web.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/gzip")
+		w.Header().Set("Content-Disposition", `attachment; filename="aristotle-`+time.Now().Format("20060102-150405")+`.tar.gz"`)
+		if err := a.Backup(w); err != nil {
+			slog.Error("backup", "err", err) // the download is already begun: it ends broken
+		}
+	}))
 	mux.HandleFunc("GET /admin/status", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
 		var lines []StatusLine
 		if a.Status != nil {
