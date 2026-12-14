@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -50,5 +51,26 @@ func TestConfinedArgs(t *testing.T) {
 	}
 	if strings.Contains(shut, "Bash") {
 		t.Error("a shell for a confined request:", shut)
+	}
+}
+
+func TestModelChoice(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "model")
+	m := NewModel(path, "")
+	if err := m.Set("gpt-4"); err == nil {
+		t.Fatal("unknown model accepted")
+	}
+	if err := m.Set("claude-haiku-5-5"); err != nil {
+		t.Fatal(err)
+	}
+	if got := NewModel(path, "").ID(); got != "claude-haiku-5-5" {
+		t.Fatal("not kept:", got)
+	}
+	args := Client{Model: m}.args(Request{})
+	if !slices.Contains(args, "claude-haiku-5-5") {
+		t.Fatal(args)
+	}
+	if slices.Contains((Client{}).args(Request{}), "--model") {
+		t.Fatal("model asked without a choice")
 	}
 }

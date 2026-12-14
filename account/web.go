@@ -348,6 +348,13 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			}
 			http.Redirect(w, r, "/account?checking=1#claude", http.StatusSeeOther)
 		}))
+		post("POST /account/claude/model", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+			if err := a.Claude.Client.Model.Set(r.PostFormValue("model")); err != nil {
+				a.showAccount(w, r, u, accountNotes{Problem: err.Error()}, http.StatusBadRequest)
+				return
+			}
+			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
+		}))
 		post("POST /account/claude/cancel", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 			a.Claude.Cancel()
 			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
@@ -489,6 +496,7 @@ func (a *Web) customData(u User, c Course, allowed bool) (customData, error) {
 }
 
 type claudeData struct {
+	Model     string
 	Status    claude.Status
 	StatusErr string
 	Login     claude.Login
@@ -496,7 +504,7 @@ type claudeData struct {
 }
 
 func (a *Web) claudeData(ctx context.Context, notes accountNotes) *claudeData {
-	d := &claudeData{Login: a.Claude.State(), Notes: notes}
+	d := &claudeData{Login: a.Claude.State(), Notes: notes, Model: a.Claude.Client.Model.ID()}
 	status, err := a.Claude.Client.Status(ctx)
 	if err != nil {
 		log.Printf("account: claude status: %v", err)

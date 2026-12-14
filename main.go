@@ -22,6 +22,7 @@ import (
 
 	"digital-aristotle/cards"
 	"digital-aristotle/chat"
+	"digital-aristotle/claude"
 	"digital-aristotle/exam"
 	"digital-aristotle/home"
 	"digital-aristotle/study"
@@ -233,7 +234,7 @@ func main() {
 	courses := flag.String("courses", "courses", "directory of the courses")
 	hosts := flag.String("hosts", "localhost,127.0.0.1,::1", "accepted Host names, comma separated")
 	flag.StringVar(&c.claude.Bin, "claude", "claude", "Claude Code executable")
-	flag.StringVar(&c.claude.Model, "model", "", "Claude model, empty for the CLI default")
+	model := flag.String("model", "", "Claude model at the first start, empty for the CLI default (then chosen on the account page)")
 	flag.StringVar(&c.typst, "typst", "typst", "typst executable, compiling the sheets")
 	flag.StringVar(&c.scanimage, "scanimage", "scanimage", "scanimage executable, scanning exam copies")
 	flag.StringVar(&c.whisper, "whisper-url", os.Getenv("WHISPER_URL"), "whisper-server address, writing down what the student says (default: $WHISPER_URL, empty: no voice)")
@@ -246,6 +247,7 @@ func main() {
 	if c.data, err = filepath.Abs(*data); err != nil {
 		log.Fatal(err)
 	}
+	c.claude.Model = claude.NewModel(filepath.Join(c.data, "claude-model"), *model)
 	if c.courses, err = filepath.Abs(*courses); err != nil {
 		log.Fatal(err)
 	}
