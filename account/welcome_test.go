@@ -152,3 +152,45 @@ esac
 		t.Fatal(rec.Code, rec.Body)
 	}
 }
+
+func TestSkipForTests(t *testing.T) {
+	s := open(t)
+	for name, admin := range map[string]int{"paul": 1, "eve": 0} {
+		if _, err := s.db.Exec(`INSERT INTO user VALUES (?, x'00', x'00', ?)`, name, admin); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bin := claudeBin(t, "", false)
+	a := &Web{Store: s, Onboarding: true, Courses: func() ([]Course, error) { return nil, nil },
+		Claude:    &claude.Connections{For: func(string) claude.Client { return claude.Client{Bin: bin, Home: t.TempDir()} }},
+		Connected: func(context.Context, string) error { return claude.ErrNotConnected }}
+	mux := http.NewServeMux()
+	a.Mount(mux)
+	do := func(user, method, path string) *httptest.ResponseRecorder {
+		token, _ := s.Start(user)
+		req := httptest.NewRequest(method, path, nil)
+		req.AddCookie(&http.Cookie{Name: cookie, Value: token})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	if body := do("paul", "GET", "/bienvenue/step/3").Body.String(); !strings.Contains(body, "Passer, pour tester") {
+		t.Fatal("no way to skip for an administrator")
+	}
+	if body := do("eve", "GET", "/bienvenue/step/3").Body.String(); strings.Contains(body, "Passer, pour tester") {
+		t.Fatal("a student may skip")
+	}
+	if rec := do("eve", "POST", "/bienvenue/skip"); rec.Code != http.StatusForbidden || s.Onboarded("eve") {
+		t.Fatal(rec.Code)
+	}
+	if rec := do("paul", "POST", "/bienvenue/skip"); rec.Code != http.StatusSeeOther || !s.Onboarded("paul") {
+		t.Fatal(rec.Code)
+	}
+	// Past the tour, and the line at the top still says the account is not connected.
+	if rec := do("paul", "GET", "/"); rec.Code != http.StatusOK {
+		t.Fatal(rec.Code)
+	}
+	if body := do("paul", "GET", "/account/claude/banner").Body.String(); !strings.Contains(body, "pas connecté") {
+		t.Fatal("no banner:", body)
+	}
+}

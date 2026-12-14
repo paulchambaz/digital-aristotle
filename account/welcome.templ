@@ -178,8 +178,13 @@ templ connectBox(d welcomeData) {
 				<form hx-post="/bienvenue/claude/login" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/login">
 					<button class="cta" type="submit">Connecter mon compte Claude</button>
 				</form>
-				<p>
+				<p class="flex flex-wrap gap-3">
 					@stepLink(2, "Retour", false)
+					if d.Admin {
+						<form method="post" action="/bienvenue/skip">
+							<button class="ghost" type="submit">Passer, pour tester</button>
+						</form>
+					}
 				</p>
 		}
 	</div>
