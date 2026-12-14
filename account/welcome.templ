@@ -164,9 +164,6 @@ templ connectBox(d welcomeData) {
 						</form>
 					</li>
 				</ol>
-				<form hx-post="/bienvenue/claude/cancel" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/cancel">
-					<button class="ghost" type="submit">Annuler</button>
-				</form>
 			default:
 				<div hidden data-react="shy"></div>
 				if d.Claude.Login.Error != "" {
@@ -183,6 +180,11 @@ templ connectBox(d welcomeData) {
 			<div class="flex flex-wrap gap-3">
 				if d.Claude != nil && !d.Claude.Login.Running {
 					@stepLink(2, "Retour", false)
+				}
+				if d.Claude != nil && d.Claude.Login.Running && d.Claude.Login.URL != "" {
+					<form hx-post="/bienvenue/claude/cancel" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/cancel">
+						<button class="ghost" type="submit">Annuler</button>
+					</form>
 				}
 				<form method="post" action="/bienvenue/skip">
 					<button class="ghost" type="submit">Passer</button>
