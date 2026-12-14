@@ -199,6 +199,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .navlink[aria-current="page"] { background: var(--tonal); color: var(--foreground); box-shadow: inset 0 0 0 2px var(--primary-edge); }
   /* the bar of a course lines up with the column of the page: the labels come back as the room does */
   .compact .navlink { @apply px-2.5; }
+  .acct .navlink span { text-transform: capitalize; }
   .compact nav:not(.acct) .navlink > span { @apply hidden xl:inline; }
   .compact .acct .navlink > span { @apply hidden 2xl:inline; }
   .topbar-in:not(.compact) .brand > span { @apply hidden sm:inline; }
