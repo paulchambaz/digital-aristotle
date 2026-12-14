@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"digital-aristotle/claude"
+	"digital-aristotle/personalize"
 	"digital-aristotle/voice"
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/button"
@@ -279,6 +280,12 @@ templ accountPage(d accountData) {
 				<button class="cta self-start" type="submit">Enregistrer</button>
 			</form>
 		}
+		if len(d.Custom) > 0 {
+			<h2 class="-mb-2 mt-4 text-center text-2xl font-extrabold">Personnaliser mes cours</h2>
+			for _, c := range d.Custom {
+				@customCard(c)
+			}
+		}
 		if d.Claude != nil {
 			@claudeCard(d.Claude)
 		}
@@ -332,6 +339,100 @@ func details(s claude.Status) string {
 		parts = append(parts, "valable jusqu'au "+s.Expires.Local().Format("02/01/2006"))
 	}
 	return strings.Join(parts, ", ")
+}
+
+func since(t time.Time) string {
+	m := int(time.Since(t).Minutes())
+	if m < 1 {
+		return "depuis moins d'une minute"
+	}
+	return "depuis " + strconv.Itoa(m) + " min"
+}
+
+// customCard is the copy of one course: what to ask, what was asked, how to go back.
+templ customCard(d customData) {
+	<section
+		id={ "cours-" + d.Course.Name }
+		class="card flex scroll-mt-24 flex-col gap-4"
+		if d.State.Running {
+			hx-get={ "/account/course/" + d.Course.Name }
+			hx-trigger="every 3s"
+			hx-swap="outerHTML"
+		}
+	>
+		<div class="flex flex-wrap items-center gap-2">
+			<h2 class="text-xl font-extrabold">{ d.Course.Title }</h2>
+			if d.Customized {
+				<span class="chip gold">personnalisé</span>
+			}
+		</div>
+		if d.Problem != "" {
+			<p class="verdict no !text-base" role="alert">{ d.Problem }</p>
+		}
+		switch {
+			case d.State.Running:
+				<p class="wait text-ink-2" role="status">Claude travaille sur ton cours { since(d.State.Started) }. Cela prend en général quelques minutes, la page se met à jour seule.</p>
+			case !d.Allowed:
+				<p class="text-ink-2">Un administrateur doit t'autoriser à personnaliser tes cours.</p>
+			default:
+				if d.State.Error != "" {
+					<p class="text-destructive" role="alert">{ d.State.Error }</p>
+				}
+				if d.State.Note != "" {
+					<p class="text-ink-2">{ d.State.Note }</p>
+				}
+				<div class="rounded-2xl p-4 text-sm" style="background:color-mix(in srgb, var(--gold) 16%, var(--surface)); border:2.5px solid var(--gold)">
+					<p class="font-extrabold">Attention</p>
+					<ul class="mt-1 list-disc pl-5 text-ink-2">
+						<li>Claude modifie ta copie du cours, jamais celle des autres.</li>
+						<li>Ta progression, tes cartes et tes examens sont gardés.</li>
+						<li>La méthode ne change pas : le tuteur te fait toujours chercher, les examens restent chronométrés.</li>
+						<li>Une correction apportée plus tard au cours d'origine n'arrive pas dans ta copie.</li>
+						<li>Tu peux annuler la dernière modification, ou tout remettre à zéro.</li>
+					</ul>
+				</div>
+				<form method="post" action={ "/account/course/" + d.Course.Name + "/customize" } class="flex flex-col gap-3">
+					<label class="flex flex-col gap-2">
+						<span class="font-bold">Que veux-tu changer ?</span>
+						<textarea class="input min-h-24" name="request" maxlength={ strconv.Itoa(personalize.MaxRequest) } required placeholder="Par exemple : mets l'interface en latin. Ou : explique avec plus d'exemples, et sois plus strict."></textarea>
+					</label>
+					<button class="cta self-start" type="submit">Modifier mon cours</button>
+				</form>
+		}
+		if len(d.History) > 0 {
+			<div>
+				<h3 class="mb-2 font-bold">Modifications</h3>
+				<ol class="flex flex-col gap-2">
+					for i := len(d.History) - 1; i >= 0; i-- {
+						<li class="tile text-sm">
+							<p class="font-semibold">{ d.History[i].Time.Local().Format("02/01/2006 15:04") } · { d.History[i].Request }</p>
+							<p class="mt-1 text-ink-2">{ d.History[i].Summary }</p>
+							<p class="mt-1 text-ink-3">{ plural(len(d.History[i].Files), "fichier changé", "fichiers changés") }</p>
+						</li>
+					}
+				</ol>
+			</div>
+		}
+		if d.Customized && !d.State.Running {
+			<div class="flex flex-wrap gap-3 border-t-2 border-line pt-4">
+				if len(d.History) > 0 {
+					<form method="post" action={ "/account/course/" + d.Course.Name + "/undo" } data-confirm="Annuler la dernière modification ?">
+						<button class="ghost" type="submit">Annuler la dernière modification</button>
+					</form>
+				}
+				<form method="post" action={ "/account/course/" + d.Course.Name + "/reset" } data-confirm="Remettre le cours d'origine ? Toutes tes modifications seront perdues. Ta progression est conservée.">
+					<button class="ghost" type="submit">Remettre le cours d'origine</button>
+				</form>
+			</div>
+		}
+	</section>
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return strconv.Itoa(n) + " " + many
 }
 
 templ claudeCard(d *claudeData) {
@@ -446,6 +547,10 @@ templ adminPage(d adminData) {
 						</p>
 						if !m.User.Admin {
 							@boxes(d.Courses, m.Courses, false)
+							<label class="check">
+								<input type="checkbox" name="customize" value="1" checked?={ m.Custom }/>
+								Peut personnaliser ses cours avec Claude
+							</label>
 							@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantSecondary, Size: button.SizeSm, Class: "self-start"}) {
 								Enregistrer
 							}

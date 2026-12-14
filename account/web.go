@@ -12,6 +12,7 @@ import (
 	"github.com/a-h/templ"
 
 	"digital-aristotle/claude"
+	"digital-aristotle/personalize"
 	"digital-aristotle/web"
 )
 
@@ -28,6 +29,8 @@ type Web struct {
 	Created func(User) error
 	// Claude, if set, is the connection of the server to Claude Code, shown to the administrators.
 	Claude *claude.Connection
+	// Personalize, if set, lets the students allowed to change their copy of a course.
+	Personalize *personalize.Service
 }
 
 // User returns who sends the request.
@@ -240,6 +243,67 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		http.Redirect(w, r, "/account?saved=sessions#securite", http.StatusSeeOther)
 	}))
 
+	if a.Personalize != nil {
+		// What the student may change is their own copy of a course they can open.
+		course := func(next func(http.ResponseWriter, *http.Request, User, Course)) http.HandlerFunc {
+			return a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+				open, err := a.Open(u)
+				if err != nil {
+					fail(w, err)
+					return
+				}
+				i := slices.IndexFunc(open, func(c Course) bool { return c.Name == r.PathValue("course") })
+				if i < 0 {
+					http.NotFound(w, r)
+					return
+				}
+				next(w, r, u, open[i])
+			})
+		}
+		customize := func(w http.ResponseWriter, r *http.Request, u User, c Course, do func() error) {
+			allowed, err := a.Store.CanCustomize(u)
+			if err == nil && !allowed {
+				err = personalize.Refused
+			}
+			if err == nil {
+				err = do()
+			}
+			if errors.Is(err, personalize.Refused) {
+				reason := "Un administrateur doit d'abord t'autoriser à personnaliser tes cours."
+				if allowed {
+					reason = personalize.Reason(err)
+				}
+				a.showAccount(w, r, u, accountNotes{Problem: reason, Course: c.Name}, http.StatusForbidden)
+				return
+			}
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			http.Redirect(w, r, "/account?checking="+c.Name+"#cours-"+c.Name, http.StatusSeeOther)
+		}
+		mux.HandleFunc("GET /account/course/{course}", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+			allowed, err := a.Store.CanCustomize(u)
+			if err == nil {
+				var d customData
+				if d, err = a.customData(u, c, allowed); err == nil {
+					render(w, r, http.StatusOK, customCard(d))
+					return
+				}
+			}
+			fail(w, err)
+		}))
+		post("POST /account/course/{course}/customize", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+			customize(w, r, u, c, func() error { return a.Personalize.Start(u.Name, c.Name, r.PostFormValue("request")) })
+		}))
+		post("POST /account/course/{course}/undo", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+			customize(w, r, u, c, func() error { return a.Personalize.Undo(u.Name, c.Name) })
+		}))
+		post("POST /account/course/{course}/reset", course(func(w http.ResponseWriter, r *http.Request, u User, c Course) {
+			customize(w, r, u, c, func() error { return a.Personalize.Reset(u.Name, c.Name) })
+		}))
+	}
+
 	// The account of Claude Code is the server's, so only an administrator sees it.
 	if a.Claude != nil {
 		mux.HandleFunc("GET /account/claude", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
@@ -290,6 +354,10 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			fail(w, err)
 			return
 		}
+		if err := a.Store.SetCanCustomize(r.PostFormValue("user"), r.PostForm.Has("customize")); err != nil {
+			fail(w, err)
+			return
+		}
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	}))
 	post("POST /admin/invite", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
@@ -312,6 +380,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 type member struct {
 	User    User
 	Courses map[string]bool
+	Custom  bool // may ask Claude to change their courses
 }
 
 type adminData struct {
@@ -340,6 +409,9 @@ func (a *Web) adminData() (adminData, error) {
 			return d, err
 		}
 		m := member{User: u, Courses: map[string]bool{}}
+		if m.Custom, err = a.Store.CanCustomize(u); err != nil {
+			return d, err
+		}
 		for _, c := range open {
 			m.Courses[c.Name] = true
 		}
@@ -365,6 +437,7 @@ func fail(w http.ResponseWriter, err error) {
 
 // accountNotes is what the page of the account has to say besides the settings.
 type accountNotes struct {
+	Course    string // the course the problem is about
 	Saved     string // the section just saved
 	Problem   string
 	Checking  bool // a sign-in is being followed: the card refreshes itself
@@ -378,6 +451,24 @@ type accountData struct {
 	Courses []Course
 	Notes   accountNotes
 	Claude  *claudeData // for an administrator
+	Custom  []customData
+}
+
+// customData is what the student sees of the copy of one course.
+type customData struct {
+	Course     Course
+	Allowed    bool
+	Customized bool
+	State      personalize.State
+	History    []personalize.Entry
+	Problem    string
+}
+
+func (a *Web) customData(u User, c Course, allowed bool) (customData, error) {
+	d := customData{Course: c, Allowed: allowed, Customized: a.Personalize.Customized(u.Name, c.Name), State: a.Personalize.State(u.Name, c.Name)}
+	var err error
+	d.History, err = a.Personalize.History(u.Name, c.Name)
+	return d, err
 }
 
 type claudeData struct {
@@ -410,6 +501,24 @@ func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes 
 		return
 	}
 	d := accountData{User: u, Prefs: prefs, Courses: courses, Notes: notes}
+	if a.Personalize != nil {
+		allowed, err := a.Store.CanCustomize(u)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		for _, c := range courses {
+			cd, err := a.customData(u, c, allowed)
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			if c.Name == notes.Course {
+				cd.Problem = notes.Problem
+			}
+			d.Custom = append(d.Custom, cd)
+		}
+	}
 	if u.Admin && a.Claude != nil {
 		d.Claude = a.claudeData(r.Context(), notes)
 	}

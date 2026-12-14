@@ -20,6 +20,7 @@ import (
 	"digital-aristotle/builder"
 	"digital-aristotle/cards"
 	"digital-aristotle/claude"
+	"digital-aristotle/personalize"
 	"digital-aristotle/study"
 	"digital-aristotle/tutor"
 	"digital-aristotle/voice"
@@ -38,8 +39,9 @@ type config struct {
 // is a space: its own directory, services and pages.
 type site struct {
 	config
-	accounts *account.Web
-	builder  *builder.Service
+	accounts    *account.Web
+	builder     *builder.Service
+	personalize *personalize.Service
 
 	mu     sync.Mutex
 	spaces map[string]*space // by "account/course"
@@ -60,6 +62,12 @@ func newSite(c config) (*site, error) {
 	}
 	s := &site{config: c, spaces: map[string]*space{}}
 	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt, Claude: &claude.Connection{Client: c.claude}}
+	s.personalize = personalize.New(personalize.Config{Claude: c.claude,
+		Space:   s.dir,
+		Shared:  func(course string) string { return filepath.Join(c.courses, course) },
+		Applied: s.forgetUser,
+		Check:   func(dir string) []string { return builder.Check(dir, c.typst).Problems }})
+	s.accounts.Personalize = s.personalize
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
 	if err != nil {
 		return nil, err
@@ -103,12 +111,19 @@ func (s *site) space(user, course string) (*space, error) {
 	if sp := s.spaces[key]; sp != nil {
 		return sp, nil
 	}
-	sp, err := s.open(user, s.dir(user, course), filepath.Join(s.courses, course))
+	sp, err := s.open(user, s.dir(user, course), s.personalize.Dir(user, course))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", key, err)
 	}
 	s.spaces[key] = sp
 	return sp, nil
+}
+
+// forgetUser drops the space of one student, whose copy of a course changed.
+func (s *site) forgetUser(user, course string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.spaces, user+"/"+course)
 }
 
 // forget drops the spaces of a course that changed, to read it again. They are

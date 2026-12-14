@@ -1,4 +1,4 @@
-package personalize
+package personalize_test
 
 import (
 	"context"
@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"digital-aristotle/builder"
 	"digital-aristotle/claude"
+	. "digital-aristotle/personalize"
 )
 
 // agent is Claude: it runs what the test gives it in the folder it is asked to work in.
@@ -66,7 +68,7 @@ func world(t *testing.T, a *agent) (*Service, *[]string) {
 		}
 	}
 	var applied []string
-	s := New(Config{Claude: a, Typst: typst,
+	s := New(Config{Claude: a, Check: func(dir string) []string { return builder.Check(dir, typst).Problems },
 		Space:   func(user, course string) string { return filepath.Join(root, "users", user, course) },
 		Shared:  func(course string) string { return filepath.Join(root, "courses", course) },
 		Applied: func(user, course string) { applied = append(applied, user+"/"+course) },
@@ -128,7 +130,9 @@ func TestCustomize(t *testing.T) {
 		t.Error("the catalog stayed in the course")
 	}
 	// A second change, then undo twice: the original course is back.
-	a.work = func(dir string) error { return os.WriteFile(filepath.Join(dir, "consignes.md"), []byte("Un cours en latin.\n"), 0o600) }
+	a.work = func(dir string) error {
+		return os.WriteFile(filepath.Join(dir, "consignes.md"), []byte("Un cours en latin.\n"), 0o600)
+	}
 	if err := s.Start("paul", "essai", "plus de latin"); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +169,7 @@ func TestBroken(t *testing.T) {
 	if st.Error == "" || !strings.Contains(st.Error, "casserait") {
 		t.Fatal(st)
 	}
-	if len(a.reqs) != attempts || !strings.Contains(a.reqs[1].Prompt, "deux") {
+	if len(a.reqs) != 2 || !strings.Contains(a.reqs[1].Prompt, "deux") {
 		t.Fatalf("the second attempt was not told what was wrong: %+v", a.reqs)
 	}
 	if s.Customized("paul", "essai") || len(*applied) != 0 {

@@ -1,6 +1,8 @@
 package account
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"net/url"
 	"slices"
@@ -211,6 +213,26 @@ func (s *Store) SetPreferences(name string, p Preferences) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// CanCustomize reports whether a user may ask Claude to change their courses: administrators
+// always, the others when an administrator allowed it, because it is paid by the server.
+func (s *Store) CanCustomize(u User) (bool, error) {
+	if u.Admin {
+		return true, nil
+	}
+	var value string
+	err := s.db.QueryRow(`SELECT value FROM preference WHERE user = ? AND key = 'can_customize'`, u.Name).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return value == "yes", err
+}
+
+// SetCanCustomize allows or forbids it.
+func (s *Store) SetCanCustomize(name string, allowed bool) error {
+	_, err := s.db.Exec(`INSERT INTO preference VALUES (?, 'can_customize', ?) ON CONFLICT(user, key) DO UPDATE SET value = excluded.value`, name, yesno(allowed))
+	return err
 }
 
 // EndOthers ends every session of the user but the one of token.

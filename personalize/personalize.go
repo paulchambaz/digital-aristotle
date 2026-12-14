@@ -20,7 +20,6 @@ import (
 	"sync"
 	"time"
 
-	"digital-aristotle/builder"
 	"digital-aristotle/claude"
 	"digital-aristotle/study"
 )
@@ -68,12 +67,13 @@ type State struct {
 // Config of a Service.
 type Config struct {
 	Claude Asker
-	Typst  string
 	// Space is the directory of what a student does in a course; Shared the course everybody reads.
 	Space  func(user, course string) string
 	Shared func(course string) string
 	// Applied is told when the course of a student changed, to read it again.
 	Applied func(user, course string)
+	// Check tells what keeps a course from being studied, as builder.Check does.
+	Check func(dir string) []string
 	// Catalog is the list of the texts of the site, for a request about the interface.
 	Catalog []byte
 	// Instructions is what Claude is told about the copy, see DefaultInstructions.
@@ -306,8 +306,7 @@ func (s *Service) check(next string, original study.Graph, catalog []byte) ([]st
 	if size > maxBytes {
 		problems = append(problems, "le cours est devenu trop gros")
 	}
-	report := builder.Check(next, s.Typst)
-	problems = append(problems, report.Problems...)
+	problems = append(problems, s.Config.Check(next)...)
 	if graph, err := study.LoadGraph(next); err == nil {
 		for _, n := range original.Nodes {
 			if _, ok := graph.Node(n.ID); !ok {

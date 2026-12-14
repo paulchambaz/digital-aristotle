@@ -1,12 +1,18 @@
 package account
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"digital-aristotle/claude"
+	"digital-aristotle/personalize"
 )
 
 func open(t *testing.T) *Store {
@@ -123,5 +129,78 @@ func TestApply(t *testing.T) {
 	}
 	if err := p.Apply("nope", nil); err == nil {
 		t.Error("unknown section accepted")
+	}
+}
+
+type nobody struct{}
+
+func (nobody) Ask(_ context.Context, req claude.Request, _ func(string)) (claude.Reply, error) {
+	return claude.Reply{Text: "ok"}, os.WriteFile(filepath.Join(req.Dir, "tuteur.md"), []byte("strict"), 0o600)
+}
+
+func TestCustomizeRoutes(t *testing.T) {
+	s := open(t)
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "courses", "latin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "courses", "latin", "graph.json"), []byte(`{"nodes":[{"id":"a","title":"A","source":"x:1-2"}]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []string{"paul", "eve"} {
+		if _, err := s.db.Exec(`INSERT INTO user VALUES (?, x'00', x'00', 0)`, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetAccess("paul", []string{"latin"}); err != nil {
+		t.Fatal(err)
+	}
+	svc := personalize.New(personalize.Config{Claude: nobody{},
+		Space:   func(u, c string) string { return filepath.Join(root, "users", u, c) },
+		Shared:  func(c string) string { return filepath.Join(root, "courses", c) },
+		Applied: func(string, string) {},
+		Check:   func(string) []string { return nil }})
+	t.Cleanup(svc.Close)
+	a := &Web{Store: s, Courses: func() ([]Course, error) { return []Course{{"latin", "Latin"}}, nil }, Personalize: svc}
+	mux := http.NewServeMux()
+	a.Mount(mux)
+	do := func(user, method, path string, form url.Values) *httptest.ResponseRecorder {
+		token, _ := s.Start(user)
+		req := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: cookie, Value: token})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	ask := url.Values{"request": {"sois plus strict"}}
+	// Not allowed by an administrator yet.
+	if rec := do("paul", "POST", "/account/course/latin/customize", ask); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "administrateur") {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	// Allowed, but a course that is not theirs is not found.
+	if err := s.SetCanCustomize("paul", true); err != nil {
+		t.Fatal(err)
+	}
+	if rec := do("eve", "POST", "/account/course/latin/customize", ask); rec.Code != http.StatusNotFound {
+		t.Fatal("a course that is not open:", rec.Code)
+	}
+	if rec := do("paul", "POST", "/account/course/latin/customize", ask); rec.Code != http.StatusSeeOther {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	for range 100 {
+		if !svc.State("paul", "latin").Running {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !svc.Customized("paul", "latin") {
+		t.Fatal("no copy:", svc.State("paul", "latin"))
+	}
+	if body := do("paul", "GET", "/account", nil).Body.String(); !strings.Contains(body, "personnalisé") || !strings.Contains(body, "sois plus strict") || !strings.Contains(body, "Remettre le cours d'origine") {
+		t.Fatal(body)
+	}
+	if rec := do("paul", "POST", "/account/course/latin/reset", nil); rec.Code != http.StatusSeeOther || svc.Customized("paul", "latin") {
+		t.Fatal(rec.Code)
 	}
 }

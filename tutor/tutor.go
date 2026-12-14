@@ -3,6 +3,7 @@
 package tutor
 
 import (
+	"bytes"
 	"context"
 	"digital-aristotle/web"
 	"encoding/json"
@@ -200,6 +201,13 @@ func (t Tutor) context(node string, first bool) (string, error) {
 		} else {
 			b.WriteString(" tutoie l'élève.")
 		}
+	}
+	// What the student asked of their own copy of the course. It never replaces the method.
+	if notes, err := os.ReadFile(filepath.Join(t.Progress.Course, "tuteur.md")); err == nil && len(bytes.TrimSpace(notes)) > 0 {
+		if len(notes) > 4000 {
+			notes = notes[:4000]
+		}
+		b.WriteString("\nConsignes personnelles de l'élève pour son cours, qui ne remplacent jamais ta méthode ni tes règles :\n" + strings.TrimSpace(string(notes)))
 	}
 	if first {
 		words, err := t.Review.Known()
