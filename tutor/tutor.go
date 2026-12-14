@@ -20,6 +20,7 @@ import (
 	"digital-aristotle/cards"
 	"digital-aristotle/chat"
 	"digital-aristotle/study"
+	"digital-aristotle/voice"
 )
 
 // Agent is the name of the tutor agent.
@@ -34,6 +35,8 @@ type Tutor struct {
 	Review   *cards.Service
 	Progress *study.Progress
 	Command  string // the study command given to Claude, see WriteCommand
+	// Voice, if set, lets the student dictate: it is the Whisper server that writes down what is said.
+	Voice *voice.Client
 }
 
 // WriteCommand writes <data>/bin/study, which runs exe on this data and course.
@@ -104,6 +107,9 @@ func (t Tutor) Chat(a chat.Agent) chat.Agent {
 		{Label: "Je m'arrête", Say: "enregistre, je m'arrête pour aujourd'hui", Hint: "Enregistre et termine la séance"},
 	}
 	a.Speaker = "Aristote"
+	if t.Voice != nil {
+		a.Voice = "/voice"
+	}
 	a.System = t.system
 	a.Context = t.context
 	return a
@@ -200,6 +206,9 @@ func (t Tutor) context(node string, first bool) (string, error) {
 
 // Mount adds /tutor, which leads to the node to work on, and the page of each node.
 func (t Tutor) Mount(mux *http.ServeMux, chats *chat.Service) {
+	if t.Voice != nil {
+		mux.Handle("POST /voice", voice.Handler(*t.Voice, t.vocabulary))
+	}
 	mux.HandleFunc("GET /tutor", func(w http.ResponseWriter, r *http.Request) {
 		views, err := t.Progress.All()
 		if err != nil {
@@ -285,4 +294,26 @@ func partsText(parts []int) string {
 		return "la partie " + names[0]
 	}
 	return "les parties " + strings.Join(names[:len(names)-1], ", ") + " et " + names[len(names)-1]
+}
+
+// grammar is what a lesson says and a Whisper that knows no Latin writes badly.
+const grammar = "nominatif, vocatif, accusatif, génitif, datif, ablatif, déclinaison, conjugaison, gérondif, supin, participe"
+
+// vocabulary is what Whisper is told to expect: the lesson, its grammar, and the latest words the
+// student knows. It is short, as Whisper reads at most a few hundred words of it.
+func (t Tutor) vocabulary(r *http.Request) string {
+	parts := []string{}
+	if n, ok := t.Progress.Graph.Node(r.URL.Query().Get("node")); ok {
+		parts = append(parts, n.Title+".")
+	}
+	parts = append(parts, grammar+".")
+	if words, err := t.Review.Known(); err == nil {
+		words = words[max(0, len(words)-40):]
+		latin := make([]string, len(words))
+		for i, w := range words {
+			latin[i] = w.Latin
+		}
+		parts = append(parts, strings.Join(latin, ", ")+".")
+	}
+	return strings.Join(parts, " ")
 }

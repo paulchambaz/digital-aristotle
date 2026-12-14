@@ -42,6 +42,9 @@ type Agent struct {
 	// Aside, if set, is the label of a button beside Send, for the page to open what stands beside the
 	// conversation (the sheet of the lesson): it carries data-pane-toggle for the script of the page.
 	Aside string
+	// Voice, if set, is the path of the page that writes down what the student says: the field
+	// gets a button to dictate, and holding the space bar dictates too.
+	Voice string
 	// Quick are shortcuts under the field, for what the student says often.
 	Quick []Quick
 }

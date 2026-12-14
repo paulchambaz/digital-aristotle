@@ -230,6 +230,7 @@ func main() {
 	flag.StringVar(&c.claude.Model, "model", "", "Claude model, empty for the CLI default")
 	flag.StringVar(&c.typst, "typst", "typst", "typst executable, compiling the sheets")
 	flag.StringVar(&c.scanimage, "scanimage", "scanimage", "scanimage executable, scanning exam copies")
+	flag.StringVar(&c.whisper, "whisper-url", os.Getenv("WHISPER_URL"), "whisper-server address, writing down what the student says (default: $WHISPER_URL, empty: no voice)")
 	flag.StringVar(&c.notify, "notify", "", "command run with the warnings of the exam clock as argument")
 	ollama := flag.String("ollama-url", cmp.Or(os.Getenv("OLLAMA_URL"), "http://127.0.0.1:11434/v1/systemone"), "Ollama decision endpoint (d3) grading the cards (default: $OLLAMA_URL)")
 	ollamaModel := flag.String("ollama-model", "d3:4b", "Ollama model grading the cards")

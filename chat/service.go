@@ -16,6 +16,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -77,7 +78,11 @@ func (s *Service) Widget(agent, id string) templ.Component {
 		if err != nil {
 			return err
 		}
-		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.agent.speaker(), c.history(), c.busy(), c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick, c.agent.Aside).Render(ctx, w)
+		voice := ""
+		if c.agent.Voice != "" {
+			voice = web.URL(ctx, c.agent.Voice+"?node="+url.QueryEscape(id))
+		}
+		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.agent.speaker(), c.history(), c.busy(), c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick, c.agent.Aside, voice).Render(ctx, w)
 	})
 }
 

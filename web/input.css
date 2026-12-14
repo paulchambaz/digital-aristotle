@@ -535,3 +535,14 @@
     background: radial-gradient(closest-side, rgb(90 62 34 / .32) 0 60%, rgb(90 62 34 / .18) 68% 86%, transparent 100%);
   }
 }
+
+/* Dictating: the light of the button and the words under the field. */
+@layer components {
+  .voice-status { @apply inline-flex items-center gap-2 text-sm font-bold text-ink-2; }
+  .voice-status.live::before { content: ""; width: 10px; height: 10px; border-radius: 9999px; background: #c0392b; transform: scale(calc(1 + var(--level, 0) * 0.9)); transition: transform 80ms linear; }
+  .voice-status.wait { @apply text-ink-3; }
+  .voice-status.error { color: #c0392b; }
+  form.voice-on [data-voice-toggle] { color: #c0392b; border-color: #c0392b; box-shadow: 0 3px 0 #c0392b; }
+  @media (prefers-reduced-motion: no-preference) { form.voice-on [data-voice-toggle] { animation: voice-pulse 1.4s ease-in-out infinite; } }
+  @keyframes voice-pulse { 50% { background: color-mix(in srgb, #c0392b 14%, var(--surface)); } }
+}

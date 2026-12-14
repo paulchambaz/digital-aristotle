@@ -21,12 +21,14 @@ import (
 	"digital-aristotle/claude"
 	"digital-aristotle/study"
 	"digital-aristotle/tutor"
+	"digital-aristotle/voice"
 	"digital-aristotle/web"
 )
 
 type config struct {
 	data, courses, exe       string
 	typst, scanimage, notify string
+	whisper                  string // address of whisper-server, empty without voice
 	claude                   claude.Client
 	grader                   flash.Grader
 }
@@ -143,6 +145,9 @@ func (s *site) open(data, course string) (_ *space, err error) {
 		return nil, err
 	}
 	t := tutor.Tutor{Review: review, Progress: progress, Command: command}
+	if s.whisper != "" {
+		t.Voice = &voice.Client{URL: s.whisper}
+	}
 	chats, err := newChats(s.claude, data, work, t)
 	if err != nil {
 		return nil, err

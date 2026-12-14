@@ -76,6 +76,22 @@ with `<data>/bin/study`, written at startup (`digital-aristotle study` prints th
 and Go refuses what breaks the rules. A locked node has no tutor, a new one neither while the
 gate is closed. These refusals are not a sandbox: Claude has every tool.
 
+## Voice
+
+The student can dictate to the tutor. The page records the microphone, cuts it at the pauses and
+sends each piece to `POST /voice`, which has a Whisper server on this machine (whisper.cpp, MIT,
+nothing leaves the computer) write it down; the text goes in the field of the conversation and
+Claude only ever sees text. Two ways: the microphone button (click to start, click to stop, then read
+and send), or the space bar held for half a second in the field (letting go writes down the rest and
+sends the message). The words of the lesson and the latest words the student knows are given to
+Whisper as a hint, as it has little Latin of its own.
+
+    just whisper-model          # once: ggml-small.bin, 466 MB (WHISPER_MODEL=medium for better French)
+    just dev                    # starts whisper-server on 127.0.0.1:8178 and gives its address to the site
+
+Without `-whisper-url` (or `$WHISPER_URL`) there is no voice and no button. The first use asks the
+browser for the microphone, and it is let go after a minute without use.
+
 ## Claude Code
 
 Each message runs `claude --print --output-format stream-json`, resumes the session and

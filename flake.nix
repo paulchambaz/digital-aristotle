@@ -81,7 +81,7 @@
 
         # claude is deliberately absent: the dev shell uses the one installed on the host.
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst git just air hivemind ];
+          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst git just air hivemind whisper-cpp ];
         };
       }
     );
