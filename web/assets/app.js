@@ -8,6 +8,14 @@ document.addEventListener("keydown", (e) => {
   e.target.form.requestSubmit();
 });
 
+// A question is shown only when the tutor takes it up, so while he answers, a second send would look lost
+// and be sent again: it waits in the field.
+document.addEventListener("submit", (e) => {
+  if (!e.target.matches("[ws-send]") || ![...e.target.querySelectorAll("[type=submit]")].some((b) => b.disabled)) return;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+
 const bottom = () => window.scrollTo(0, document.body.scrollHeight);
 let follow = true; // stop following as soon as the reader scrolls up
 addEventListener("scroll", () => (follow = innerHeight + scrollY >= document.body.scrollHeight - 40));
