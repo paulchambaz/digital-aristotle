@@ -385,5 +385,8 @@ func TestPrivacyPage(t *testing.T) {
 	b.do("POST", "/signup", signup("paul", code), 200)
 	b.do("POST", "/account/email", url.Values{"email": {"pas une adresse"}}, 403, "pas valide")
 	b.do("POST", "/account/email", url.Values{"email": {"paul@example.org"}}, 200, "Adresse enregistrée")
-	b.do("GET", "/vie-privee", nil, 200, "mailto:paul@example.org", "écris-lui")
+	b.do("GET", "/vie-privee", nil, 200, "(at)", "(dot)", "écris-lui")
+	if body := b.do("GET", "/vie-privee", nil, 200); strings.Contains(body, "paul@example.org") || strings.Contains(body, "mailto:") {
+		t.Fatal("the address is written whole")
+	}
 }

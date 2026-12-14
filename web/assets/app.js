@@ -319,3 +319,11 @@ document.addEventListener("drop", (e) => {
   input.files = e.dataTransfer.files;
   input.dispatchEvent(new Event("change", { bubbles: true }));
 });
+
+// A mail address is never written whole in the page: the click joins its pieces.
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a.mail");
+  if (!a) return;
+  e.preventDefault();
+  location.href = "mailto:" + a.dataset.user + "@" + a.dataset.host.split("|").join(".") + "?subject=" + encodeURIComponent("Suppression de mes données");
+});

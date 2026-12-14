@@ -1,7 +1,6 @@
 package account
 
 import (
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -56,11 +55,28 @@ templ privacyPage(contacts []string) {
 				}
 			</p>
 			for _, c := range contacts {
-				<p><a class="text-gold-ink underline underline-offset-4" href={ templ.SafeURL("mailto:" + c + "?subject=" + url.PathEscape("Suppression de mes données")) }>{ c }</a></p>
+				<p class="text-center">
+					<a class="mail text-gold-ink underline underline-offset-4" href="#" data-user={ mailUser(c) } data-host={ strings.Join(mailHost(c), "|") }>
+						<span>{ mailUser(c) }</span> <span>(at)</span>
+						for i, h := range mailHost(c) {
+							if i > 0 {
+								<span>(dot)</span>
+							}
+							<span>{ h }</span>
+						}
+					</a>
+				</p>
 			}
 			<p><a class="text-gold-ink underline underline-offset-4" href="/login">Retour</a></p>
 		</div>
 	}
+}
+
+// mailUser and mailHost cut an address in pieces, which the page writes apart and the browser joins on click.
+func mailUser(address string) string { return address[:strings.LastIndex(address, "@")] }
+
+func mailHost(address string) []string {
+	return strings.Split(address[strings.LastIndex(address, "@")+1:], ".")
 }
 
 templ privacyLink() {
