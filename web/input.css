@@ -384,6 +384,15 @@
   .row.l-locked, .row.l-gated { filter: grayscale(1); opacity: .55; cursor: not-allowed; box-shadow: none; background: var(--surface); }
   .row.l-locked:hover, .row.l-gated:hover { background: var(--surface); }
   button.ghost:disabled { filter: grayscale(1); opacity: .55; cursor: not-allowed; box-shadow: none; }
+  /* a sheet is read a part to a page: a bar of parts, the one shown and the ones read */
+  .parts { @apply flex flex-col gap-2; }
+  .parts.parts-bottom { @apply mt-10; }
+  .parts-dots { @apply flex gap-1.5; }
+  .parts-dots li { @apply flex-1; }
+  .parts-dots .dot { @apply block h-2.5 rounded-full; background: var(--surface-2); }
+  .parts-dots .dot:hover { background: var(--line-strong); }
+  .parts-dots .dot.done { background: var(--success); opacity: .55; }
+  .parts-dots .dot[aria-current="step"] { background: var(--accent); }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

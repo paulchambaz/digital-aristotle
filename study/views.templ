@@ -2,9 +2,11 @@ package study
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 
 	"github.com/yuin/goldmark"
 
@@ -780,17 +782,126 @@ templ sheetPage(d sheetPageData) {
 		if d.Error != "" {
 			<p class="whitespace-pre-wrap text-destructive" role="alert">{ d.Error }</p>
 		}
-		<article class="sheet">
-			@templ.Raw(d.HTML)
+		@partsBar(d, false, false)
+		<article class="sheet mt-6">
+			@templ.Raw(d.shown())
 		</article>
+		@partsBar(d, true, false)
 		<script src="/assets/refs.js"></script>
-		<p class="mt-10 flex justify-center">
-			<a class="cta w-full sm:w-auto sm:!px-14 sm:!py-5 sm:!text-2xl" href={ web.Link(ctx, "/progress/" + d.Node.ID + "/tutor") }>
-				Tuteur
-				@web.Icon("arrow")
-			</a>
-		</p>
+		if d.Current >= len(d.Parts) {
+			<p class="mt-10 flex justify-center">
+				<a class="cta w-full sm:w-auto sm:!px-14 sm:!py-5 sm:!text-2xl" href={ web.Link(ctx, "/progress/" + d.Node.ID + "/tutor") }>
+					Tuteur
+					@web.Icon("arrow")
+				</a>
+			</p>
+		}
 	}
+}
+
+// shown is the part of the sheet that is on the page, with the paragraphs of the book it may quote.
+func (d sheetPageData) shown() string {
+	if len(d.Parts) == 0 {
+		return d.HTML
+	}
+	return d.Parts[d.Current-1].HTML + d.Refs
+}
+
+// partURL is the address of a part of the sheet, whole or as a fragment to read beside the tutor.
+func (d sheetPageData) partURL(ctx context.Context, n int, fragment bool) string {
+	url := web.URL(ctx, "/progress/"+d.Node.ID+"/sheet") + "?partie=" + strconv.Itoa(n)
+	if fragment {
+		url += "&fragment=1"
+	}
+	return url
+}
+
+// partTitle names a part for a tooltip: "Partie 3 : les consonnes" already says its number.
+func (d sheetPageData) partTitle(n int) string {
+	if t := d.Parts[n-1].Title; t != "" {
+		return t
+	}
+	return "Partie " + strconv.Itoa(n)
+}
+
+// partsBar says where the reader is in the sheet, and leads to the other parts: a bar of parts with
+// "Partie 2 sur 7", and, at the bottom of the page, the way to the one before and the one after. It
+// draws nothing for a sheet of a single part.
+templ partsBar(d sheetPageData, withButtons, fragment bool) {
+	if len(d.Parts) > 1 {
+		<nav class={ "parts", templ.KV("parts-bottom", withButtons) } aria-label="Parties de la fiche">
+			<p class="flex flex-wrap items-baseline justify-between gap-x-4">
+				<span class="font-extrabold">Partie { strconv.Itoa(d.Current) } sur { strconv.Itoa(len(d.Parts)) }</span>
+				<span class="min-w-0 truncate text-sm text-ink-2">{ d.partTitle(d.Current) }</span>
+			</p>
+			<ol class="parts-dots">
+				for i := range d.Parts {
+					<li>
+						@partLink(d, i+1, fragment) {
+							<span class="sr-only">{ d.partTitle(i + 1) }</span>
+						}
+					</li>
+				}
+			</ol>
+			if withButtons {
+				<p class="mt-4 flex items-center justify-between gap-3">
+					if d.Current > 1 {
+						@partButton(d, d.Current-1, fragment, "ghost") {
+							@web.Icon("back")
+							Précédent
+						}
+					} else {
+						<span></span>
+					}
+					if d.Current < len(d.Parts) {
+						@partButton(d, d.Current+1, fragment, "cta !px-8 !py-3") {
+							Suivant
+							@web.Icon("arrow")
+						}
+					}
+				</p>
+			}
+		</nav>
+	}
+}
+
+// partLink is a dot of the bar: the part it leads to, and whether it is the one shown.
+templ partLink(d sheetPageData, n int, fragment bool) {
+	<a
+		class={ "dot", templ.KV("done", n < d.Current) }
+		href={ templ.SafeURL(d.partURL(ctx, n, false)) }
+		title={ d.partTitle(n) }
+		if n == d.Current {
+			aria-current="step"
+		}
+		if fragment {
+			hx-get={ d.partURL(ctx, n, true) }
+			hx-target="[data-fiche]"
+			hx-swap="innerHTML scroll:top"
+		}
+	>
+		{ children... }
+	</a>
+}
+
+// partButton is the way to the next or the previous part.
+templ partButton(d sheetPageData, n int, fragment bool, class string) {
+	<a
+		class={ class }
+		href={ templ.SafeURL(d.partURL(ctx, n, false)) }
+		if n < d.Current {
+			rel="prev"
+		} else {
+			rel="next"
+		}
+		if fragment {
+			hx-get={ d.partURL(ctx, n, true) }
+			hx-target="[data-fiche]"
+			hx-swap="innerHTML scroll:top"
+		}
+	>
+		{ children... }
+	</a>
 }
 
 // sheetFragment is only the sheet, to read beside the tutor.
@@ -805,9 +916,11 @@ templ sheetFragment(d sheetPageData) {
 	if d.Error != "" {
 		<p class="whitespace-pre-wrap text-destructive" role="alert">{ d.Error }</p>
 	}
-	<article class="sheet">
-		@templ.Raw(d.HTML)
+	@partsBar(d, false, true)
+	<article class="sheet mt-4">
+		@templ.Raw(d.shown())
 	</article>
+	@partsBar(d, true, true)
 }
 
 templ sheetWriting(d sheetPageData) {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/a-h/templ"
@@ -65,6 +66,9 @@ type sheetPageData struct {
 	Node     Node
 	Written  bool
 	HTML     string
+	Parts    []Part // the sheet, a part to a page
+	Refs     string // the paragraphs of the book the parts refer to
+	Current  int    // the part shown, from 1
 	Error    string
 	Job      Job
 	Draft    string // compiled draft
@@ -88,6 +92,9 @@ func (h handlers) sheet(rw http.ResponseWriter, r *http.Request) {
 		log.Printf("study: sheet %s: %v", n.ID, err)
 		d.Error = err.Error()
 	}
+	d.Parts, d.Refs = SplitParts(d.HTML)
+	asked, _ := strconv.Atoi(r.URL.Query().Get("partie"))
+	d.Current = clampPart(asked, len(d.Parts))
 	if !d.Written {
 		draft, job, err := h.writer.Draft(SheetKind, n.ID)
 		if err != nil {

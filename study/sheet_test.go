@@ -109,7 +109,7 @@ func TestSheetDraft(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("GET", "/progress/a/sheet?fragment=1", nil)
 	mux.ServeHTTP(rec, req.WithContext(web.With(req.Context(), "", "a", "admin", true)))
-	if body := rec.Body.String(); strings.Contains(body, "<html") || strings.Contains(body, "Tuteur</a>") || !strings.Contains(body, `<article class="sheet">`) {
+	if body := rec.Body.String(); strings.Contains(body, "<html") || strings.Contains(body, "Tuteur</a>") || !strings.Contains(body, `<article class="sheet`) {
 		t.Errorf("a fragment is the article alone: %s", body)
 	}
 	call("POST", "/progress/a/sheet/write", 409, "already has a sheet")
