@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -66,6 +67,13 @@ func (s *site) status(ctx context.Context, u account.User) []account.StatusLine 
 		add("Dernière sauvegarde", "aucune", false)
 	default:
 		add("Dernière sauvegarde", last.Format("02/01/2006 15:04"), time.Since(last) < 8*24*time.Hour)
+	}
+	if contacts, err := s.accounts.Store.Contacts(); err == nil {
+		if len(contacts) == 0 {
+			add("Adresse de contact", "aucun admin n'a donné son adresse (page Compte), la page Vie privée n'a pas de lien", false)
+		} else {
+			add("Adresse de contact", strings.Join(contacts, ", "), true)
+		}
 	}
 	add("Format des données", fmt.Sprint(migrate.Latest()), true)
 	return lines

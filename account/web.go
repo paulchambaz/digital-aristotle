@@ -158,7 +158,12 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	}))
 
 	mux.HandleFunc("GET /vie-privee", func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, http.StatusOK, privacyPage())
+		contacts, err := a.Store.Contacts()
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		render(w, r, http.StatusOK, privacyPage(contacts))
 	})
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
 		render(w, r, http.StatusOK, loginPage("", "", ""))
@@ -263,6 +268,18 @@ func (a *Web) Mount(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /account", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		a.showAccount(w, r, u, accountNotes{Saved: r.URL.Query().Get("saved"), Checking: r.URL.Query().Has("checking")}, http.StatusOK)
+	}))
+	post("POST /account/email", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+		err := a.Store.SetEmail(u.Name, r.PostFormValue("email"))
+		if errors.Is(err, ErrRefused) {
+			a.showAccount(w, r, u, accountNotes{Problem: Reason(err)}, http.StatusForbidden)
+			return
+		}
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		http.Redirect(w, r, "/account?saved=email#profil", http.StatusSeeOther)
 	}))
 	post("POST /account/password", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		var err error
@@ -621,6 +638,7 @@ type accountData struct {
 	Prefs   Preferences
 	Courses []Course
 	Notes   accountNotes
+	Email   string      // of an administrator
 	Claude  *claudeData // for an administrator
 	Custom  []customData
 }
@@ -675,7 +693,7 @@ func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes 
 		fail(w, r, err)
 		return
 	}
-	d := accountData{User: u, Prefs: prefs, Courses: courses, Notes: notes}
+	d := accountData{User: u, Prefs: prefs, Courses: courses, Notes: notes, Email: a.Store.Email(u.Name)}
 	if a.Personalize != nil {
 		for _, c := range courses {
 			cd, err := a.customData(u, c)

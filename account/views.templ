@@ -1,6 +1,7 @@
 package account
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -40,13 +41,23 @@ templ auth(title, lede string) {
 	}
 }
 
-templ privacyPage() {
+templ privacyPage(contacts []string) {
 	@auth("Vie privée", "Ce que le site garde de toi, en clair.") {
 		<div class="flex flex-col gap-4 text-ink-2">
 			<p>Le site garde ton nom, ton mot de passe (jamais en clair, seulement une empreinte), ta progression, tes cartes, tes réponses, tes copies d'examen et tes conversations avec le tuteur.</p>
 			<p>Tes échanges avec le tuteur et la correction de tes copies passent par ton propre compte Claude, donc par Anthropic, selon les conditions de ton abonnement. Les identifiants de ce compte sont gardés sur le serveur, dans ton dossier, que les autres élèves ne voient pas.</p>
 			<p>Les cartes sont corrigées sur le serveur du site, sans passer par Claude.</p>
-			<p>La personne qui gère le site peut voir ce qui est enregistré, et supprimer ton compte avec tout ce qui va avec. Demande-lui si tu veux que ce soit fait.</p>
+			<p>
+				La personne qui gère le site peut voir ce qui est enregistré, et supprimer ton compte avec tout ce qui va avec.
+				if len(contacts) > 0 {
+					Pour faire supprimer tes données, écris-lui.
+				} else {
+					Demande-lui si tu veux que ce soit fait.
+				}
+			</p>
+			for _, c := range contacts {
+				<p><a class="text-gold-ink underline underline-offset-4" href={ templ.SafeURL("mailto:" + c + "?subject=" + url.PathEscape("Suppression de mes données")) }>{ c }</a></p>
+			}
 			<p><a class="text-gold-ink underline underline-offset-4" href="/login">Retour</a></p>
 		</div>
 	}
@@ -263,6 +274,14 @@ templ accountPage(d accountData) {
 				</ul>
 			}
 			<p><a class="ghost" href="/">Toutes mes matières</a></p>
+			if d.User.Admin {
+				<form class="flex flex-col gap-3" method="post" action="/account/email">
+					@field("email", "Adresse mail", "email", d.Email, "email")
+					<p class="text-sm text-ink-2">Les élèves peuvent t'écrire à cette adresse, par la page Vie privée, pour faire supprimer leurs données.</p>
+					@saved(d, "email", "Adresse enregistrée.")
+					<button class="ghost self-start" type="submit">Enregistrer</button>
+				</form>
+			}
 		}
 		@section("apparence", "Apparence", "Le site suit ton système, sauf si tu choisis.") {
 			@saved(d, "apparence", "Apparence enregistrée.")

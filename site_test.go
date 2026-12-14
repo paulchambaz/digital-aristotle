@@ -378,6 +378,12 @@ func TestStatusPage(t *testing.T) {
 }
 
 func TestPrivacyPage(t *testing.T) {
-	_, visit := newTestSite(t, t.TempDir())
-	visit().do("GET", "/vie-privee", nil, 200, "Anthropic")
+	s, visit := newTestSite(t, t.TempDir())
+	b := visit()
+	b.do("GET", "/vie-privee", nil, 200, "Anthropic", "Demande-lui")
+	code, _ := s.accounts.Store.Invite(true, nil)
+	b.do("POST", "/signup", signup("paul", code), 200)
+	b.do("POST", "/account/email", url.Values{"email": {"pas une adresse"}}, 403, "pas valide")
+	b.do("POST", "/account/email", url.Values{"email": {"paul@example.org"}}, 200, "Adresse enregistrée")
+	b.do("GET", "/vie-privee", nil, 200, "mailto:paul@example.org", "écris-lui")
 }

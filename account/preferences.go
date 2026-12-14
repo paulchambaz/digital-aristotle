@@ -2,9 +2,11 @@ package account
 
 import (
 	"net/http"
+	"net/mail"
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 
 	"digital-aristotle/claude"
 	"digital-aristotle/voice"
@@ -283,4 +285,44 @@ func setLook(w http.ResponseWriter, p Preferences) {
 	v := url.Values{"theme": {p.Theme}, "size": {p.TextSize}, "motion": {p.Motion}, "enter": {p.EnterSend}, "mascot": {yesno(p.Mascot)},
 		"lang": {p.VoiceLang}, "send": {yesno(p.VoiceSend)}, "hold": {strconv.Itoa(p.VoiceHold)}}
 	http.SetCookie(w, &http.Cookie{Name: lookCookie, Value: v.Encode(), Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode})
+}
+
+// Email is the address an administrator gave, for those who want their data deleted.
+func (s *Store) Email(name string) string {
+	var value string
+	_ = s.db.QueryRow(`SELECT value FROM preference WHERE user = ? AND key = 'email'`, name).Scan(&value)
+	return value
+}
+
+// SetEmail keeps the address of an administrator, or forgets it when empty.
+func (s *Store) SetEmail(name, address string) error {
+	address = strings.TrimSpace(address)
+	if address == "" {
+		_, err := s.db.Exec(`DELETE FROM preference WHERE user = ? AND key = 'email'`, name)
+		return err
+	}
+	if parsed, err := mail.ParseAddress(address); err != nil || parsed.Address != address || len(address) > 254 {
+		return refuse("cette adresse mail n'est pas valide")
+	}
+	_, err := s.db.Exec(`INSERT INTO preference VALUES (?, 'email', ?) ON CONFLICT(user, key) DO UPDATE SET value = excluded.value`, name, address)
+	return err
+}
+
+// Contacts are the addresses of the administrators who gave one.
+func (s *Store) Contacts() ([]string, error) {
+	rows, err := s.db.Query(`SELECT preference.value FROM preference JOIN user ON user.name = preference.user
+		WHERE preference.key = 'email' AND user.admin = 1 ORDER BY user.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var a string
+		if err := rows.Scan(&a); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
 }
