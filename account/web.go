@@ -34,6 +34,8 @@ type Web struct {
 	Onboarding bool
 	// Removed, if set, is called after an account was deleted, to remove what it did and to close it.
 	Removed func(name string) error
+	// Status, if set, lists what an administrator should know about the health of the site.
+	Status func(ctx context.Context, u User) []StatusLine
 	// Connected, if set, tells whether the Claude account of a student is signed in.
 	Connected func(ctx context.Context, user string) error
 	// Personalize, if set, lets the students change their copy of a course.
@@ -95,6 +97,12 @@ func (a *Web) Open(u User) ([]Course, error) {
 		}
 	}
 	return out, nil
+}
+
+// StatusLine is one thing the status page checks.
+type StatusLine struct {
+	Name, Detail string
+	OK           bool
 }
 
 // missed counts a refusal against the address it came from.
@@ -418,6 +426,13 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}))
 	}
 
+	mux.HandleFunc("GET /admin/status", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+		var lines []StatusLine
+		if a.Status != nil {
+			lines = a.Status(r.Context(), u)
+		}
+		render(w, r, http.StatusOK, statusPage(lines))
+	}))
 	mux.HandleFunc("GET /admin", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		d, err := a.adminData()
 		if err != nil {

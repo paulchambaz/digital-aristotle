@@ -269,6 +269,7 @@ func main() {
 		log.Fatal(err)
 	}
 	// The credentials stay out of the command line.
+	c.ollama = *ollama
 	c.grader = flash.NewEvaluator(flash.EvalConfig{OllamaURL: *ollama, Model: *ollamaModel, Threshold: threshold,
 		Username: os.Getenv("OLLAMA_USER"), Password: os.Getenv("OLLAMA_PASSWORD")})
 	site, err := newSite(c)

@@ -649,6 +649,13 @@ templ adminPage(d adminData) {
 			</div>
 			<a class="ghost" href="/admin/courses">Gérer les matières</a>
 		</section>
+		<section class="card flex flex-wrap items-center justify-between gap-4">
+			<div>
+				<p class="font-extrabold">État du site</p>
+				<p class="text-sm text-ink-2">Claude, correcteur, voix, disque et sauvegardes.</p>
+			</div>
+			<a class="ghost" href="/admin/status">Voir l'état</a>
+		</section>
 		<h2 class="h2">Comptes</h2>
 		if d.Problem != "" {
 			<p class="verdict no mb-4 !text-base" role="alert">{ d.Problem }</p>
@@ -756,6 +763,26 @@ templ adminPage(d adminData) {
 							}
 						</form>
 					</span>
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ statusPage(lines []StatusLine) {
+	@page("État du site", true) {
+		<ul class="flex flex-col gap-3">
+			for _, l := range lines {
+				<li class="card tight flex flex-wrap items-center justify-between gap-3">
+					<div>
+						<p class="font-extrabold">{ l.Name }</p>
+						<p class="text-sm text-ink-2">{ l.Detail }</p>
+					</div>
+					if l.OK {
+						<span class="chip ok">en ordre</span>
+					} else {
+						<span class="chip no">à voir</span>
+					}
 				</li>
 			}
 		</ul>

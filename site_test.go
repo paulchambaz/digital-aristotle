@@ -362,3 +362,15 @@ func TestCardsNeedNoClaude(t *testing.T) {
 	b.do("GET", "/c/latin/", nil, 200)
 	b.do("GET", "/c/latin/cards/nothing", nil, 404)
 }
+
+func TestStatusPage(t *testing.T) {
+	s, visit := newTestSite(t, t.TempDir())
+	s.ollama = "http://127.0.0.1:1"
+	b, other := visit(), visit()
+	code, _ := s.accounts.Store.Invite(true, nil)
+	b.do("POST", "/signup", signup("paul", code), 200)
+	b.do("GET", "/admin/status", nil, 200, "Correcteur des cartes", "ne répond pas", "Dernière sauvegarde", "Espace disque")
+	code, _ = s.accounts.Store.Invite(false, nil)
+	other.do("POST", "/signup", signup("lea", code), 200)
+	other.do("GET", "/admin/status", nil, 403)
+}

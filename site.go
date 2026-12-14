@@ -37,6 +37,7 @@ type config struct {
 	data, courses, exe       string
 	typst, scanimage, notify string
 	whisper                  string        // address of whisper-server, empty without voice
+	ollama                   string        // address of the card grader
 	claude                   claude.Client // the settings shared by every account, see claudeFor
 	sandbox                  bool          // the Claude of a student sees only their folder
 	onboarding               bool          // a new student does the welcome tour first
@@ -83,6 +84,7 @@ func newSite(c config) (*site, error) {
 		Catalog: web.UICatalog})
 	s.accounts.Personalize = s.personalize
 	s.accounts.Connected = s.connected
+	s.accounts.Status = s.status
 	s.accounts.Removed = s.removeUser
 	s.accounts.Onboarding = c.onboarding
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
