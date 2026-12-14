@@ -47,28 +47,65 @@ func (d data) Mastered() (n int) {
 	return n
 }
 
-// cardsLeft says what remains of the cards.
-func (d data) cardsLeft() string {
-	if d.Activity.Due == 0 {
-		return "Rien à revoir pour l'instant"
-	}
-	return fmt.Sprintf("%d à revoir", d.Activity.Due)
-}
+// Tile is one figure of the row of the day: a number, what it counts, and one short line.
+type Tile struct{ Value, Label, Detail string }
 
-// lessonsNext names the lesson to work on.
-func (d data) lessonsNext() string {
-	if d.Next != nil {
-		return "Prochaine : " + d.Next.Node.Title
-	}
-	return ""
-}
+// Tiles are the four figures under the title: what to review, how far the course is known, how
+// much was worked, and the goal closest to being reached. None of them says "0" of something
+// the student has not started: it says what is waiting.
+func (d data) Tiles(now time.Time) []Tile {
+	var tiles []Tile
 
-// streakNext says what keeps the streak going.
-func (d data) streakNext() string {
-	if d.Activity.Today > 0 {
-		return "Reviens demain pour la garder"
+	due := d.Activity.Due
+	review := Tile{fmt.Sprint(due), word(due, "carte à revoir", "cartes à revoir"), ""}
+	switch {
+	case due == 0 && d.Activity.Today > 0:
+		review.Detail = fmt.Sprintf("%d faites aujourd'hui", d.Activity.Today)
+	case due == 0:
+		review.Detail = "rien à revoir pour l'instant"
+	case d.Activity.Today > 0:
+		review.Detail = fmt.Sprintf("%d déjà faites, environ %d min", d.Activity.Today, cards.Minutes(due))
+	default:
+		review.Detail = fmt.Sprintf("environ %d min", cards.Minutes(due))
 	}
-	return "Travaille aujourd'hui pour la garder"
+	tiles = append(tiles, review)
+
+	total, learning, mastered := len(d.Views), 0, d.Mastered()
+	for _, v := range d.Views {
+		if v.Status == study.Learning {
+			learning++
+		}
+	}
+	lessons := Tile{fmt.Sprintf("%d / %d", mastered, total), "leçons maîtrisées", fmt.Sprintf("%d en cours, %d à venir", learning, total-mastered-learning)}
+	switch {
+	case total > 0 && mastered == total:
+		lessons.Detail = "tout le cours est maîtrisé"
+	case mastered == 0 && learning == 0:
+		lessons = Tile{fmt.Sprint(total), "leçons à découvrir", "on commence par la première"}
+	}
+	tiles = append(tiles, lessons)
+
+	recent := 0
+	for i := range 14 {
+		if d.Activity.Days[now.AddDate(0, 0, -i).Format("2006-01-02")] > 0 {
+			recent++
+		}
+	}
+	work := Tile{fmt.Sprint(d.Days), word(d.Days, "jour de travail", "jours de travail"), fmt.Sprintf("%d sur les 14 derniers jours", recent)}
+	switch {
+	case d.Days == 0:
+		work = Tile{"Jour 1", "début du cours", "le compteur démarre avec toi"}
+	case d.Streak >= 3:
+		work.Detail = fmt.Sprintf("%d de suite en ce moment", d.Streak)
+	}
+	tiles = append(tiles, work)
+
+	if goal, ok := study.NextMilestone(d.Goals); ok {
+		tiles = append(tiles, Tile{fmt.Sprintf("%d / %d", goal.Have, goal.Goal), goal.Title, fmt.Sprintf("plus que %d pour l'atteindre", goal.Goal-goal.Have)})
+	} else {
+		tiles = append(tiles, Tile{fmt.Sprintf("%d / %d", len(d.Goals), len(d.Goals)), "objectifs atteints", "rien d'autre à viser ici"})
+	}
+	return tiles
 }
 
 // Mount adds the front page and the list of known words to mux.
