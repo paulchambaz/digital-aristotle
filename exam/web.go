@@ -82,8 +82,17 @@ func (s *Service) Mount(mux *http.ServeMux) {
 			fail(w, r, err)
 			return
 		}
+		st := Stats{Total: len(views)}
+		for _, v := range views {
+			if v.State.Studied() {
+				st.Studied++
+			}
+			if v.Status == study.Mastered {
+				st.Mastered++
+			}
+		}
 		due := slices.DeleteFunc(views, func(v study.View) bool { return !v.Due })
-		render(w, r, profilePage(profile, summary, due))
+		render(w, r, profilePage(profile, summary, due, st, s.Threshold()))
 	})
 
 	// The correction is served only once the copy is graded.

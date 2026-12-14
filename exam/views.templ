@@ -194,8 +194,9 @@ templ composer(s Situation, titles map[string]string) {
 templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string, problem string) {
 	@page("Examens") {
 		<p class="lede !mt-0 mb-5">Un examen papier, chronométré et sans aide : c'est lui qui prouve ce que tu sais, mieux que l'oral.</p>
+		@steps()
 		if problem != "" {
-			<p class="mb-4 text-destructive" role="alert">{ problem }</p>
+			<p class="mt-4 text-destructive" role="alert">{ problem }</p>
 		}
 		if s.Complete {
 			<p class="verdict ok mt-6">Graphe complet : tout est maîtrisé et réussi à l'écrit.</p>
@@ -241,12 +242,6 @@ templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string,
 			<h2 class="h2">Passés</h2>
 			@rows(all, func(e Exam) bool { return e.Status == Graded || e.Status == Abandoned }, s.Threshold)
 		}
-		<details class="mt-8" open?={ !slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded }) }>
-			<summary class="cursor-pointer font-bold text-ink-2">Comment se passe un examen</summary>
-			<div class="mt-3">
-				@steps()
-			</div>
-		</details>
 		<p class="mt-8"><a class="ghost" href={ web.Link(ctx, "/profile") }>Voir mes résultats</a></p>
 	}
 }
@@ -460,48 +455,109 @@ templ grade(e Exam, titles map[string]string, threshold int) {
 	}
 }
 
-templ profilePage(p Profile, summary string, due []study.View) {
+// Stats count the lessons of the course.
+type Stats struct{ Total, Studied, Mastered int }
+
+// notes cuts the summary of the tutor into lines, each with its label if it has one.
+func notes(summary string) [][2]string {
+	var out [][2]string
+	for _, line := range strings.Split(summary, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if i := strings.Index(line, " : "); i > 0 && i <= 40 {
+			out = append(out, [2]string{line[:i], line[i+3:]})
+		} else {
+			out = append(out, [2]string{"", line})
+		}
+	}
+	return out
+}
+
+// average is the mean percentage of the graded exams.
+func average(exams []Exam) int {
+	sum := 0
+	for _, e := range exams {
+		sum += e.Score.Percent()
+	}
+	return sum / max(1, len(exams))
+}
+
+templ stat(n, label string) {
+	<li class="tile">
+		<p class="stat-n">{ n }</p>
+		<p class="text-sm text-ink-2">{ label }</p>
+	</li>
+}
+
+templ profilePage(p Profile, summary string, due []study.View, st Stats, threshold int) {
 	@page("Résultats") {
-		if summary != "" {
-			<p class="whitespace-pre-wrap">{ summary }</p>
+		<ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+			@stat(fmt.Sprintf("%d / %d", st.Mastered, st.Total), "leçons maîtrisées")
+			@stat(strconv.Itoa(st.Studied), "leçons travaillées")
+			@stat(strconv.Itoa(len(p.Exams)), "examens corrigés")
+			if len(p.Exams) > 0 {
+				@stat(fmt.Sprintf("%d %%", average(p.Exams)), "moyenne aux examens")
+			} else {
+				@stat(strconv.Itoa(len(due)), "leçons à réviser")
+			}
+		</ul>
+		if len(notes(summary)) > 0 {
+			<h2 class="h2">Ce que dit le tuteur</h2>
+			<dl class="card flex flex-col gap-3">
+				for _, n := range notes(summary) {
+					<div>
+						if n[0] != "" {
+							<dt class="text-sm font-extrabold text-ink-2">{ n[0] }</dt>
+						}
+						<dd>{ n[1] }</dd>
+					</div>
+				}
+			</dl>
 		}
 		if len(due) > 0 {
 			<h2 class="h2">À réviser</h2>
-			<ul>
+			<ul class="flex flex-col gap-2">
 				for _, v := range due {
-					<li><a class="underline" href={ web.Link(ctx, "/progress/" + v.Node.ID + "/tutor") }>{ v.Node.Title }</a> <span class="text-ink-3">vu le { v.State.Updated.Local().Format("02/01") }</span></li>
+					<li>
+						<a class="row" href={ web.Link(ctx, "/progress/" + v.Node.ID + "/tutor") }>
+							<span>{ v.Node.Title }</span>
+							<span class="chip gold shrink-0">vu le { v.State.Updated.Local().Format("02/01") }</span>
+						</a>
+					</li>
 				}
 			</ul>
 		}
 		<h2 class="h2">Travail écrit</h2>
 		if len(p.Exams) == 0 {
-			<p class="text-ink-3">Aucun examen corrigé.</p>
+			@web.Empty("pen", "Aucun examen corrigé", "Les examens sur papier apparaissent ici, avec ton niveau leçon par leçon.") {
+				<a class="ghost mt-4" href={ web.Link(ctx, "/exams") }>Voir les examens</a>
+			}
 		} else {
-			<p class="mb-2 text-sm text-ink-3">{ fmt.Sprintf("Examens corrigés : %d. Rendus en retard : %d.", len(p.Exams), p.Late) }</p>
-			<ul class="flex flex-col gap-1">
+			<p class="mb-3 text-sm text-ink-2">{ fmt.Sprintf("%d examen(s) corrigé(s), %d rendu(s) en retard.", len(p.Exams), p.Late) }</p>
+			<ul class="flex flex-col gap-2">
 				for _, e := range p.Exams {
 					<li>
 						<a class="row" href={ web.Link(ctx, "/exams/" + e.ID) }>
-							<span>{ e.Started.Local().Format("02/01") }, { e.Kind.String() }</span>
-							<span class="text-ink-3">{ fmt.Sprintf("%d %%, %s", e.Score.Percent(), spent(e)) }</span>
+							<span>{ e.Started.Local().Format("02/01") }, { e.Kind.String() }<span class="block text-sm font-normal text-ink-3">{ spent(e) }</span></span>
+							<span class={ "chip shrink-0", tone(e.Score.Percent(), threshold) }>{ fmt.Sprintf("%d %%", e.Score.Percent()) }</span>
 						</a>
 					</li>
 				}
 			</ul>
-			<h2 class="h2">Par leçon, du plus faible au plus fort</h2>
-			<ul class="flex flex-col gap-1">
+			<h2 class="h2">Par leçon, de la plus faible à la plus forte</h2>
+			<ul class="flex flex-col gap-2">
 				for _, n := range p.Nodes {
-					<li class="flex justify-between gap-4">
-						<a class="underline" href={ web.Link(ctx, "/progress/" + n.Node.ID) }>{ n.Node.Title }</a>
-						<span class={ "shrink-0", templ.KV("text-destructive", n.Weak()) }>
-							{ fmt.Sprintf("%d %% sur %d", n.Score.Percent(), n.Exams) }
-							if n.Weak() {
-								, faible
-							}
-						</span>
+					<li>
+						<a class="row" href={ web.Link(ctx, "/progress/" + n.Node.ID) }>
+							<span>{ n.Node.Title }<span class="block text-sm font-normal text-ink-3">{ plural(n.Exams, "examen", "examens") }</span></span>
+							<span class={ "chip shrink-0", tone(n.Score.Percent(), threshold) }>{ fmt.Sprintf("%d %%", n.Score.Percent()) }</span>
+						</a>
 					</li>
 				}
 			</ul>
 		}
+		<p class="mt-8"><a class="ghost" href={ web.Link(ctx, "/exams") }>Aller aux examens</a></p>
 	}
 }
