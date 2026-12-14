@@ -295,6 +295,7 @@
         say(f, j.error, j.error ? "error" : "");
         const sending = [...f.querySelectorAll("[type=submit]")].some((b) => b.disabled);
         if (how === "send" && !sending) f.requestSubmit();
+        else if (how === "send") say(f, "Le tuteur répond encore, ton texte est gardé. Envoie-le après.", "error");
       }
     } finally {
       j.over = true;
@@ -368,8 +369,8 @@
   addEventListener("blur", () => {
     if (held) {
       clearTimeout(held.timer);
-      if (held.active) finish("drop");
+      if (held.active) finish("keep");
       held = null;
-    } else if (job?.mode === "space") finish("drop");
+    } else if (job?.mode === "space") finish("keep");
   });
 }
