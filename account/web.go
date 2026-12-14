@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -97,7 +96,7 @@ func (a *Web) enter(w http.ResponseWriter, r *http.Request, name, token string) 
 	setCookie(w, r, token, int(lifetime.Seconds()))
 	// The look chosen follows the student to this browser.
 	if p, err := a.Store.Preferences(name); err == nil {
-		setTheme(w, p.Theme)
+		setLook(w, p)
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -214,14 +213,8 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			return
 		}
 		section := r.PostFormValue("section")
-		switch section {
-		case "apparence":
-			p.Theme = r.PostFormValue("theme")
-		case "examens":
-			p.ExamMinutes, _ = strconv.Atoi(r.PostFormValue("exam_minutes"))
-			p.ExamAlert = r.PostForm.Has("exam_alert")
-		default:
-			http.Error(w, "réglage inconnu", http.StatusBadRequest)
+		if err := p.Apply(section, r.PostForm); errors.Is(err, ErrRefused) {
+			a.showAccount(w, r, u, accountNotes{Problem: Reason(err)}, http.StatusBadRequest)
 			return
 		}
 		if err := a.Store.SetPreferences(u.Name, p); errors.Is(err, ErrRefused) {
@@ -231,7 +224,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			fail(w, err)
 			return
 		}
-		setTheme(w, p.Theme)
+		setLook(w, p)
 		http.Redirect(w, r, "/account?saved="+section+"#"+section, http.StatusSeeOther)
 	}))
 	post("POST /account/sessions", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {

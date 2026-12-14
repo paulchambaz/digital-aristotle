@@ -157,6 +157,13 @@
   --lav: #3d3a5c;
 }
 
+/* Text size chosen in the account: everything is in rem, so the root says it all. */
+html[data-size="large"] { font-size: 112.5%; }
+html[data-size="xlarge"] { font-size: 125%; }
+html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important;
+}
+
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { scroll-behavior: smooth; }

@@ -5,9 +5,14 @@ const squash = async (inner, time, swap) => {
   await inner.animate([{ transform: "scaleY(0.02)" }, { transform: "scaleY(1)" }], { duration: half, easing: "cubic-bezier(0,0,.2,1)", fill: "forwards" }).finished;
 };
 
+// Less movement, asked by the system or chosen in the account.
+function calmWanted() {
+  return matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
+}
+
 const dealt = document.querySelector("[data-deal]");
 if (dealt) dealt.classList.add("live");
-if (dealt && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (dealt && !calmWanted()) {
   const inner = dealt.querySelector(".pcard-in");
   const pile = document.querySelector(".pile-top");
   const at = dealt.getBoundingClientRect();
@@ -30,7 +35,7 @@ if (dealt && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 const card = document.querySelector("[data-card]");
 const next = document.querySelector("[data-next]");
 if (card && next) {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = calmWanted();
   const inner = card.querySelector(".pcard-in");
   const ms = (n) => (calm ? 0 : n);
   let step = 0;

@@ -241,3 +241,14 @@ func TestCheckLatin(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+func TestTuning(t *testing.T) {
+	p := account.Default()
+	if tn := tuning(p); tn.Retention != 0.90 || tn.WorkingSet != 4 || tn.Threshold != 0.7 || tn.Difficulty != "medium" || tn.MaxDays != 90 {
+		t.Fatal(tn)
+	}
+	p.Rhythm, p.WorkingSet, p.Tolerance, p.Difficulty = "intense", 2, 60, "hard"
+	if tn := tuning(p); tn.Retention != 0.95 || tn.WorkingSet != 2 || tn.Threshold != 0.6 || tn.Difficulty != "hard" {
+		t.Fatal(tn)
+	}
+}

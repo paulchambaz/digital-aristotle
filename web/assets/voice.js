@@ -10,7 +10,9 @@
 //     rest, and sends the message.
 {
   const RATE = 16000;
-  const HOLD = 500; // ms of space bar that make a dictation
+  // ms of space bar that make a dictation, and whether letting go sends: both are chosen in the account.
+  const hold = () => Number(document.documentElement.dataset.voiceHold) || 500;
+  const sends = () => document.documentElement.dataset.voiceSend !== "no";
   const CUT = 0.7; // s of silence that end a segment
   const LONGEST = 15; // s, a segment is cut there even if the student does not pause
   const SHORTEST = 0.25; // s of speech: less is a click, not a word
@@ -307,7 +309,7 @@
 
   const langs = () => document.querySelectorAll("[data-voice-lang]");
   const restore = () => langs().forEach((el) => {
-    const saved = localStorage.getItem("voice-lang");
+    const saved = localStorage.getItem("voice-lang") || document.documentElement.dataset.voiceLang;
     if (saved && [...el.options].some((o) => o.value === saved)) el.value = saved;
   });
   document.addEventListener("DOMContentLoaded", restore);
@@ -349,7 +351,7 @@
       const at = field.selectionStart;
       if (field.selectionEnd === at && at > 0 && field.value[at - 1] === " ") field.setRangeText("", at - 1, at, "end");
       if (!(await start(field.form, "space"))) held = null;
-    }, HOLD);
+    }, hold());
   });
 
   document.addEventListener("keyup", (e) => {
@@ -359,7 +361,7 @@
     clearTimeout(h.timer);
     if (h.active) {
       e.preventDefault();
-      finish("send");
+      finish(sends() ? "send" : "keep");
     }
   });
 

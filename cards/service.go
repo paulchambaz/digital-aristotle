@@ -1,6 +1,7 @@
 package cards
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"digital-aristotle/web"
@@ -29,8 +30,10 @@ type Service struct {
 	threshold float64    // score a keyword needs to count as found
 	sync      sync.Mutex // flash does not serialise pushes
 	pushed    map[string][sha256.Size]byte
-	Unlocked  func(deck string) (bool, error)
-	Title     func(deck string) string
+	// Tuning, if set, is what the student chose, read each time it is used.
+	Tuning   func() Tuning
+	Unlocked func(deck string) (bool, error)
+	Title    func(deck string) string
 	// After says what to do once a deck is done: a label and a path of the course.
 	After func(deck string) (label, path string)
 }
@@ -52,6 +55,33 @@ func (s *Service) Name(deck string) string {
 		return cmp.Or(s.Title(deck), deck)
 	}
 	return deck
+}
+
+// Tuning is how the student wants the cards to be studied.
+type Tuning struct {
+	Retention  float64 // chance of remembering a card when it comes back
+	WorkingSet int     // cards learned at the same time
+	MaxDays    int     // longest wait between two reviews
+	Criterion  int     // spaced successes that make a card learned
+	Threshold  float64 // share of the keywords and of the meaning that makes an answer right
+	Difficulty string  // easy, medium or hard
+	ShowDue    bool    // say when the card comes back
+}
+
+func (s *Service) tuning() (Tuning, bool) {
+	if s.Tuning == nil {
+		return Tuning{Threshold: s.threshold, ShowDue: true}, false
+	}
+	return s.Tuning(), true
+}
+
+// frontMatter is the settings of flash for a deck, as the head of its file. A deck that has its own
+// head keeps it: the author of the course knows the deck.
+func frontMatter(t Tuning, body []byte) string {
+	if t.Retention == 0 || bytes.HasPrefix(bytes.TrimSpace(body), []byte("---")) {
+		return ""
+	}
+	return fmt.Sprintf("---\nretention: %.2f\nworking_set: %d\nmax_interval: %dd\ncriterion: %d\ndifficulty: %s\n---\n", t.Retention, t.WorkingSet, t.MaxDays, t.Criterion, t.Difficulty)
 }
 
 func New(decks *flash.Collection, course string, grader flash.Grader, threshold float64) *Service {
@@ -345,6 +375,9 @@ func (s *Service) load(deck string) (bool, error) {
 	}
 	s.sync.Lock()
 	defer s.sync.Unlock()
+	// The settings of the student go in the head of the deck: flash reads them at each card.
+	t, _ := s.tuning()
+	body = append([]byte(frontMatter(t, body)), body...)
 	hash := sha256.Sum256(body)
 	if s.pushed[deck] == hash && s.decks.Exists(deck) {
 		return true, nil
@@ -441,6 +474,11 @@ func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
 		render(w, r, http.StatusBadGateway, questionPage(question{Name: s.Name(deck), Deck: deck, Card: card, Answer: answer, Error: "Le correcteur ne répond pas : rien n'est enregistré, ta réponse est gardée. Réessaie.", Tally: s.withBoard(s.tally(deck, 1), deck, card.ID)}))
 		return
 	}
+	tuning, _ := s.tuning()
+	// A threshold the student chose counts, whatever the grader was started with.
+	if tuning.Threshold != s.threshold {
+		grade.Correct = grade.KeywordsScore >= tuning.Threshold && grade.Accuracy >= tuning.Threshold
+	}
 	schedule, err := s.decks.Record(deck, id, reps, grade)
 	if errors.Is(err, flash.ErrStale) {
 		back()
@@ -450,13 +488,13 @@ func (s *Service) answer(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	reference, err := flash.RenderReference(card.Reference, answer, s.threshold)
+	reference, err := flash.RenderReference(card.Reference, answer, tuning.Threshold)
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
 	render(w, r, http.StatusOK, resultPage(result{Name: s.Name(deck), Deck: deck, Concept: card.Concept, Answer: answer,
-		Reference: reference, Correct: grade.Correct, Note: note(schedule),
+		Reference: reference, Correct: grade.Correct, Note: due(tuning, schedule),
 		Phase: phaseName(schedule.Phase), Days: schedule.IntervalDays, Session: schedule.InSession, Tally: s.withBoard(s.tally(deck, 0), deck, 0)}))
 }
 
@@ -478,6 +516,8 @@ func (s *Service) withBoard(t tally, deck string, skip int64) tally {
 		return t
 	}
 	t.New, t.Learning, t.Due, t.Left = 0, 0, 0, len(left)
+	tuning, _ := s.tuning()
+	threshold := tuning.Threshold
 	for _, c := range left {
 		switch c.Phase {
 		case flash.PhaseNew:
@@ -491,7 +531,7 @@ func (s *Service) withBoard(t tally, deck string, skip int64) tally {
 			t.Left--
 			continue
 		}
-		ref, err := flash.RenderReference(c.Reference, "", s.threshold)
+		ref, err := flash.RenderReference(c.Reference, "", threshold)
 		if err != nil {
 			ref = ""
 		}
@@ -519,6 +559,13 @@ func phaseName(p flash.Phase) string {
 		return "relearning"
 	}
 	return "learning"
+}
+
+func due(t Tuning, s flash.Schedule) string {
+	if !t.ShowDue {
+		return ""
+	}
+	return note(s)
 }
 
 func note(s flash.Schedule) string {

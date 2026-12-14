@@ -74,7 +74,13 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			}
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-28 !text-lg", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
 			<div class="flex items-center justify-between gap-3">
-				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>Entrée pour envoyer · Maj+Entrée : nouvelle ligne</span>
+				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>
+					if web.LookOf(ctx).Enter == "ctrl" {
+						Ctrl+Entrée pour envoyer · Entrée : nouvelle ligne
+					} else {
+						Entrée pour envoyer · Maj+Entrée : nouvelle ligne
+					}
+				</span>
 				<span class="voice-status" role="status" aria-live="polite" hidden></span>
 				<span class="ml-auto flex items-center gap-2">
 					if voiceURL != "" {

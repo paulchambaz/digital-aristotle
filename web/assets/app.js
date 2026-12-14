@@ -1,7 +1,9 @@
 // Enter sends, Shift+Enter adds a line.
 document.addEventListener("keydown", (e) => {
-  // On a touch keyboard Enter is the only way to a new line.
-  if (!matchMedia("(pointer: fine)").matches || e.key !== "Enter" || e.shiftKey || e.isComposing || e.target.tagName !== "TEXTAREA" || !e.target.form?.matches("[ws-send], [data-enter-submit]")) return;
+  // On a touch keyboard Enter is the only way to a new line. With the keys "ctrl" chosen, Enter
+  // is a new line and Ctrl+Enter sends.
+  const ctrl = document.documentElement.dataset.enter === "ctrl";
+  if (!matchMedia("(pointer: fine)").matches || e.key !== "Enter" || e.shiftKey || ctrl !== (e.ctrlKey || e.metaKey) || e.isComposing || e.target.tagName !== "TEXTAREA" || !e.target.form?.matches("[ws-send], [data-enter-submit]")) return;
   e.preventDefault();
   e.target.form.requestSubmit();
 });

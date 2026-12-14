@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"digital-aristotle/claude"
+	"digital-aristotle/voice"
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/button"
 )
@@ -155,6 +156,34 @@ func themeName(t string) string {
 	return "Automatique"
 }
 
+// option is one choice of a setting.
+type option struct{ Value, Label string }
+
+func opt(value, label string) option { return option{value, label} }
+
+// choice is a setting with a few choices, shown as pills.
+templ choice(label, name, current, help string, options ...option) {
+	<fieldset>
+		<legend class="mb-2 font-bold">{ label }</legend>
+		<div class="flex flex-wrap gap-2">
+			for _, o := range options {
+				<label class="pill"><input class="sr-only" type="radio" name={ name } value={ o.Value } checked?={ current == o.Value }/>{ o.Label }</label>
+			}
+		</div>
+		if help != "" {
+			<p class="mt-2 text-sm text-ink-3">{ help }</p>
+		}
+	</fieldset>
+}
+
+// toggle is a yes or no setting.
+templ toggle(name, label string, on bool) {
+	<label class="check">
+		<input type="checkbox" name={ name } value="1" checked?={ on }/>
+		{ label }
+	</label>
+}
+
 templ accountPage(d accountData) {
 	@centered("Compte de " + d.User.Name) {
 		if d.Notes.Problem != "" {
@@ -187,34 +216,66 @@ templ accountPage(d accountData) {
 		}
 		@section("apparence", "Apparence", "Le site suit ton système, sauf si tu choisis.") {
 			@saved(d, "apparence", "Apparence enregistrée.")
-			<form method="post" action="/account/preferences" class="flex flex-col gap-4">
+			<form method="post" action="/account/preferences" class="flex flex-col gap-5">
 				<input type="hidden" name="section" value="apparence"/>
-				<fieldset class="flex flex-wrap gap-2">
-					<legend class="sr-only">Thème</legend>
-					for _, t := range Themes {
-						<label class="pill"><input class="sr-only" type="radio" name="theme" value={ t } checked?={ d.Prefs.Theme == t }/>{ themeName(t) }</label>
-					}
-				</fieldset>
+				@choice("Thème", "theme", d.Prefs.Theme, "", opt("auto", "Automatique"), opt("light", "Clair"), opt("dark", "Sombre"))
+				@choice("Taille du texte", "text_size", d.Prefs.TextSize, "", opt("normal", "Normale"), opt("large", "Grande"), opt("xlarge", "Très grande"))
+				@choice("Mouvement", "motion", d.Prefs.Motion, "Réduit coupe les animations des cartes et d'Aristote.", opt("auto", "Comme mon système"), opt("reduced", "Réduit"))
+				@toggle("mascot", "Montrer Aristote en 3D", d.Prefs.Mascot)
+				<button class="cta self-start" type="submit">Enregistrer</button>
+			</form>
+		}
+		@section("cartes", "Cartes de révision", "Les réglages valent pour tes prochaines séances. Les cartes déjà apprises ne sont pas remises à zéro.") {
+			@saved(d, "cartes", "Réglages des cartes enregistrés.")
+			<form method="post" action="/account/preferences" class="flex flex-col gap-5">
+				<input type="hidden" name="section" value="cartes"/>
+				@choice("Rythme", "rhythm", d.Prefs.Rhythm, "Tranquille : les cartes reviennent moins souvent. Intensif : tu retiens plus, mais tu révises plus.", opt("calm", "Tranquille"), opt("standard", "Standard"), opt("intense", "Intensif"))
+				@choice("Cartes apprises en même temps", "working_set", strconv.Itoa(d.Prefs.WorkingSet), "Combien de cartes nouvelles tu travailles à la fois.", opt("0", "Selon le rythme"), opt("2", "2"), opt("3", "3"), opt("4", "4"), opt("6", "6"), opt("8", "8"))
+				@choice("Attente maximale entre deux révisions", "max_days", strconv.Itoa(d.Prefs.MaxDays), "", opt("30", "1 mois"), opt("60", "2 mois"), opt("90", "3 mois"), opt("180", "6 mois"))
+				@choice("Réussites pour valider une carte", "criterion", strconv.Itoa(d.Prefs.Criterion), "Des réussites espacées dans le temps. Une seule ne suffit jamais.", opt("2", "2"), opt("3", "3"), opt("4", "4"))
+				@choice("Correction des réponses", "tolerance", strconv.Itoa(d.Prefs.Tolerance), "Tolérante accepte une réponse un peu approximative, stricte demande les bons mots.", opt("60", "Tolérante"), opt("70", "Normale"), opt("80", "Stricte"))
+				@choice("Difficulté des cartes", "difficulty", d.Prefs.Difficulty, "Le point de départ des cartes qui sortent de l'apprentissage. Peu d'effet au quotidien.", opt("easy", "Facile"), opt("medium", "Normale"), opt("hard", "Difficile"))
+				@toggle("show_due", "Dire quand la carte reviendra", d.Prefs.ShowDue)
+				<button class="cta self-start" type="submit">Enregistrer</button>
+			</form>
+		}
+		@section("tuteur", "Tuteur", "Le tuteur garde sa méthode : ces réglages changent seulement sa façon de parler.") {
+			@saved(d, "tuteur", "Réglages du tuteur enregistrés.")
+			<form method="post" action="/account/preferences" class="flex flex-col gap-5">
+				<input type="hidden" name="section" value="tuteur"/>
+				@choice("Longueur des réponses", "length", d.Prefs.Length, "", opt("short", "Courtes"), opt("normal", "Normales"), opt("long", "Détaillées"))
+				@choice("Il me dit", "address", d.Prefs.Address, "", opt("tu", "tu"), opt("vous", "vous"))
+				@choice("Envoyer un message avec", "enter_send", d.Prefs.EnterSend, "Avec Ctrl+Entrée, la touche Entrée fait un retour à la ligne.", opt("enter", "Entrée"), opt("ctrl", "Ctrl+Entrée"))
+				<button class="cta self-start" type="submit">Enregistrer</button>
+			</form>
+		}
+		@section("voix", "Dictée vocale", "Maintiens Espace dans le champ du tuteur pour dicter.") {
+			@saved(d, "voix", "Réglages de la dictée enregistrés.")
+			<form method="post" action="/account/preferences" class="flex flex-col gap-5">
+				<input type="hidden" name="section" value="voix"/>
+				<label class="flex flex-col gap-2">
+					<span class="font-bold">Langue par défaut</span>
+					<select name="voice_lang" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)">
+						<option value="" selected?={ d.Prefs.VoiceLang == "" }>Français</option>
+						for _, l := range voice.Languages {
+							if l.Code != "fr" {
+								<option value={ l.Code } selected?={ d.Prefs.VoiceLang == l.Code }>{ l.Name }</option>
+							}
+						}
+					</select>
+					<span class="text-sm text-ink-3">Le choix fait dans le chat reste prioritaire sur ce navigateur.</span>
+				</label>
+				@choice("Maintenir Espace pendant", "voice_hold", strconv.Itoa(d.Prefs.VoiceHold), "", opt("300", "0,3 s"), opt("500", "0,5 s"), opt("800", "0,8 s"))
+				@toggle("voice_send", "Envoyer le message quand je relâche Espace", d.Prefs.VoiceSend)
 				<button class="cta self-start" type="submit">Enregistrer</button>
 			</form>
 		}
 		@section("examens", "Examens", "Pour les examens que tu composes toi-même.") {
 			@saved(d, "examens", "Réglages des examens enregistrés.")
-			<form method="post" action="/account/preferences" class="flex flex-col gap-4">
+			<form method="post" action="/account/preferences" class="flex flex-col gap-5">
 				<input type="hidden" name="section" value="examens"/>
-				<fieldset>
-					<legend class="mb-2 font-bold">Minutes par leçon</legend>
-					<div class="flex flex-wrap gap-2">
-						for _, m := range ExamMinutes {
-							<label class="pill"><input class="sr-only" type="radio" name="exam_minutes" value={ strconv.Itoa(m) } checked?={ d.Prefs.ExamMinutes == m }/>{ strconv.Itoa(m) } min</label>
-						}
-					</div>
-					<p class="mt-2 text-sm text-ink-3">Un examen automatique de 3 leçons dure 3 fois ce temps, 90 minutes au plus.</p>
-				</fieldset>
-				<label class="check">
-					<input type="checkbox" name="exam_alert" value="1" checked?={ d.Prefs.ExamAlert }/>
-					Me prévenir 5 minutes avant la fin
-				</label>
+				@choice("Minutes par leçon", "exam_minutes", strconv.Itoa(d.Prefs.ExamMinutes), "Un examen automatique de 3 leçons dure 3 fois ce temps, 90 minutes au plus.", opt("6", "6 min"), opt("8", "8 min"), opt("10", "10 min"), opt("12", "12 min"), opt("15", "15 min"))
+				@toggle("exam_alert", "Me prévenir 5 minutes avant la fin", d.Prefs.ExamAlert)
 				<button class="cta self-start" type="submit">Enregistrer</button>
 			</form>
 		}

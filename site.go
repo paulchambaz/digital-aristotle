@@ -18,6 +18,7 @@ import (
 
 	"digital-aristotle/account"
 	"digital-aristotle/builder"
+	"digital-aristotle/cards"
 	"digital-aristotle/claude"
 	"digital-aristotle/study"
 	"digital-aristotle/tutor"
@@ -140,11 +141,22 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 			closeState()
 		}
 	}()
+	// What the student chose is read each time, so that a change counts at once.
+	prefs := func() account.Preferences {
+		p, err := s.accounts.Store.Preferences(user)
+		if err != nil {
+			log.Printf("preferences of %s: %v", user, err)
+			return account.Default()
+		}
+		return p
+	}
+	review.Tuning = func() cards.Tuning { return tuning(prefs()) }
 	command, err := tutor.WriteCommand(s.exe, data, course)
 	if err != nil {
 		return nil, err
 	}
-	t := tutor.Tutor{Review: review, Progress: progress, Command: command}
+	t := tutor.Tutor{Review: review, Progress: progress, Command: command,
+		Style: func() (string, string) { p := prefs(); return p.Length, p.Address }}
 	if s.whisper != "" {
 		t.Voice = &voice.Client{URL: s.whisper}
 	}
@@ -158,15 +170,6 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 		return nil, err
 	}
 	exams.Notify, exams.Scanner = s.notify, s.scanimage
-	// What the student chose is read each time, so that a change counts at once.
-	prefs := func() account.Preferences {
-		p, err := s.accounts.Store.Preferences(user)
-		if err != nil {
-			log.Printf("preferences of %s: %v", user, err)
-			return account.Default()
-		}
-		return p
-	}
 	exams.PerLesson, exams.Warn = func() int { return prefs().ExamMinutes }, func() bool { return prefs().ExamAlert }
 	if err := exams.StartTimers(); err != nil {
 		return nil, errors.Join(err, exams.Close())
@@ -250,7 +253,7 @@ func (s *site) handler() http.Handler {
 	s.builder.Mount(mux, s.accounts)
 	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(web.Assets())))
-	return http.NewCrossOriginProtection().Handler(account.Themed(mux))
+	return http.NewCrossOriginProtection().Handler(account.Looked(mux))
 }
 
 // legacy is what the site kept at the root of data before the accounts.
@@ -346,4 +349,24 @@ func courseCommand(args []string, out io.Writer) error {
 		return errors.New("the course is not ready")
 	}
 	return nil
+}
+
+// tuning turns what the student chose for the cards into the settings of the review.
+func tuning(p account.Preferences) cards.Tuning {
+	t := cards.Tuning{Retention: 0.90, WorkingSet: 4, MaxDays: p.MaxDays, Criterion: p.Criterion,
+		Threshold: float64(p.Tolerance) / 100, ShowDue: p.ShowDue,
+		Difficulty: map[string]string{"easy": "easy", "hard": "hard"}[p.Difficulty]}
+	if t.Difficulty == "" {
+		t.Difficulty = "medium"
+	}
+	switch p.Rhythm {
+	case "calm":
+		t.Retention, t.WorkingSet = 0.85, 3
+	case "intense":
+		t.Retention, t.WorkingSet = 0.95, 6
+	}
+	if p.WorkingSet > 0 {
+		t.WorkingSet = p.WorkingSet
+	}
+	return t
 }

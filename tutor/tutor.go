@@ -37,6 +37,9 @@ type Tutor struct {
 	Command  string // the study command given to Claude, see WriteCommand
 	// Voice, if set, lets the student dictate: it is the Whisper server that writes down what is said.
 	Voice *voice.Client
+	// Style, if set, is how the student wants the answers: their length (short, normal or long) and
+	// whether the tutor says tu or vous. It is read at each message.
+	Style func() (length, address string)
 }
 
 // WriteCommand writes <data>/bin/study, which runs exe on this data and course.
@@ -187,6 +190,16 @@ func (t Tutor) context(node string, first bool) (string, error) {
 		}
 	} else {
 		b.WriteString("\nFiche : pas encore ouverte.")
+	}
+	if t.Style != nil {
+		length, address := t.Style()
+		b.WriteString("\nPréférences de l'élève, qui ne changent jamais la méthode :")
+		b.WriteString(map[string]string{"short": " réponses très courtes ;", "long": " réponses détaillées avec des exemples ;"}[length])
+		if address == "vous" {
+			b.WriteString(" vouvoie l'élève.")
+		} else {
+			b.WriteString(" tutoie l'élève.")
+		}
 	}
 	if first {
 		words, err := t.Review.Known()

@@ -24,7 +24,8 @@ func TestPreferences(t *testing.T) {
 	if p, err := s.Preferences("nobody"); err != nil || p != Default() {
 		t.Fatal(p, err)
 	}
-	want := Preferences{Theme: "dark", ExamMinutes: 15, ExamAlert: false}
+	want := Default()
+	want.Theme, want.ExamMinutes, want.ExamAlert, want.Tolerance, want.Rhythm = "dark", 15, false, 80, "intense"
 	if err := s.SetPreferences("paul", want); err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +35,7 @@ func TestPreferences(t *testing.T) {
 	if p, _ := s.Preferences("someone"); p != Default() {
 		t.Fatal("settings shared between users:", p)
 	}
-	for _, bad := range []Preferences{{Theme: "neon", ExamMinutes: 10}, {Theme: "auto", ExamMinutes: 7}} {
+	for _, bad := range []Preferences{func() Preferences { p := Default(); p.Theme = "neon"; return p }(), func() Preferences { p := Default(); p.ExamMinutes = 7; return p }(), func() Preferences { p := Default(); p.Tolerance = 5; return p }()} {
 		if err := s.SetPreferences("paul", bad); err == nil {
 			t.Error("accepted", bad)
 		}
@@ -76,7 +77,7 @@ func TestAccountPage(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: cookie, Value: token})
 		rec := httptest.NewRecorder()
-		Themed(mux).ServeHTTP(rec, req)
+		Looked(mux).ServeHTTP(rec, req)
 		return rec
 	}
 	rec := do("GET", "/account", nil)
@@ -102,5 +103,25 @@ func TestAccountPage(t *testing.T) {
 	// An ordinary student has no say on the account of Claude Code.
 	if rec = do("POST", "/account/claude/login", nil); rec.Code == http.StatusSeeOther {
 		t.Fatal("login reachable")
+	}
+}
+
+func TestApply(t *testing.T) {
+	p := Default()
+	form := url.Values{"rhythm": {"calm"}, "working_set": {"6"}, "tolerance": {"80"}, "criterion": {"3"}}
+	if err := p.Apply("cartes", form); err != nil {
+		t.Fatal(err)
+	}
+	if p.Rhythm != "calm" || p.WorkingSet != 6 || p.Tolerance != 80 || p.MaxDays != 90 || p.ShowDue {
+		t.Fatal(p) // show_due is a box that was not ticked
+	}
+	for _, bad := range []url.Values{{"criterion": {"1"}}, {"tolerance": {"30"}}, {"max_days": {"1"}}, {"rhythm": {"insane"}}} {
+		q := Default()
+		if err := q.Apply("cartes", bad); err == nil {
+			t.Error("accepted", bad)
+		}
+	}
+	if err := p.Apply("nope", nil); err == nil {
+		t.Error("unknown section accepted")
 	}
 }

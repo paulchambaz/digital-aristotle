@@ -95,21 +95,38 @@ func NotFound(w http.ResponseWriter, r *http.Request) {
 	Error(w, r, http.StatusNotFound, "Cette page n'existe pas.")
 }
 
-type themeKey struct{}
+type lookKey struct{}
 
-// WithTheme records the look the student chose: light or dark, anything else follows the system.
-func WithTheme(ctx context.Context, theme string) context.Context {
-	if theme != "light" && theme != "dark" {
-		theme = "auto"
+// Look is how the student wants the pages drawn. The zero value is the usual look.
+type Look struct {
+	Theme  string // auto, light or dark
+	Size   string // normal, large or xlarge
+	Motion string // auto or reduced
+	Mascot bool   // the 3D mascot is shown
+	Enter  string // enter or ctrl: the keys that send a message
+
+	VoiceLang string // language of the dictation when the browser has none
+	VoiceSend bool   // letting go of Space sends the message
+	VoiceHold int    // milliseconds of Space that start the dictation
+}
+
+// DefaultLook is the look of someone who chose nothing.
+func DefaultLook() Look {
+	return Look{Theme: "auto", Size: "normal", Motion: "auto", Mascot: true, Enter: "enter", VoiceSend: true, VoiceHold: 500}
+}
+
+// WithLook records the look of the request.
+func WithLook(ctx context.Context, l Look) context.Context {
+	return context.WithValue(ctx, lookKey{}, l)
+}
+
+// LookOf is the look of the request.
+func LookOf(ctx context.Context) Look {
+	if l, ok := ctx.Value(lookKey{}).(Look); ok {
+		return l
 	}
-	return context.WithValue(ctx, themeKey{}, theme)
+	return DefaultLook()
 }
 
 // Theme is auto, light or dark.
-func Theme(ctx context.Context) string {
-	t, _ := ctx.Value(themeKey{}).(string)
-	if t == "" {
-		return "auto"
-	}
-	return t
-}
+func Theme(ctx context.Context) string { return LookOf(ctx).Theme }

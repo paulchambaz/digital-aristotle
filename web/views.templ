@@ -2,6 +2,7 @@ package web
 
 import (
 	"cmp"
+	"context"
 	"strconv"
 )
 
@@ -13,9 +14,24 @@ func statusText(status int) string {
 }
 
 // Layout is the page shell, with everything a chat widget needs.
+func yes(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
+}
+
+func mascot(ctx context.Context) string {
+	if LookOf(ctx).Mascot {
+		return "on"
+	}
+	return "off"
+}
+
+// Layout is the page shell, with everything a chat widget needs.
 templ Layout(title string) {
 	<!DOCTYPE html>
-	<html lang="fr" data-theme={ Theme(ctx) }>
+	<html lang="fr" data-theme={ Theme(ctx) } data-size={ LookOf(ctx).Size } data-motion={ LookOf(ctx).Motion } data-mascot={ mascot(ctx) } data-enter={ LookOf(ctx).Enter } data-voice-lang={ LookOf(ctx).VoiceLang } data-voice-send={ yes(LookOf(ctx).VoiceSend) } data-voice-hold={ strconv.Itoa(LookOf(ctx).VoiceHold) }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
