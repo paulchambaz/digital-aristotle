@@ -214,7 +214,6 @@ templ listPage(toReview []deckItem, groups []group) {
 		if len(toReview) > 0 {
 			{{ n, minutes := todo(toReview) }}
 			<p class="lede !mt-0">{ count(n, "carte à faire", "cartes à faire") } · environ { fmt.Sprint(minutes) } min. Réviser un peu chaque jour vaut mieux qu'une longue séance.</p>
-			<p class="mt-4"><a class="cta" href={ web.Link(ctx, "/cards/" + toReview[0].Deck) }>Tout réviser</a></p>
 			<h2 class="h2">À réviser</h2>
 			@tiles(toReview, false)
 		} else if next := firstNew(groups); next != nil {
