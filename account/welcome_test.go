@@ -67,7 +67,7 @@ func TestWelcomeTour(t *testing.T) {
 	if rec := do("GET", "/bienvenue", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Salve") || !strings.Contains(rec.Body.String(), "data-intro") {
 		t.Fatal(rec.Code, rec.Body)
 	}
-	if body := do("GET", "/bienvenue/step/2", nil).Body.String(); !strings.Contains(body, "quatre temps") || strings.Contains(body, "<html") {
+	if body := do("GET", "/bienvenue/step/2", nil).Body.String(); !strings.Contains(body, "Comment se passe une leçon") || strings.Contains(body, "<html") {
 		t.Fatal("step 2 is a fragment:", body)
 	}
 	// Claude is not connected: the last step is out of reach, and the tour cannot be ended.
