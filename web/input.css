@@ -393,6 +393,25 @@
   .parts-dots .dot:hover { background: var(--line-strong); }
   .parts-dots .dot.done { background: var(--success); opacity: .55; }
   .parts-dots .dot[aria-current="step"] { background: var(--accent); }
+  /* the page of a lesson */
+  .lessonhero { @apply rounded-[2rem] p-6 md:p-8; background: var(--surface); border: 2.5px solid var(--line); }
+  .lessonhero.l-available { background: var(--tonal); border-color: var(--primary-edge); box-shadow: 0 4px 0 var(--primary-edge); }
+  .lessonhero.l-learning { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .lessonhero.l-due { background: color-mix(in srgb, var(--gold) 20%, var(--surface)); border-color: var(--gold); }
+  .lessonhero.l-mastered { background: color-mix(in srgb, var(--success) calc(var(--k) * .4%), var(--surface)); border-color: color-mix(in srgb, var(--success) calc(var(--k) * .8%), var(--line)); }
+  .lessonhero.l-locked, .lessonhero.l-gated { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+  .lessonhero.l-locked h1, .lessonhero.l-gated h1 { color: var(--ink-2); }
+  .cta:disabled { filter: grayscale(1); opacity: .55; cursor: not-allowed; box-shadow: none; }
+  .cta:disabled:active { transform: none; }
+  .lstep.l-gated { cursor: default; }
+  .miniparts { @apply flex gap-1; }
+  .miniparts i { @apply block h-2 w-3.5 rounded-full; background: var(--surface-2); }
+  .miniparts i.on { background: var(--success); opacity: .6; }
+  .trend { @apply text-sm font-extrabold; }
+  .trend.up { color: var(--success); }
+  .trend.down { color: var(--destructive); }
+  .proof summary { @apply block cursor-pointer list-none truncate text-sm text-ink-2; }
+  .proof[open] summary { white-space: normal; overflow: visible; }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

@@ -8,9 +8,9 @@ import (
 
 // The curve of a node is drawn in a box of chartWidth by chartHeight.
 const (
-	chartWidth, chartHeight = 460, 180
-	plotLeft, plotRight     = 40, 440
-	plotTop, plotBottom     = 12, 160
+	chartWidth, chartHeight = 464, 120
+	plotLeft, plotRight     = 56, 452
+	plotTop, plotBottom     = 10, 100
 )
 
 type chartPoint struct {

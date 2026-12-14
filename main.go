@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/paulchambaz/flash"
 
 	"digital-aristotle/cards"
@@ -55,6 +56,13 @@ func openState(data, course string, grader flash.Grader) (*cards.Service, *study
 		return nil, nil, nil, errors.Join(err, collection.Close())
 	}
 	progress.Cards = review.Activity
+	progress.Tile = func(node string) (templ.Component, error) {
+		item, ok, err := review.Item(node)
+		if err != nil || !ok {
+			return nil, err
+		}
+		return cards.DeckTile(item, false), nil
+	}
 	progress.Closed = func() (bool, error) {
 		gate, err := review.Gate()
 		return !gate.Open(), err

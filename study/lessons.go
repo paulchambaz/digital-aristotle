@@ -93,11 +93,14 @@ type lessonState struct {
 // gatedReason is what a new lesson says while the cards come first.
 const gatedReason = "S'ouvre quand les cartes à faire d'abord sont terminées."
 
-func (d lessonsData) state(v View) lessonState {
+func (d lessonsData) state(v View) lessonState { return stateOf(v, d.Closed) }
+
+// stateOf is how a lesson stands: closed tells that the gate is closed, so that a new lesson waits.
+func stateOf(v View, closed bool) lessonState {
 	switch {
 	case v.Status == Locked:
 		return lessonState{"locked", "Ses prérequis ne sont pas tous maîtrisés.", true}
-	case d.Closed && v.Status == Available:
+	case closed && v.Status == Available:
 		return lessonState{"gated", gatedReason, true}
 	case v.Due:
 		return lessonState{Key: "due"}

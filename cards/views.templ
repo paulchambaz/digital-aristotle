@@ -126,7 +126,7 @@ var dots = [3]string{"var(--accent)", "var(--lilac)", "var(--gold)"}
 // group is a part of the list of decks, under its own title.
 type group struct {
 	Key, Title string
-	Tiles      []deckItem
+	Tiles      []DeckItem
 	Small      bool // dense tiles, for the packs of vocabulary
 	Fold       bool // folded until opened
 }
@@ -147,7 +147,7 @@ func count(n int, one, many string) string {
 }
 
 // todo is the cards the decks ask for, and the minutes they take.
-func todo(list []deckItem) (cards, minutes int) {
+func todo(list []DeckItem) (cards, minutes int) {
 	for _, t := range list {
 		cards += t.Owed + t.New
 	}
@@ -155,7 +155,7 @@ func todo(list []deckItem) (cards, minutes int) {
 }
 
 // firstNew is the first deck that is open and not begun, nil when there is none.
-func firstNew(groups []group) *deckItem {
+func firstNew(groups []group) *DeckItem {
 	for _, g := range groups {
 		for i := range g.Tiles {
 			if g.Tiles[i].State == stateNew {
@@ -167,7 +167,7 @@ func firstNew(groups []group) *deckItem {
 }
 
 // overall counts the decks done among those of the course, the rare words apart.
-func overall(toReview []deckItem, groups []group) (done, total int) {
+func overall(toReview []DeckItem, groups []group) (done, total int) {
 	total = len(toReview)
 	for _, g := range groups {
 		if g.Fold {
@@ -184,7 +184,7 @@ func overall(toReview []deckItem, groups []group) (done, total int) {
 }
 
 // owedAndNew splits the cards that the decks ask for.
-func owedAndNew(list []deckItem) (owed, fresh int) {
+func owedAndNew(list []DeckItem) (owed, fresh int) {
 	for _, t := range list {
 		owed += t.Owed
 		fresh += t.New
@@ -193,7 +193,7 @@ func owedAndNew(list []deckItem) (owed, fresh int) {
 }
 
 // overallBar is how many decks are done, among all those of the course.
-templ overallBar(toReview []deckItem, groups []group) {
+templ overallBar(toReview []DeckItem, groups []group) {
 	{{ done, total := overall(toReview, groups) }}
 	if total > 0 {
 		<div class="mt-5">
@@ -214,15 +214,15 @@ templ figure(value, label string) {
 	</div>
 }
 
-func (t deckItem) style() string {
+func (t DeckItem) style() string {
 	if t.State == stateDone {
 		return fmt.Sprintf("--k:%d", t.Known)
 	}
 	return ""
 }
 
-// deckTile is a deck as a small card back, in the colours of its state.
-templ deckTile(t deckItem, small bool) {
+// DeckTile is a deck as a small card back, in the colours of its state.
+templ DeckTile(t DeckItem, small bool) {
 	if t.State == stateLocked {
 		<div class={ "dtile locked", templ.KV("sm", small) } role="img" aria-label={ t.Title + ", verrouillé. " + t.Reason } title={ t.Reason }>
 			<span class="plate">
@@ -255,17 +255,17 @@ templ deckTile(t deckItem, small bool) {
 	}
 }
 
-templ tiles(list []deckItem, small bool) {
+templ tiles(list []DeckItem, small bool) {
 	<ul class={ "decks", templ.KV("small", small) }>
 		for _, t := range list {
 			<li>
-				@deckTile(t, small)
+				@DeckTile(t, small)
 			</li>
 		}
 	</ul>
 }
 
-templ listPage(toReview []deckItem, groups []group) {
+templ listPage(toReview []DeckItem, groups []group) {
 	@page("Cartes") {
 		if len(toReview) > 0 {
 			{{ _, minutes := todo(toReview) }}
@@ -413,8 +413,8 @@ templ refusedPage(deck, reason string, gate Gate) {
 }
 
 // todoItem is a thing to do to open the gate, as a deck to review.
-func todoItem(t Todo) deckItem {
-	return deckItem{Deck: t.Deck, Title: t.Title, Sub: t.Sub, State: stateDue, Owed: t.N, Detail: t.Text}
+func todoItem(t Todo) DeckItem {
+	return DeckItem{Deck: t.Deck, Title: t.Title, Sub: t.Sub, State: stateDue, Owed: t.N, Detail: t.Text}
 }
 
 // Todos are the decks to finish before the course goes on, as the tiles of the list of decks.
@@ -422,7 +422,7 @@ templ Todos(todos []Todo) {
 	<ul class="decks small">
 		for _, t := range todos {
 			<li>
-				@deckTile(todoItem(t), true)
+				@DeckTile(todoItem(t), true)
 			</li>
 		}
 	</ul>

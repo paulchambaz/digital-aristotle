@@ -374,7 +374,13 @@ templ lessonsPage(d lessonsData) {
 								</p>
 								<p class="mt-1 text-ink-2">{ gatedReason }</p>
 							</div>
-							<a class="cta" href={ web.Link(ctx, "/cards") }>Faire les cartes</a>
+							<div class="flex flex-wrap items-center gap-3">
+								<a class="cta" href={ web.Link(ctx, "/cards") }>Faire les cartes</a>
+								<a class="ghost" href={ web.Link(ctx, sheetLink(d.Next.Node.ID)) }>
+									@web.Icon("book")
+									Lire la fiche
+								</a>
+							</div>
 						} else {
 							<p class="min-w-0 flex-1 text-2xl font-extrabold">{ d.Next.Node.Title }</p>
 							<div class="flex flex-wrap items-center gap-3">
@@ -437,10 +443,10 @@ templ lessonRow(d lessonsData, v View) {
 		<div class={ "row l l-" + st.Key, "min-w-0 flex-1 !py-2" } aria-disabled="true" title={ st.Reason }>
 			@lessonBody(d, v, st)
 		</div>
-		<button type="button" class="ghost !px-3 !py-2" disabled title={ st.Reason }>
+		<a class="ghost !px-3 !py-2" href={ web.Link(ctx, sheetLink(v.Node.ID)) } aria-label={ "Lire la fiche : " + v.Node.Title }>
 			@web.Icon("book")
 			<span class="hidden sm:inline">Fiche</span>
-		</button>
+		</a>
 	} else {
 		<a class={ "row l l-" + st.Key, "min-w-0 flex-1 !py-2" } href={ web.Link(ctx, "/progress/" + v.Node.ID) } style={ d.style(v) }>
 			@lessonBody(d, v, st)
@@ -510,230 +516,308 @@ templ action(node, name, label string, variant button.Variant) {
 	</form>
 }
 
-// step is what to do next on a node.
-type step struct {
-	Label, Why string
-	Href       string
-}
-
-func (d nodePageData) tutored() bool {
-	skills := d.View.State.Skills
-	return len(skills) > 0 && !slices.ContainsFunc(skills, func(k Skill) bool { return k.Level < 4 })
-}
-
-func (d nodePageData) next(link func(string) string) step {
-	id := d.View.Node.ID
-	begun := d.Deck.Exists && d.Deck.Remaining < d.Deck.Total
-	switch {
-	case d.View.Status == Locked:
-		for _, m := range d.Requires {
-			if slices.Contains(d.View.Missing, m.ID) {
-				return step{"Commencer par « " + Short(m.Title, 40) + " »", "Cette leçon s'ouvre quand ses prérequis sont maîtrisés.", link("/progress/" + m.ID)}
-			}
-		}
-		return step{}
-	case d.View.Status == Mastered && d.View.Due:
-		return step{"Réviser avec le tuteur", "Plus d'une semaine sans y toucher : un rappel fixe l'acquis.", link("/progress/" + id + "/tutor")}
-	case d.View.Status == Mastered:
-		return step{"Relire la fiche", "Maîtrisé. Tu peux la relire quand tu veux.", link("/progress/" + id + "/sheet")}
-	case !d.View.State.Studied() && !begun:
-		return step{"Lire la fiche", "On lit d'abord, on est interrogé ensuite.", link("/progress/" + id + "/sheet")}
-	case !d.tutored():
-		return step{"Travailler avec le tuteur", "Le tuteur t'interroge jusqu'à ce que chaque sous-compétence atteigne 4 sur 5.", link("/progress/" + id + "/tutor")}
-	case d.Deck.Exists && !d.Deck.Validated && d.Deck.Blocked == "":
-		return step{fmt.Sprintf("Apprendre les cartes (%d)", d.Deck.Remaining), "Tu as compris : les cartes fixent maintenant le vocabulaire et les formes.", link("/cards/" + id)}
-	}
-	return step{"Travailler avec le tuteur", "Le tuteur t'interroge jusqu'à ce que chaque sous-compétence atteigne 4 sur 5.", link("/progress/" + id + "/tutor")}
+// nodeFigure is one number of the page of a lesson, with what it counts.
+templ nodeFigure(value, label string) {
+	<div class="tile">
+		<p class="stat-n">{ value }</p>
+		<p class="font-bold">{ label }</p>
+	</div>
 }
 
 templ nodePage(d nodePageData) {
 	@web.Layout(d.View.Node.Title) {
 		@web.Nav()
 		<main id="contenu" class="page">
+			{{ url := func(p string) string { return string(web.Link(ctx, p)) } }}
+			{{ next := d.next(url) }}
+			{{ read := d.sheetLink(url) }}
 			<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/lessons") }>Cours</a> · { d.Chapter }</p>
-			<section class="hero mt-3 rise">
-				<div class="flex items-start justify-between gap-4">
-					<div class="min-w-0">
-						<p class="mb-3 flex flex-wrap gap-2">
-							<span class={ "chip", templ.KV("ok", d.View.Status == Mastered && !d.View.Due), templ.KV("review", d.View.Due), templ.KV("gold", d.View.Status == Learning || d.View.Status == Available) }>{ note(d.View) }</span>
-						</p>
-						<h1 class="title">{ d.View.Node.Title }</h1>
+			<div class="mt-3 flex flex-col gap-8">
+				<section class={ "lessonhero", "l-" + d.State.Key } style={ d.heroStyle() } aria-labelledby="titre">
+					<div class="flex flex-wrap items-start gap-3">
+						<h1 id="titre" class="title min-w-0 flex-1">{ d.View.Node.Title }</h1>
+						<span class="chip shrink-0">{ d.chipText() }</span>
 					</div>
-					@nodeRing(d.View)
-				</div>
-				if len(d.Requires) > 0 {
-					<p class="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-						Prérequis
-						for _, n := range d.Requires {
-							<a class="chip hover:text-foreground" href={ web.Link(ctx, "/progress/" + n.ID) }>
-								if !slices.Contains(d.View.Missing, n.ID) {
-									<span class="text-success">@web.Icon("check")</span>
-								}
-								{ Short(n.Title, 36) }
+					if len(d.Requires) > 0 {
+						<p class="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-2">
+							Prérequis
+							for _, n := range d.Requires {
+								<a class="chip hover:text-foreground" href={ web.Link(ctx, "/progress/" + n.ID) }>
+									if !slices.Contains(d.View.Missing, n.ID) {
+										<span class="text-success">@web.Icon("check")</span>
+									}
+									{ Short(n.Title, 36) }
+								</a>
+							}
+						</p>
+					}
+					<div class="mt-5 flex flex-wrap items-center gap-3">
+						if next.Inert {
+							<button type="button" class="cta" disabled>
+								@web.Icon("lock")
+								{ next.Label }
+							</button>
+						} else if next.Href != "" {
+							<a class="cta" href={ templ.SafeURL(next.Href) }>
+								{ next.Label }
+								@web.Icon("arrow")
 							</a>
 						}
-					</p>
-				}
-				{{ next := d.next(func(p string) string { return string(web.Link(ctx, p)) }) }}
-				if next.Href != "" {
-					<div class="mt-6">
-						<a class="cta" href={ templ.SafeURL(next.Href) }>
-							{ next.Label }
-							@web.Icon("arrow")
-						</a>
-						<p class="mt-3 text-sm text-ink-2">{ next.Why }</p>
-					</div>
-				}
-			</section>
-			<ol class="mt-4 grid gap-3 sm:grid-cols-3">
-				@stage("1", "Lire", stageRead(d), web.Link(ctx, "/progress/"+d.View.Node.ID+"/sheet"), d.Written && d.Reading.Done())
-				@stage("2", "Tuteur", stageTutor(d), "", d.tutored())
-				@stage("3", "Cartes", stageCards(d), "", d.Deck.Validated)
-			</ol>
-			<details class="mt-3 text-ink-2">
-				<summary class="cursor-pointer font-bold">Quand cette leçon est-elle maîtrisée ?</summary>
-				<p class="mt-2 max-w-2xl">Quand chaque sous-compétence est à 4 sur 5 au moins, que le paquet de cartes est validé et que le tuteur l'a confirmée. Le pourcentage est le niveau moyen des sous-compétences.</p>
-			</details>
-			<h2 class="h2">Sous-compétences</h2>
-			if len(d.View.State.Skills) == 0 {
-				<p class="text-ink-3">Pas encore évaluées : le tuteur les établit à la première séance.</p>
-			}
-			<ul class="flex flex-col gap-2">
-				for _, k := range d.View.State.Skills {
-					<li class="tile">
-						<div class="flex items-center justify-between gap-4">
-							<span>{ k.Name }</span>
-							@viz.Segments(k.Level)
-						</div>
-						<p class="mt-1 text-sm text-ink-3">{ k.Evidence }, vu le { k.Checked.Local().Format("02/01") }</p>
-					</li>
-				}
-			</ul>
-			if len(d.Exams) > 0 {
-				<h2 class="h2">Examens</h2>
-				<ul class="text-ink-2">
-					for _, line := range d.Exams {
-						<li>{ line }</li>
-					}
-				</ul>
-			}
-			if d.View.State.Notes != "" {
-				<h2 class="h2">Notes du tuteur</h2>
-				<div class="md card text-ink-2">
-					@templ.Raw(markdown(d.View.State.Notes))
-				</div>
-			}
-			if len(d.History) > 0 {
-				<h2 class="h2">Courbe</h2>
-				<div class="card">
-					@history(d.History)
-				</div>
-				<details class="mt-3">
-					<summary class="cursor-pointer text-sm text-ink-3">Tous les enregistrements</summary>
-					<ul class="mt-2 text-sm text-ink-2">
-						for _, h := range d.History {
-							<li>
-								{ h.At.Local().Format("02/01 15:04") } : { fmt.Sprintf("%d %%", h.Percent) }
-								if h.Mastered {
-									, maîtrisé
-								}
-							</li>
+						if next.Alt != nil {
+							<a class="ghost" href={ templ.SafeURL(next.Alt.Href) }>{ next.Alt.Label }</a>
 						}
-					</ul>
-				</details>
-			}
-			<h2 class="h2">Les cartes de cette leçon</h2>
-			<div class="card">
-				@deckSection(d)
+						if !next.Sheet {
+							<a class="ghost" href={ templ.SafeURL(read.Href) }>
+								@web.Icon("book")
+								{ read.Label }
+							</a>
+						}
+					</div>
+					<p class="mt-3 text-ink-2">{ next.Why }</p>
+				</section>
+				<section class="grid grid-cols-3 gap-3" aria-label="En chiffres">
+					@nodeFigure(fmt.Sprintf("%d %%", d.View.State.Percent()), "de maîtrise")
+					if len(d.View.State.Skills) > 0 {
+						@nodeFigure(fmt.Sprintf("%d sur %d", atGoal(d.View.State.Skills), len(d.View.State.Skills)), "sous-compétences à 4 sur 5")
+					} else {
+						@nodeFigure("0", "sous-compétence évaluée")
+					}
+					switch {
+						case !d.Deck.Exists:
+							@nodeFigure("–", "pas de cartes")
+						case d.Deck.Validated:
+							@nodeFigure(fmt.Sprint(d.Deck.Total), "cartes apprises")
+						default:
+							@nodeFigure(fmt.Sprint(d.Deck.Remaining), "cartes à apprendre")
+					}
+				</section>
+				<section aria-labelledby="parcours">
+					<h2 id="parcours" class="eyebrow mb-2">Parcours</h2>
+					<ol class="flex flex-col gap-2">
+						@lstep("1", "Fiche", d.readText(), url("/progress/"+d.View.Node.ID+"/sheet"), d.Written && d.Reading.Done(), false) {
+							if d.Reading.Total > 1 && d.Reading.Total <= 14 {
+								<span class="miniparts" role="img" aria-label={ fmt.Sprintf("%d parties lues sur %d", d.Reading.Count(), d.Reading.Total) }>
+									for i := 1; i <= d.Reading.Total; i++ {
+										<i class={ templ.KV("on", d.Reading.Read[i]) }></i>
+									}
+								</span>
+							}
+						}
+						@lstep("2", "Tuteur", d.tutorText(), url("/progress/"+d.View.Node.ID+"/tutor"), d.tutored(), d.State.Inert) {
+							if len(d.View.State.Skills) > 0 {
+								@viz.Segments(int(math.Round(float64(d.View.State.Percent()) / 20)))
+							}
+						}
+						<li class={ "row l lstep !items-start", templ.KV("l-gated", d.State.Inert && d.Tile == nil) }>
+							@lstepBody("3", "Cartes", d.cardsText(), d.Deck.Validated, false)
+							if d.Tile != nil {
+								<div class="w-40 shrink-0">
+									@d.Tile
+								</div>
+							}
+						</li>
+					</ol>
+				</section>
+				<section aria-labelledby="skills">
+					<h2 id="skills" class="eyebrow mb-2">Sous-compétences <span class="font-normal normal-case">· objectif : 4 sur 5</span></h2>
+					{{ g := groupSkills(d.View.State.Skills, d.History) }}
+					if len(d.View.State.Skills) == 0 {
+						<p class="tile text-ink-2">Pas encore évaluées : le tuteur les établit à la première séance.</p>
+					} else {
+						<div class="grid items-start gap-6 md:grid-cols-2">
+							if len(d.View.State.Skills) >= 3 {
+								<div class="card !p-3 md:sticky md:top-20">
+									@viz.Skills(radarLevels(d.View.State.Skills))
+								</div>
+							}
+							<div class="flex min-w-0 flex-col gap-2">
+								for _, k := range g.Work {
+									@skillLine(k)
+								}
+								for _, k := range g.Done {
+									@skillLine(k)
+								}
+								if len(g.Fresh) > 0 {
+									<details class="mt-1 text-ink-2">
+										<summary class="cursor-pointer font-bold">{ fmt.Sprintf("%d pas encore évaluées", len(g.Fresh)) }</summary>
+										<ul class="mt-2 flex flex-col gap-1">
+											for _, k := range g.Fresh {
+												<li class="tile !py-2">{ k.Name }</li>
+											}
+										</ul>
+									</details>
+								}
+							</div>
+						</div>
+					}
+				</section>
+				if !d.Notes.Empty() {
+					<section aria-labelledby="notes">
+						<h2 id="notes" class="eyebrow mb-2">Ce que le tuteur a repéré</h2>
+						if d.Notes.Raw != "" {
+							<div class="md card text-ink-2">
+								@templ.Raw(markdown(d.Notes.Raw))
+							</div>
+						} else {
+							<div class="grid gap-4 md:grid-cols-2">
+								if len(d.Notes.Wrong) > 0 {
+									<div class="card tight">
+										<h3 class="font-extrabold">À corriger</h3>
+										<ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-2">
+											for _, line := range d.Notes.Wrong {
+												<li>{ line }</li>
+											}
+										</ul>
+									</div>
+								}
+								if len(d.Notes.Seen) > 0 {
+									<div class="card tight">
+										<h3 class="font-extrabold">Acquis</h3>
+										<ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-2">
+											for _, line := range d.Notes.Seen {
+												<li>{ line }</li>
+											}
+										</ul>
+									</div>
+								}
+							</div>
+							if d.Notes.Next != "" {
+								<p class="tile mt-4">
+									<span class="font-extrabold">Prochaine séance</span>
+									<span class="block text-ink-2">{ d.Notes.Next }</span>
+								</p>
+							}
+						}
+					</section>
+				}
+				<section class="flex flex-col gap-3" aria-label="Pour aller plus loin">
+					<details class="text-ink-2">
+						<summary class="cursor-pointer font-bold">Quand cette leçon est-elle maîtrisée ?</summary>
+						<ul class="mt-2 flex flex-col gap-1">
+							for _, c := range d.conditions() {
+								<li class="flex items-center gap-2">
+									if c.Met {
+										<span class="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">@web.Icon("check")</span>
+									} else {
+										<span class="size-5 rounded-full border"></span>
+									}
+									{ c.Text }
+								</li>
+							}
+						</ul>
+						<p class="mt-2 text-sm">Le pourcentage est le niveau moyen des sous-compétences. Une leçon maîtrisée revient « à revoir » après une semaine sans y toucher.</p>
+					</details>
+					if len(d.History) >= 5 {
+						<details>
+							<summary class="cursor-pointer font-bold text-ink-2">Évolution</summary>
+							<div class="card mt-3">
+								@history(d.History)
+							</div>
+							<details class="mt-3">
+								<summary class="cursor-pointer text-sm text-ink-3">Tous les enregistrements</summary>
+								<ul class="mt-2 text-sm text-ink-2">
+									for _, h := range d.History {
+										<li>
+											{ h.At.Local().Format("02/01 15:04") } : { fmt.Sprintf("%d %%", h.Percent) }
+											if h.Mastered {
+												, maîtrisé
+											}
+										</li>
+									}
+								</ul>
+							</details>
+						</details>
+					}
+					if len(d.Exams) > 0 {
+						<details>
+							<summary class="cursor-pointer font-bold text-ink-2">Examens</summary>
+							<ul class="mt-2 text-ink-2">
+								for _, line := range d.Exams {
+									<li>{ line }</li>
+								}
+							</ul>
+						</details>
+					}
+					if web.Admin(ctx) && (!d.Deck.Exists || d.DeckErr != "") {
+						<details open?={ d.Job.Running || len(d.Draft) > 0 || len(d.Problems) > 0 || d.Job.Error != "" }>
+							<summary class="cursor-pointer font-bold text-ink-2">Administration : les cartes de la leçon</summary>
+							<div class="card mt-3">
+								@deckSection(d)
+							</div>
+						</details>
+					}
+				</section>
 			</div>
 		</main>
 	}
 }
 
-func stageRead(d nodePageData) string {
-	if d.Written {
-		switch p := d.Reading.Percent(); {
-		case d.Reading.Done():
-			return "Fiche lue en entier."
-		case p > 0:
-			return fmt.Sprintf("Fiche lue à %d %%.", p)
+// lstep is a step of the way through a lesson, on two lines: what it is, then where it stands. It is a
+// link, unless the lesson is not open yet.
+templ lstep(n, title, info, href string, done, inert bool) {
+	<li>
+		if inert {
+			<div class="row l l-gated lstep" aria-disabled="true">
+				@lstepBody(n, title, info, done, true)
+			</div>
+		} else {
+			<a class="row l lstep" href={ templ.SafeURL(href) }>
+				@lstepBody(n, title, info, done, false)
+				<span class="flex shrink-0 items-center gap-3">
+					{ children... }
+					@web.Icon("arrow")
+				</span>
+			</a>
 		}
-		return "La fiche est écrite : un résumé fait pour retenir."
-	}
-	return "Le passage du livre, en attendant la fiche."
-}
-
-func stageCards(d nodePageData) string {
-	switch {
-	case !d.Deck.Exists:
-		return "Pas encore de cartes pour cette leçon."
-	case d.Deck.Validated:
-		return fmt.Sprintf("%d cartes apprises.", d.Deck.Total)
-	}
-	return fmt.Sprintf("%d cartes sur %d restent à apprendre.", d.Deck.Remaining, d.Deck.Total)
-}
-
-func stageTutor(d nodePageData) string {
-	switch {
-	case d.View.Status == Mastered:
-		return "Maîtrisé : toutes les sous-compétences à 4 sur 5."
-	case d.View.State.Studied():
-		return fmt.Sprintf("%d %% : continue jusqu'à 4 sur 5 partout.", d.View.State.Percent())
-	}
-	return "Une séance de questions jusqu'à la maîtrise."
-}
-
-templ stage(n, title, text string, href templ.SafeURL, done bool) {
-	<li class="tile">
-		<p class="flex items-center gap-2 font-semibold">
-			<span class={ "grid size-6 place-items-center rounded-full text-xs", templ.KV("bg-primary text-primary-foreground", done), templ.KV("border text-ink-3", !done) }>
-				if done {
-					@web.Icon("check")
-				} else {
-					{ n }
-				}
-			</span>
-			if href != "" {
-				<a class="underline-offset-4 hover:underline" href={ href }>{ title }</a>
-			} else {
-				{ title }
-			}
-		</p>
-		<p class="mt-1 text-sm text-ink-3">{ text }</p>
 	</li>
 }
 
-templ nodeRing(v View) {
-	{{ value := float64(v.State.Percent()) / 100 }}
-	if v.Status == Mastered {
-		{{ value = 1 }}
-	}
-	<svg class="size-28 shrink-0" viewBox="0 0 100 100" role="img" aria-label={ fmt.Sprintf("%d %% de maîtrise", int(value*100)) }>
-		<circle cx="50" cy="50" r="41" fill="none" stroke-width="10" style="stroke:color-mix(in srgb, var(--primary-edge) 28%, transparent)"></circle>
-		if value > 0 {
-			<circle class="ringval" cx="50" cy="50" r="41" stroke-width="10" stroke="var(--primary-edge)" stroke-dasharray={ fmt.Sprintf("%s %s", f(value*2*math.Pi*41), f(2*math.Pi*41+10)) }></circle>
+templ lstepBody(n, title, info string, done, lock bool) {
+	<span class="flex min-w-0 items-center gap-3">
+		<span class={ "grid size-7 shrink-0 place-items-center rounded-full text-sm", templ.KV("bg-primary text-primary-foreground", done), templ.KV("border text-ink-2", !done) }>
+			switch {
+				case done:
+					@web.Icon("check")
+				case lock:
+					@web.Icon("lock")
+				default:
+					{ n }
+			}
+		</span>
+		<span class="min-w-0">
+			<span class="block font-bold">{ title }</span>
+			<span class="block text-sm font-normal text-ink-2">{ info }</span>
+		</span>
+	</span>
+}
+
+// skillLine is a skill of the lesson: its level, where it is going, and the evidence for it, which opens.
+templ skillLine(k skillRow) {
+	<div class="tile">
+		<p class="flex items-center justify-between gap-3">
+			<span class="min-w-0 truncate font-bold">{ k.Name }</span>
+			<span class="flex shrink-0 items-center gap-2">
+				@viz.Segments(k.Level)
+				switch k.Trend {
+					case 1:
+						<span class="trend up" title="en hausse">▲</span>
+					case -1:
+						<span class="trend down" title="en baisse">▼</span>
+				}
+			</span>
+		</p>
+		if k.Evidence != "" {
+			<details class="proof">
+				<summary>{ k.Evidence }{ " · vu le " + k.Checked.Local().Format("02/01") }</summary>
+			</details>
 		}
-		<text x="50" y="50" text-anchor="middle" dominant-baseline="central" fill="currentColor" style="font-family:var(--font-sans);font-size:26px;font-weight:800">{ fmt.Sprintf("%d", int(value*100)) }<tspan style="font-size:14px" dx="1">%</tspan></text>
-	</svg>
+	</div>
 }
 
 templ deckSection(d nodePageData) {
 	switch  {
 		case d.DeckErr != "":
 			<p class="text-destructive">Paquet illisible : { d.DeckErr }</p>
-		case d.Deck.Exists:
-			if d.Deck.Validated {
-				<p class="text-success">{ fmt.Sprintf("Paquet validé, %d cartes.", d.Deck.Total) }</p>
-			} else {
-				<p>{ fmt.Sprintf("%d cartes à apprendre sur %d.", d.Deck.Remaining, d.Deck.Total) }</p>
-			}
-			if d.Deck.Blocked != "" {
-				<p class="text-ink-2">{ d.Deck.Blocked } <a class="underline" href={ web.Link(ctx, "/") }>Voir quoi faire</a></p>
-			} else {
-				<a class="underline" href={ web.Link(ctx, "/cards/" + d.View.Node.ID) }>Réviser</a>
-			}
-		case !web.Admin(ctx):
-			<p class="text-ink-2">Les cartes de cette leçon ne sont pas encore écrites : demande à un administrateur.</p>
 		case d.Job.Running:
 			<p class="wait text-ink-2" hx-get={ web.URL(ctx, "/progress/" + d.View.Node.ID) } hx-trigger="load delay:3s" hx-target="main" hx-select="main" hx-swap="outerHTML">Claude écrit les cartes…</p>
 		default:

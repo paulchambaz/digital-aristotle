@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/a-h/templ"
 )
 
 const (
@@ -61,6 +63,8 @@ type Progress struct {
 	Taken func() (int, error)
 	// Weak, if set, lists the nodes the exams scored badly.
 	Weak func() ([]string, error)
+	// Tile, if set, draws the deck of a node as the list of decks does; nil when it has none.
+	Tile func(node string) (templ.Component, error)
 }
 
 // Open reads the graph of course and the states in file; deck tells how far the

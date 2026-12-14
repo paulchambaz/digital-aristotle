@@ -8,14 +8,14 @@ import (
 
 func TestDeckItem(t *testing.T) {
 	for state, want := range map[string]string{stateNew: "à commencer", stateFresh: "en cours", stateDone: "validé", stateLocked: "verrouillé"} {
-		if got := (deckItem{State: state}).detail(); got != want {
+		if got := (DeckItem{State: state}).detail(); got != want {
 			t.Errorf("%s: %q", state, got)
 		}
 	}
-	if got := (deckItem{State: stateDue, Owed: 20, New: 5}).detail(); got != "25 cartes à voir" {
+	if got := (DeckItem{State: stateDue, Owed: 20, New: 5}).detail(); got != "25 cartes à voir" {
 		t.Errorf("due: %q", got)
 	}
-	cards, minutes := todo([]deckItem{{Owed: 25}, {Owed: 25, New: 5}})
+	cards, minutes := todo([]DeckItem{{Owed: 25}, {Owed: 25, New: 5}})
 	if cards != 55 || minutes != 28 {
 		t.Errorf("todo: %d cards, %d minutes", cards, minutes)
 	}
@@ -35,18 +35,18 @@ func TestKnown(t *testing.T) {
 	if low >= high {
 		t.Errorf("better known, greener: %d %d", low, high)
 	}
-	if got := (deckItem{State: stateDone, Known: 72}).style(); got != "--k:72" {
+	if got := (DeckItem{State: stateDone, Known: 72}).style(); got != "--k:72" {
 		t.Errorf("style: %q", got)
 	}
-	if (deckItem{State: stateNew, Known: 72}).style() != "" {
+	if (DeckItem{State: stateNew, Known: 72}).style() != "" {
 		t.Error("only a deck done has a colour of its own")
 	}
 }
 
 func TestFirstNew(t *testing.T) {
 	groups := []group{
-		{Tiles: []deckItem{{Deck: "a", State: stateLocked}, {Deck: "b", State: stateDone}}},
-		{Tiles: []deckItem{{Deck: "c", State: stateNew}, {Deck: "d", State: stateNew}}},
+		{Tiles: []DeckItem{{Deck: "a", State: stateLocked}, {Deck: "b", State: stateDone}}},
+		{Tiles: []DeckItem{{Deck: "c", State: stateNew}, {Deck: "d", State: stateNew}}},
 	}
 	if got := firstNew(groups); got == nil || got.Deck != "c" {
 		t.Errorf("first new: %+v", got)
@@ -58,15 +58,15 @@ func TestFirstNew(t *testing.T) {
 
 func TestOverall(t *testing.T) {
 	groups := []group{
-		{Tiles: []deckItem{{State: stateDone}, {State: stateLocked}}},
-		{Tiles: []deckItem{{State: stateDone}, {State: stateNew}, {State: stateFresh}}, Small: true},
-		{Tiles: []deckItem{{State: stateDone}, {State: stateDone}}, Fold: true}, // the rare words do not count
+		{Tiles: []DeckItem{{State: stateDone}, {State: stateLocked}}},
+		{Tiles: []DeckItem{{State: stateDone}, {State: stateNew}, {State: stateFresh}}, Small: true},
+		{Tiles: []DeckItem{{State: stateDone}, {State: stateDone}}, Fold: true}, // the rare words do not count
 	}
-	done, total := overall([]deckItem{{State: stateDue}}, groups)
+	done, total := overall([]DeckItem{{State: stateDue}}, groups)
 	if done != 2 || total != 6 {
 		t.Errorf("overall: %d of %d", done, total)
 	}
-	owed, fresh := owedAndNew([]deckItem{{Owed: 20, New: 5}, {Owed: 5}})
+	owed, fresh := owedAndNew([]DeckItem{{Owed: 20, New: 5}, {Owed: 5}})
 	if owed != 25 || fresh != 5 {
 		t.Errorf("owed and new: %d %d", owed, fresh)
 	}

@@ -200,6 +200,10 @@ type nodePageData struct {
 	Problems []string
 	Written  bool // the sheet exists
 	Reading  Reading
+	Closed   bool // the gate is closed: no new lesson is started
+	State    lessonState
+	Tile     templ.Component // the deck, as in the list of decks; nil when the lesson has none
+	Notes    TutorNotes
 	Exams    []string
 	Chapter  string
 }
@@ -235,6 +239,20 @@ func (h handlers) node(rw http.ResponseWriter, r *http.Request) {
 	if d.Reading, err = h.progress.Reading(id); err != nil {
 		fail(rw, r, err)
 		return
+	}
+	if h.progress.Closed != nil {
+		if d.Closed, err = h.progress.Closed(); err != nil {
+			fail(rw, r, err)
+			return
+		}
+	}
+	d.State = stateOf(d.View, d.Closed)
+	d.Notes = ParseNotes(d.View.State.Notes)
+	if h.progress.Tile != nil {
+		if d.Tile, err = h.progress.Tile(id); err != nil {
+			fail(rw, r, err)
+			return
+		}
 	}
 	if h.progress.Exams != nil {
 		if d.Exams, err = h.progress.Exams(id); err != nil {

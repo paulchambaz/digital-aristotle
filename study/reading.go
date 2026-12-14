@@ -33,6 +33,17 @@ func (r Reading) Percent() int {
 	return n
 }
 
+// NextPart is the first part not read yet, counted from 1; the last one when all were read, and 1 when
+// nothing is known of the sheet.
+func (r Reading) NextPart() int {
+	for part := 1; part <= r.Total; part++ {
+		if !r.Read[part] {
+			return part
+		}
+	}
+	return max(r.Total, 1)
+}
+
 // Done tells that every part was read.
 func (r Reading) Done() bool { return r.Total > 0 && r.Count() == r.Total }
 

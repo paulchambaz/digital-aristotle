@@ -38,7 +38,7 @@ templ history(h []Point) {
 }
 
 templ curveDrawing(h []Point, points []chartPoint, line string) {
-	<svg class="chart w-full" viewBox={ fmt.Sprintf("0 0 %d %d", chartWidth, chartHeight) } role="img" aria-label={ fmt.Sprintf("Courbe de la leçon, %d %% aujourd'hui", h[len(h)-1].Percent) }>
+	<svg class="chart mx-auto w-full max-w-xl" viewBox={ fmt.Sprintf("0 0 %d %d", chartWidth, chartHeight) } role="img" aria-label={ fmt.Sprintf("Courbe de la leçon, %d %% aujourd'hui", h[len(h)-1].Percent) }>
 		for _, p := range []int{0, 50, 100} {
 			<line class="grid" x1={ strconv.Itoa(plotLeft) } x2={ strconv.Itoa(plotRight) } y1={ f(level(p)) } y2={ f(level(p)) }></line>
 			<text class="axis" x={ strconv.Itoa(plotLeft - 6) } y={ f(level(p) + 4) } text-anchor="end">{ strconv.Itoa(p) } %</text>
@@ -51,24 +51,6 @@ templ curveDrawing(h []Point, points []chartPoint, line string) {
 		}
 	</svg>
 	<p class="mt-1 text-sm text-ink-3">{ fmt.Sprintf("%d enregistrements, du %s au %s", len(h), h[0].At.Local().Format("02/01"), h[len(h)-1].At.Local().Format("02/01")) }</p>
-	<ul class="mt-3 flex flex-col gap-1 text-sm">
-		for _, t := range traces(h) {
-			<li class="chart flex items-center gap-3">
-				<span class="min-w-0 flex-1 truncate">{ t.Name }</span>
-				<svg class="h-6 w-24 shrink-0" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
-					<polyline class="curve" points={ t.Line } vector-effect="non-scaling-stroke"></polyline>
-				</svg>
-				<span class="w-14 shrink-0 text-right font-mono">
-					{ strconv.Itoa(t.Level) }/5
-					if t.Change > 0 {
-						▲
-					} else if t.Change < 0 {
-						▼
-					}
-				</span>
-			</li>
-		}
-	</ul>
 }
 
 func nodeClass(n MapNode) string {

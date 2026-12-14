@@ -108,9 +108,9 @@ func (s *Service) courseDecks() ([]string, error) {
 	return names, err
 }
 
-// A deckItem is a deck of the list. Its state tells where it stands: due (cards to review), new (open,
+// A DeckItem is a deck of the list, or of a lesson. Its state tells where it stands: due (cards to review), new (open,
 // not begun), fresh (begun, nothing due), done (every card learnt), locked (not open yet).
-type deckItem struct {
+type DeckItem struct {
 	Deck, Title, Sub string
 	State            string
 	Reason           string // why it is locked
@@ -154,7 +154,7 @@ func (s *Service) titles(deck string) (title, sub string) {
 }
 
 // detail says what a tile asks, in a few words.
-func (t deckItem) detail() string {
+func (t DeckItem) detail() string {
 	if t.Detail != "" {
 		return t.Detail
 	}
@@ -190,6 +190,66 @@ func (s *Service) closed(name string, g Gate, validated map[string]bool) (string
 		return "Ce sens s'ouvre quand le paquet est validé.", nil
 	}
 	return s.refusal(name, g)
+}
+
+// item is where a deck stands: st its statistics if it was begun, due its cards due, validated the packs of
+// vocabulary done in the first sense.
+func (s *Service) item(name string, st *flash.DeckStats, due int, gate Gate, validated map[string]bool) (DeckItem, error) {
+	t := DeckItem{Deck: name}
+	t.Title, t.Sub = s.titles(name)
+	if st != nil {
+		t.Owed, t.New = st.Due-st.New, st.New
+		switch {
+		case due > 0:
+			t.State = stateDue
+		case st.New == 0 && st.Learning == 0:
+			t.State, t.Known = stateDone, known(*st)
+		default:
+			t.State = stateFresh
+		}
+		return t, nil
+	}
+	reason, err := s.closed(name, gate, validated)
+	if err != nil {
+		return t, err
+	}
+	t.State = stateNew
+	if reason != "" {
+		t.State, t.Reason = stateLocked, reason
+	}
+	return t, nil
+}
+
+// Item is where the deck of a lesson stands, as a tile of the list of decks. ok is false when the course
+// has no such deck.
+func (s *Service) Item(deck string) (t DeckItem, ok bool, err error) {
+	if !validName.MatchString(deck) {
+		return t, false, nil
+	}
+	if _, err := os.Stat(filepath.Join(s.course, deck+".md")); err != nil {
+		return t, false, nil
+	}
+	gate, err := s.Gate()
+	if err != nil {
+		return t, false, err
+	}
+	validated := map[string]bool{}
+	for _, name := range gate.Known {
+		validated[name] = true
+	}
+	var started *flash.DeckStats
+	due := 0
+	if s.decks.Exists(deck) {
+		st, err := s.decks.Stats(deck)
+		if err != nil {
+			return t, false, err
+		}
+		if st.Total > st.New {
+			started, due = &st, st.Due
+		}
+	}
+	t, err = s.item(deck, started, due, gate, validated)
+	return t, true, err
 }
 
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {
@@ -229,31 +289,17 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	for _, name := range gate.Known {
 		validated[name] = true
 	}
-	var toReview []deckItem
-	byKind := map[string][]deckItem{}
+	var toReview []DeckItem
+	byKind := map[string][]DeckItem{}
 	for _, name := range course {
-		t := deckItem{Deck: name}
-		t.Title, t.Sub = s.titles(name)
-		if st, ok := begun[name]; ok {
-			t.Owed, t.New = st.Due-st.New, st.New
-			switch {
-			case due[name] > 0:
-				t.State = stateDue
-			case st.New == 0 && st.Learning == 0:
-				t.State, t.Known = stateDone, known(st)
-			default:
-				t.State = stateFresh
-			}
-		} else {
-			reason, err := s.closed(name, gate, validated)
-			if err != nil {
-				fail(w, r, err)
-				return
-			}
-			t.State = stateNew
-			if reason != "" {
-				t.State, t.Reason = stateLocked, reason
-			}
+		var st *flash.DeckStats
+		if b, ok := begun[name]; ok {
+			st = &b
+		}
+		t, err := s.item(name, st, due[name], gate, validated)
+		if err != nil {
+			fail(w, r, err)
+			return
 		}
 		if t.State == stateDue {
 			toReview = append(toReview, t)
