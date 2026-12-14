@@ -184,10 +184,27 @@ templ page(d data) {
 				if d.Fresh {
 					<h1 class="title mt-1">{ cmp.Or(d.Greeting, "Bienvenue !") }</h1>
 					<p class="lede">Une leçon, c'est une fiche à lire, des cartes à retenir, puis le tuteur. On commence ici.</p>
-				} else if d.Streak > 1 {
-					<h1 class="title mt-1">{ fmt.Sprintf("%d jours de suite, bravo !", d.Streak) }</h1>
 				} else {
-					<h1 class="title mt-1">Content de te revoir</h1>
+					<div class="mt-1 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+						if d.Streak > 1 {
+							<h1 class="title">{ fmt.Sprintf("%d jours de suite, bravo !", d.Streak) }</h1>
+						} else {
+							<h1 class="title">{ cmp.Or(d.Greeting, "Content de te revoir") }</h1>
+						}
+						<ol class="flex gap-2" aria-label="Les sept derniers jours">
+							for _, w := range d.week(time.Now()) {
+								<li class="grid justify-items-center gap-1 text-sm text-ink-2">
+									<span
+										class={ "size-6 rounded-lg", templ.KV("bg-success", w.N > 0), templ.KV("bg-surface-2", w.N == 0), templ.KV("ring-2 ring-foreground", w.Today) }
+										if w.N > 0 {
+											title="Travail ce jour-là"
+										}
+									></span>
+									{ w.Letter }
+								</li>
+							}
+						</ol>
+					</div>
 				}
 			</header>
 			<div class="mt-8 flex flex-col gap-8">
@@ -234,7 +251,7 @@ templ page(d data) {
 				if !d.Fresh {
 					<section aria-labelledby="today">
 						<h2 id="today" class="eyebrow mb-2">Aujourd'hui</h2>
-						<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+						<div class="grid grid-cols-2 gap-3 md:grid-cols-3">
 							@figure(fmt.Sprint(d.Activity.Today), word(d.Activity.Today, "carte faite", "cartes faites"), plural(d.Activity.Due, "restante", "restantes"))
 							@figure(fmt.Sprintf("%d/%d", d.Mastered(), len(d.Views)), "leçons maîtrisées", "")
 							if d.Streak > 0 {
@@ -242,22 +259,6 @@ templ page(d data) {
 							} else {
 								@figure("0", "jour de suite", "Travaille aujourd'hui pour lancer ta série")
 							}
-							<div class="tile">
-								<ol class="flex justify-between gap-1" aria-label="Les sept derniers jours">
-									for _, w := range d.week(time.Now()) {
-										<li class="grid justify-items-center gap-1 text-sm text-ink-2">
-											<span
-												class={ "size-6 rounded-lg", templ.KV("bg-success", w.N > 0), templ.KV("bg-surface-2", w.N == 0), templ.KV("ring-2 ring-foreground", w.Today) }
-												if w.N > 0 {
-													title="Travail ce jour-là"
-												}
-											></span>
-											{ w.Letter }
-										</li>
-									}
-								</ol>
-								<p class="mt-2 font-bold">7 derniers jours</p>
-							</div>
 						</div>
 					</section>
 				}
