@@ -378,6 +378,9 @@
   .deckbar .n { background: var(--accent); }
   .deckbar .l { background: var(--lilac); }
   .deckbar .k { background: var(--success); }
+  .pill { @apply inline-flex cursor-pointer items-center rounded-full bg-surface px-4 py-1.5 text-sm font-bold text-ink-2 transition-colors hover:bg-tonal; border: 2.5px solid var(--line); }
+  .pill:has(input:checked) { color: var(--foreground); background: var(--tonal); border-color: var(--primary-edge); }
+  .pill:has(input:focus-visible) { outline: 3px solid var(--primary-edge); outline-offset: 2px; }
   .check { @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-2.5 font-semibold; border: 2.5px solid var(--line); }
   .check:has(input:checked) { background: var(--tonal); border-color: var(--primary-edge); }
   .check input { @apply size-5 shrink-0; accent-color: var(--success); }

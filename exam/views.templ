@@ -172,38 +172,42 @@ templ step(n, icon, title, text string) {
 // composer is the form of the student's own exam: the lessons ticked, or some drawn at random,
 // in the time chosen.
 templ composer(s Situation, titles map[string]string) {
-	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-4">
+	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-5">
 		<input type="hidden" name="composer" value="1"/>
-		<fieldset class="flex flex-col gap-2">
-			<legend class="mb-2 font-bold">Coche les leçons <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>
-			for _, v := range s.Studied {
-				<label class="check">
-					<input type="checkbox" name="node" value={ v.Node.ID }/>
-					<span class="min-w-0 flex-1">{ titles[v.Node.ID] }</span>
-					<span class="chip">{ strconv.Itoa(v.State.Percent()) } %</span>
-				</label>
-			}
-		</fieldset>
-		<div class="flex flex-wrap items-center gap-3">
-			<label class="font-bold" for="minutes">Temps</label>
-			<select id="minutes" name="minutes" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)">
-				<option value="0" selected>Selon le nombre de leçons</option>
+		<fieldset>
+			<legend class="mb-2 font-bold">Temps</legend>
+			<div class="flex flex-wrap gap-2">
+				<label class="pill"><input class="sr-only" type="radio" name="minutes" value="0" checked/>Selon les leçons</label>
 				for _, m := range []int{10, 15, 20, 30, 45, 60, 90} {
-					<option value={ strconv.Itoa(m) }>{ strconv.Itoa(m) } minutes</option>
+					<label class="pill"><input class="sr-only" type="radio" name="minutes" value={ strconv.Itoa(m) }/>{ strconv.Itoa(m) } min</label>
 				}
-			</select>
-		</div>
-		<div class="flex flex-wrap items-center gap-3">
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend class="mb-2 font-bold">Leçons <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>
+			<div class="grid gap-2 md:grid-cols-2">
+				for _, v := range s.Studied {
+					<label class="check">
+						<input type="checkbox" name="node" value={ v.Node.ID }/>
+						<span class="min-w-0 flex-1 text-sm leading-snug">{ titles[v.Node.ID] }</span>
+						<span class="chip shrink-0">{ strconv.Itoa(v.State.Percent()) } %</span>
+					</label>
+				}
+			</div>
+		</fieldset>
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-line pt-5">
 			<button type="submit" class="cta">Faire écrire cet examen</button>
-			<span class="text-ink-3">ou</span>
-			<select name="count" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)" aria-label="Nombre de leçons tirées au hasard">
-				for _, n := range []int{1, 2, 3, 4, 6, 8, 12} {
-					if n <= max(1, len(s.Studied)) {
-						<option value={ strconv.Itoa(n) } selected?={ n == min(3, len(s.Studied)) }>{ plural(n, "leçon", "leçons") }</option>
+			<span class="flex items-center gap-2">
+				<span class="text-ink-3">ou</span>
+				<select name="count" class="rounded-full bg-surface px-4 py-2 text-sm font-bold" style="border:2.5px solid var(--line)" aria-label="Nombre de leçons tirées au hasard">
+					for _, n := range []int{1, 2, 3, 4, 6, 8, 12} {
+						if n <= max(1, len(s.Studied)) {
+							<option value={ strconv.Itoa(n) } selected?={ n == min(3, len(s.Studied)) }>{ plural(n, "leçon", "leçons") }</option>
+						}
 					}
-				}
-			</select>
-			<button type="submit" name="draw" value="1" class="ghost">Tirer au hasard</button>
+				</select>
+				<button type="submit" name="draw" value="1" class="ghost">Tirer au hasard</button>
+			</span>
 		</div>
 	</form>
 }
@@ -217,9 +221,13 @@ templ proposal(s Situation, titles map[string]string) {
 				<span class="chip gold">à passer maintenant</span>
 			}
 		</p>
-		@nodes(s.Proposal.Nodes, titles)
+		<ul class="mt-3 flex flex-wrap gap-2">
+			for _, id := range s.Proposal.Nodes {
+				<li class="chip">{ titles[id] }</li>
+			}
+		</ul>
 		if !s.Due {
-			<p class="mt-2 text-ink-2">
+			<p class="mt-4 text-ink-2">
 				Pas encore conseillé : encore { plural(s.Need, "leçon", "leçons") } à travailler.
 			</p>
 			<div class="bar mt-3 max-w-sm" role="progressbar" aria-valuemin="0" aria-valuemax={ strconv.Itoa(miniFrom) } aria-valuenow={ strconv.Itoa(miniFrom - s.Need) } aria-label="Leçons travaillées avant le prochain examen"><i style={ fmt.Sprintf("width:%d%%", (miniFrom-s.Need)*100/miniFrom) }></i></div>
