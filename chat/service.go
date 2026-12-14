@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/a-h/templ"
 	"github.com/yuin/goldmark"
@@ -64,8 +65,6 @@ func New(c Asker, dir, prefix string, agents ...Agent) (*Service, error) {
 // Mount adds the routes of the service to mux.
 func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+s.prefix+"/{agent}/{id}/ws", s.socket)
-	mux.Handle("POST "+s.prefix+"/{agent}/{id}/compact",
-		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.compact)))
 	mux.Handle("POST "+s.prefix+"/{agent}/{id}/reset",
 		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.reset)))
 }
@@ -140,6 +139,10 @@ type conversation struct {
 
 	SessionID string    `json:"session_id"`
 	Messages  []message `json:"messages"`
+	// Compacted is how many messages there were when Claude last summarised the session.
+	Compacted int `json:"compacted"`
+
+	compacting atomic.Bool // a summary is being made, which is not a question waiting for its answer
 }
 
 func (c *conversation) save() error {
@@ -243,6 +246,9 @@ func (c *conversation) empty() bool {
 }
 
 func (c *conversation) busy() bool {
+	if c.compacting.Load() {
+		return false
+	}
 	if c.turn.TryLock() {
 		c.turn.Unlock()
 		return false

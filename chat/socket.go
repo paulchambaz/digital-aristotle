@@ -149,7 +149,6 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	send(update(id, view(answer), false))
 
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	c.SessionID = reply.SessionID
 	c.Messages = append(c.Messages, answer)
 	if err := c.save(); err != nil {
@@ -161,6 +160,11 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 		} else if fragment != nil {
 			send(fragment)
 		}
+	}
+	due := c.compactionDue()
+	c.mu.Unlock()
+	if due {
+		s.compact(ctx, c)
 	}
 }
 
@@ -194,50 +198,61 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 	defer c.turn.Unlock()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.SessionID, c.Messages = "", nil
+	c.SessionID, c.Messages, c.Compacted = "", nil, 0
 	if err := c.save(); err != nil {
 		log.Print(err)
 		http.Error(w, "conversation not saved", http.StatusInternalServerError)
 	}
 }
 
-// compact has Claude summarise the session so far, to free its context. The
-// messages the student sees stay as they are.
-func (s *Service) compact(w http.ResponseWriter, r *http.Request) {
-	c := s.request(w, r)
-	if c == nil {
-		return
+// compactEvery is how many exchanges a session may grow by before Claude summarises it. The
+// student never asks for it and never sees it: it happens after an answer, while it is read.
+const compactEvery = 10
+
+// compactionDue tells whether enough has been said since the last compaction. The caller holds c.mu.
+func (c *conversation) compactionDue() bool {
+	if c.SessionID == "" || c.Compacted > len(c.Messages) {
+		return false
 	}
-	c.turn.Lock()
-	defer c.turn.Unlock()
+	exchanges := 0
+	for _, m := range c.Messages[c.Compacted:] {
+		if m.Role == roleUser {
+			exchanges++
+		}
+	}
+	return exchanges >= compactEvery
+}
+
+// compact has Claude summarise the session so far, to free its context. The messages the student
+// sees stay as they are. The caller holds c.turn, so that no turn goes on a session being rewritten.
+func (s *Service) compact(ctx context.Context, c *conversation) {
 	c.mu.Lock()
-	session := c.SessionID
+	session, dir := c.SessionID, c.agent.Dir
+	// Whatever happens, the next try is a whole span of exchanges away.
+	c.Compacted = len(c.Messages)
 	c.mu.Unlock()
 	if session == "" {
-		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	dir := c.agent.Dir
+	c.compacting.Store(true)
+	defer c.compacting.Store(false)
 	if c.agent.Workdir != nil {
 		var err error
 		if dir, err = c.agent.Workdir(c.id); err != nil {
-			log.Print(err)
-			http.Error(w, "compaction failed", http.StatusInternalServerError)
+			log.Printf("chat %s: compaction: %v", c.id, err)
 			return
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	_, system, err := c.compose("", false)
 	if err != nil {
-		log.Print(err)
-		http.Error(w, "compaction failed", http.StatusInternalServerError)
+		log.Printf("chat %s: compaction: %v", c.id, err)
 		return
 	}
 	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: "/compact", SessionID: session, Dir: dir, System: system}, func(string) {})
 	if err != nil {
-		log.Print(err)
-		http.Error(w, "compaction failed", http.StatusBadGateway)
+		log.Printf("chat %s: compaction: %v", c.id, err)
 		return
 	}
 	c.mu.Lock()
@@ -248,5 +263,4 @@ func (s *Service) compact(w http.ResponseWriter, r *http.Request) {
 	if err := c.save(); err != nil {
 		log.Print(err)
 	}
-	w.WriteHeader(http.StatusNoContent)
 }

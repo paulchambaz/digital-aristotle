@@ -157,3 +157,59 @@ func TestContext(t *testing.T) {
 		t.Errorf("the context shows in the conversation: %s", body)
 	}
 }
+
+// A long session is summarised by itself, after an answer, and the student sees nothing of it.
+func TestAutoCompaction(t *testing.T) {
+	files := fstest.MapFS{"tutor/AGENTS.md": {Data: []byte("Be strict.")}}
+	a, err := LoadAgent(files, "tutor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Dir = "tutor"
+	f := &fake{}
+	s, err := New(f, t.TempDir(), "/chat", a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compactions := func() (n int) {
+		for _, r := range f.requests {
+			if r.Prompt == "/compact" {
+				n++
+			}
+		}
+		return n
+	}
+	for i := 1; i < compactEvery; i++ {
+		body := talk(t, s, "/chat/tutor/one/ws", fmt.Sprintf("q%d", i))
+		if compactions() != 0 || strings.Contains(strings.ToLower(body), "compact") {
+			t.Fatalf("compacted after %d exchanges, or told the page", i)
+		}
+	}
+	body := talk(t, s, "/chat/tutor/one/ws", "dernière")
+	if compactions() != 1 {
+		t.Fatalf("one compaction after %d exchanges, got %d", compactEvery, compactions())
+	}
+	if strings.Contains(strings.ToLower(body), "compact") || strings.Contains(render(t, s, "tutor", "one"), "q1") == false {
+		t.Error("the student's messages stay, and the page does not mention it")
+	}
+	// The count starts again from there, and the session goes on from the summary.
+	talk(t, s, "/chat/tutor/one/ws", "encore")
+	if compactions() != 1 {
+		t.Fatal("compacted again at once")
+	}
+	last := f.requests[len(f.requests)-1]
+	if last.SessionID == "" {
+		t.Error("the conversation went on without its session")
+	}
+	// A conversation that is wiped counts from zero.
+	c, _ := s.conversation("tutor", "one")
+	c.turn.Lock()
+	c.mu.Lock()
+	c.SessionID, c.Messages, c.Compacted = "", nil, 0
+	due := c.compactionDue()
+	c.mu.Unlock()
+	c.turn.Unlock()
+	if due {
+		t.Error("nothing to compact in an empty conversation")
+	}
+}

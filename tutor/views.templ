@@ -77,50 +77,34 @@ templ blocked(reason string, todo []cards.Todo) {
 	}
 }
 
-func average(skills []study.Skill) float64 {
-	total := 0
-	for _, k := range skills {
-		total += k.Level
+func levels(skills []study.Skill) []viz.Level {
+	out := make([]viz.Level, len(skills))
+	for i, k := range skills {
+		out[i] = viz.Level{Label: k.Name, Value: k.Level}
 	}
-	return float64(total) / float64(max(len(skills), 1))
+	return out
 }
 
-// skillsCard is the levels of the skills, folded to one line; the tutor refreshes it after each turn,
-// and the page tells the levels that moved. It is the content of #tutor-skills, which keeps its
-// open or closed state when swapped.
+// skillsCard is the radar of the levels; the tutor refreshes it after each turn. The list under it
+// is for screen readers, and for the page to tell which level moved.
 templ skillsCard(skills []study.Skill, saved string, swap bool) {
-	<details
-		id="tutor-skills"
-		class="card tight mb-4"
-		if swap {
-			hx-swap-oob="innerHTML"
+	<div id="tutor-skills" hx-swap-oob?={ swap }>
+		if len(skills) >= 3 {
+			<section class="card mb-6">
+				<div class="flex flex-wrap items-baseline justify-between gap-x-4">
+					<h2 class="font-extrabold">Où tu en es</h2>
+					if saved != "" {
+						<span class="text-sm text-ink-2">{ "enregistré à " + saved }</span>
+					}
+				</div>
+				<p class="mb-2 text-sm text-ink-2">Niveau de chaque sous-compétence sur 5. Le contour doré, c'est l'objectif : 4 partout.</p>
+				@viz.Skills(levels(skills))
+				<ul class="sr-only">
+					for _, k := range skills {
+						<li data-skill={ k.Name } data-level={ fmt.Sprint(k.Level) }>{ fmt.Sprintf("%s : niveau %d sur 5", k.Name, k.Level) }</li>
+					}
+				</ul>
+			</section>
 		}
-	>
-		if len(skills) > 0 {
-			<summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
-				<span class="chev text-ink-3">
-					@web.Icon("chevron")
-				</span>
-				<span class="font-extrabold">Où tu en es</span>
-				<span class="tnum text-ink-2">{ fmt.Sprintf("niveau moyen %.1f sur 5 · %d sous-compétences", average(skills), len(skills)) }</span>
-				if saved != "" {
-					<span class="ml-auto text-sm text-ink-2" data-saved>{ "enregistré à " + saved }</span>
-				}
-			</summary>
-			<p class="mt-3 mb-2 text-sm text-ink-2">Niveau de chaque sous-compétence sur 5 ; l'objectif est 4 partout.</p>
-			<ul class="flex flex-col gap-2">
-				for _, k := range skills {
-					<li class="flex items-center justify-between gap-4" data-skill={ k.Name } data-level={ fmt.Sprint(k.Level) }>
-						<span>{ k.Name }</span>
-						@viz.Segments(k.Level)
-					</li>
-				}
-			</ul>
-		} else {
-			<summary class="flex cursor-pointer list-none items-center gap-3">
-				<span class="font-extrabold">Où tu en es</span>
-				<span class="text-ink-2">Le tuteur établit tes sous-compétences à la première séance.</span>
-			</summary>
-		}
-	</details>
+	</div>
 }

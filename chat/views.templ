@@ -1,7 +1,6 @@
 package chat
 
 import (
-	"digital-aristotle/web"
 	"digital-aristotle/web/components/textarea"
 )
 
@@ -49,15 +48,7 @@ templ animSlot(dom, name string) {
 templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
 		<div class="mb-3 flex items-center justify-end">
-			<details class="menu">
-				<summary class="ghost !px-3 !py-2" aria-label="Options de la conversation" title="Options de la conversation">
-					@web.Icon("more")
-				</summary>
-				<div class="menu-list">
-					<button type="button" class="menu-item" hx-post={ url + "/compact" } hx-swap="none" hx-disabled-elt="this" title="Résume la conversation pour la garder légère, sans rien effacer de ce que tu vois" data-compact>Résumer la conversation</button>
-					<button type="button" class="menu-item" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
-				</div>
-			</details>
+			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
 		</div>
 		<div id={ dom + "-messages" } class="flex flex-col gap-4 pb-4" role="log">
 			for _, m := range messages {

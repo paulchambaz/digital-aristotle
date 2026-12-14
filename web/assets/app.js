@@ -183,27 +183,6 @@ document.addEventListener("htmx:wsAfterMessage", (e) => e.detail.message.include
 // A conversation that was wiped starts again by itself.
 document.addEventListener("htmx:afterRequest", (e) => e.detail.successful && e.target.matches?.("[data-reset]") && location.reload());
 
-// Compacting takes a moment: the button says when it is done.
-document.addEventListener("htmx:beforeRequest", (e) => {
-  const b = e.target;
-  if (!b.matches?.("[data-compact]")) return;
-  b.dataset.label ||= b.textContent;
-  b.textContent = "Résumé en cours…";
-});
-document.addEventListener("htmx:afterRequest", (e) => {
-  const b = e.target;
-  if (!b.matches?.("[data-compact]")) return;
-  b.textContent = e.detail.successful ? "Résumé ✓" : "Échec, réessaie";
-  setTimeout(() => (b.textContent = b.dataset.label), 2500);
-});
-
-// A menu (the options of a conversation) closes when something in it is chosen, or elsewhere is clicked.
-document.addEventListener("click", (e) => {
-  for (const menu of document.querySelectorAll("details.menu[open]")) {
-    if (!menu.contains(e.target) || e.target.closest(".menu-item")) menu.open = false;
-  }
-});
-
 // Shortcuts under the field: one click sends a sentence, or starts one to complete.
 document.addEventListener("click", (e) => {
   const chip = e.target.closest("[data-say], [data-draft]");
@@ -280,4 +259,19 @@ document.addEventListener("DOMContentLoaded", () => {
   } catch {}
   // On a phone the page opens on the conversation, whatever was kept.
   set(saved === "fiche" && matchMedia("(min-width: 64rem)").matches ? "fiche" : "chat");
+});
+
+// A button that copies a text, or the address of a page of this site, and says it did.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy], [data-copy-url]");
+  if (!b) return;
+  const text = b.dataset.copy ?? location.origin + b.dataset.copyUrl;
+  b.dataset.label ||= b.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    b.textContent = "Copié ✓";
+  } catch {
+    b.textContent = "Copie impossible";
+  }
+  setTimeout(() => (b.textContent = b.dataset.label), 2000);
 });
