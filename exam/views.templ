@@ -150,10 +150,10 @@ templ waiting(path, text string) {
 // steps tell how an exam goes, for who has never sat one here.
 templ steps() {
 	<ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-		@step("1", "printer", "Imprimer", "Le sujet est en PDF : imprime-le sur des feuilles A4, avec un stylo.")
-		@step("2", "clock", "Composer", "Le chrono part sur Commencer. Pas d'aide : un point en moins par minute de retard.")
+		@step("1", "printer", "Imprimer", "Le sujet est en PDF. Imprime-le sur des feuilles A4 avant de commencer.")
+		@step("2", "clock", "Composer", "Le chrono part au clic sur Commencer. Chaque minute de retard coûte un point.")
 		@step("3", "camera", "Envoyer", "Scanne chaque page, ou photographie-la avec les quatre repères visibles.")
-		@step("4", "check", "Corriger", "Claude corrige les cadres de réponse, et rouvre les leçons sous 60 %.")
+		@step("4", "check", "Corriger", "Claude corrige tes réponses. Les leçons sous 60 % sont rouvertes.")
 	</ol>
 }
 
