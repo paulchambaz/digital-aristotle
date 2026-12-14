@@ -429,6 +429,13 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}
 		http.Redirect(w, r, "/admin?reset="+code+"#reset", http.StatusSeeOther)
 	}))
+	post("POST /admin/reset/cancel", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
+		if err := a.Store.CancelReset(r.PostFormValue("user")); err != nil {
+			fail(w, r, err)
+			return
+		}
+		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	}))
 	post("POST /admin/delete", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
 		name := r.PostFormValue("user")
 		// The name is typed again: a deleted account takes its progress with it.
@@ -480,8 +487,9 @@ func (a *Web) Mount(mux *http.ServeMux) {
 }
 
 type member struct {
-	User    User
-	Courses map[string]bool
+	ResetPending bool // a link to choose a new password was made and still works
+	User         User
+	Courses      map[string]bool
 }
 
 type adminData struct {
@@ -523,7 +531,7 @@ func (a *Web) adminData() (adminData, error) {
 		if err != nil {
 			return d, err
 		}
-		m := member{User: u, Courses: map[string]bool{}}
+		m := member{User: u, Courses: map[string]bool{}, ResetPending: a.Store.ResetPending(u.Name)}
 		for _, c := range open {
 			m.Courses[c.Name] = true
 		}

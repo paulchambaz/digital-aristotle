@@ -144,10 +144,10 @@ func TestAccounts(t *testing.T) {
 	child.do("GET", "/admin/courses", nil, 403)
 	child.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 403)
 	child.do("GET", "/admin/chat/builder/latin/ws", nil, 403)
-	admin.do("GET", "/admin", nil, 200, "lea", "personnes de confiance")
+	admin.do("GET", "/admin", nil, 200, "lea", "Inviter")
 	// A new code is shown once it is made, with its link.
 	admin.do("POST", "/admin/invite", url.Values{"course": {"latin"}}, 200, "Code créé", "/signup?code=")
-	admin.do("GET", "/admin?code=nimporte", nil, 200, "personnes de confiance")
+	admin.do("GET", "/admin?code=nimporte", nil, 200, "Inviter")
 	admin.do("POST", "/admin/access", url.Values{"user": {"lea"}, "course": {"latin"}}, 200)
 	// Her own work, empty, and no say in the course.
 	child.do("GET", "/c/latin/progress/"+first, nil, 200, "à la première séance")
@@ -316,6 +316,12 @@ func TestAdministeredAccounts(t *testing.T) {
 	if code == nil {
 		t.Fatal("no link:", body)
 	}
+	// A link not wanted any more is cancelled, as an invitation is.
+	admin.do("GET", "/admin", nil, 200, "lien en attente")
+	admin.do("POST", "/admin/reset/cancel", url.Values{"user": {"lea"}}, 200)
+	stranger.do("GET", "/reset?code="+code[1], nil, 403, "ne marche plus")
+	body = admin.do("POST", "/admin/reset", url.Values{"user": {"lea"}}, 200, "Lien pour lea")
+	code = regexp.MustCompile(`/reset\?code=([0-9a-f]+)`).FindStringSubmatch(body)
 	lea.do("POST", "/admin/reset", url.Values{"user": {"paul"}}, 403)
 	lea.do("POST", "/admin/delete", url.Values{"user": {"paul"}, "confirm": {"paul"}}, 403)
 	stranger.do("GET", "/reset?code="+code[1], nil, 200, "lea", "Nouveau mot de passe")

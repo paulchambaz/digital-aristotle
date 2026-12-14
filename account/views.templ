@@ -679,6 +679,13 @@ templ adminPage(d adminData) {
 							<input type="hidden" name="user" value={ m.User.Name }/>
 							<button class="ghost !py-1.5" type="submit">Lien de réinitialisation</button>
 						</form>
+						if m.ResetPending {
+							<form class="flex items-center gap-2" method="post" action="/admin/reset/cancel">
+								<input type="hidden" name="user" value={ m.User.Name }/>
+								<span class="chip gold">lien en attente</span>
+								<button class="ghost !py-1.5" type="submit">Annuler le lien</button>
+							</form>
+						}
 						<form class="ml-auto flex flex-wrap items-center gap-2" method="post" action="/admin/delete">
 							<input type="hidden" name="user" value={ m.User.Name }/>
 							<input class="input !w-44 !py-1.5" type="text" name="confirm" autocomplete="off" placeholder="retape le nom" aria-label={ "Retape " + m.User.Name + " pour supprimer le compte" }/>
@@ -697,9 +704,6 @@ templ adminPage(d adminData) {
 			}
 		</ul>
 		<h2 class="h2">Inviter</h2>
-		<p class="verdict no !text-base !font-semibold" role="note">
-			Chaque élève utilise son propre compte Claude, dans un espace séparé des autres. Invite quand même des personnes de confiance : un compte reste un accès à ton serveur.
-		</p>
 		if d.New != "" {
 			<div class="hero mt-4 !p-5" role="status">
 				<p class="font-extrabold">Code créé : donne-le à la personne invitée.</p>

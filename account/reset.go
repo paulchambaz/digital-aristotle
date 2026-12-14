@@ -113,3 +113,15 @@ func (s *Store) Delete(name string) error {
 	}
 	return tx.Commit()
 }
+
+// ResetPending reports whether a reset link made for the account still works.
+func (s *Store) ResetPending(name string) bool {
+	var n int
+	return s.db.QueryRow(`SELECT COUNT(*) FROM reset WHERE user = ? AND expires > ?`, name, s.now().Unix()).Scan(&n) == nil && n > 0
+}
+
+// CancelReset makes the reset link of an account stop working.
+func (s *Store) CancelReset(name string) error {
+	_, err := s.db.Exec(`DELETE FROM reset WHERE user = ?`, name)
+	return err
+}
