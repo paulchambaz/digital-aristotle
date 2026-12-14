@@ -69,6 +69,8 @@
               pkgs.git
               pkgs.cacert
               pkgs.typst
+              pkgs.poppler-utils
+              pkgs.bubblewrap
               pkgs.tzdata
               pkgs.dockerTools.fakeNss
             ];
@@ -102,7 +104,7 @@
 
         # claude is deliberately absent: the dev shell uses the one installed on the host.
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst git just air hivemind ] ++ [ whisper ];
+          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap git just air hivemind ] ++ [ whisper ];
           # The model is part of the flake: `just whisper` reads it from here.
           WHISPER_MODEL_FILE = "${whisperModel}";
         };

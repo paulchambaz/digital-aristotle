@@ -122,7 +122,13 @@ templ reportCard(name string, published bool, report *Report) {
 					<span class="chip ok self-start">Vérification réussie</span>
 					<p class="text-sm text-ink-2">{ report.Title }, { strconv.Itoa(report.Nodes) } leçons, { strconv.Itoa(report.Sheets) } fiches, { strconv.Itoa(report.Decks) } paquets de cartes</p>
 				</div>
-				<form method="post" action={ templ.SafeURL("/admin/courses/" + name + "/publish") }>
+				<form class="flex flex-col items-end gap-2" method="post" action={ templ.SafeURL("/admin/courses/" + name + "/publish") }>
+					if !published {
+						<label class="check">
+							<input type="checkbox" name="open" value="1" checked/>
+							Ouvrir à tous les comptes
+						</label>
+					}
 					<button type="submit" class="cta !px-6 !py-3 !text-sm border-[2.5px] border-transparent">
 						if published {
 							Mettre à jour pour les élèves

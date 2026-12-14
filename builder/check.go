@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/paulchambaz/flash"
 
@@ -36,7 +37,22 @@ func (r Report) String() string {
 
 // Check reads a course as the site will: the graph, the passage and sheet of
 // every node, and the decks.
-func Check(course, typst string) (r Report) {
+func Check(course, typst string) Report {
+	return CheckContext(context.Background(), course, typst)
+}
+
+// nodeResult is what the check of one lesson found.
+type nodeResult struct {
+	problems        []string
+	noSheet, noDeck bool
+	sheet           bool
+}
+
+// parallel is how many lessons are compiled at once: typst is the slow part of a check.
+const parallel = 4
+
+// CheckContext is Check that stops when ctx ends, the lessons compiled in parallel.
+func CheckContext(ctx context.Context, course, typst string) (r Report) {
 	problem := func(format string, args ...any) { r.Problems = append(r.Problems, fmt.Sprintf(format, args...)) }
 	info, err := study.LoadInfo(course)
 	if err != nil {
@@ -58,35 +74,32 @@ func Check(course, typst string) (r Report) {
 		problem("graph.json n'a aucun nœud")
 	}
 	progress := &study.Progress{Graph: graph, Course: course, Typst: typst}
-	ctx := context.Background()
-	for _, n := range graph.Nodes {
-		if _, err := study.Source(course, n.Source); err != nil {
-			problem("nœud %s : source %q : %v", n.ID, n.Source, err)
-			continue
-		}
-		written, err := progress.HasSheet(n.ID)
-		if err != nil {
-			problem("nœud %s : %v", n.ID, err)
-		}
-		if _, err := os.Stat(filepath.Join(course, "decks", n.ID+".md")); err != nil {
+	results := make([]nodeResult, len(graph.Nodes))
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, parallel)
+	for i, n := range graph.Nodes {
+		slots <- struct{}{}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			results[i] = checkNode(ctx, progress, course, n)
+		})
+	}
+	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		problem("la vérification a été interrompue : %v", err)
+		return r
+	}
+	for i, n := range graph.Nodes {
+		res := results[i]
+		r.Problems = append(r.Problems, res.problems...)
+		if res.noDeck {
 			r.NoDeck = append(r.NoDeck, n.ID)
 		}
-		if !written {
+		if res.noSheet {
 			r.NoSheet = append(r.NoSheet, n.ID)
-			// The passage is shown instead: it has to compile.
-			if _, err := progress.Sheet(ctx, n.ID); err != nil {
-				problem("nœud %s : passage : %v", n.ID, err)
-			}
-			continue
 		}
-		r.Sheets++
-		source, err := os.ReadFile(filepath.Join(course, "cours", n.ID+".typ"))
-		if err != nil {
-			problem("nœud %s : %v", n.ID, err)
-		} else if _, err := progress.Sheet(ctx, n.ID); err != nil {
-			problem("fiche %s : %v", n.ID, err)
-		} else if len(source) == 0 {
-			problem("fiche %s : vide", n.ID)
+		if res.sheet {
+			r.Sheets++
 		}
 	}
 	files, err := filepath.Glob(filepath.Join(course, "decks", "*.md"))
@@ -113,4 +126,38 @@ func Check(course, typst string) (r Report) {
 		}
 	}
 	return r
+}
+
+// checkNode checks the source, the sheet (or the passage shown instead) and the deck of one lesson.
+func checkNode(ctx context.Context, progress *study.Progress, course string, n study.Node) (res nodeResult) {
+	problem := func(format string, args ...any) { res.problems = append(res.problems, fmt.Sprintf(format, args...)) }
+	if _, err := study.Source(course, n.Source); err != nil {
+		problem("nœud %s : source %q : %v", n.ID, n.Source, err)
+		return res
+	}
+	written, err := progress.HasSheet(n.ID)
+	if err != nil {
+		problem("nœud %s : %v", n.ID, err)
+	}
+	if _, err := os.Stat(filepath.Join(course, "decks", n.ID+".md")); err != nil {
+		res.noDeck = true
+	}
+	if !written {
+		res.noSheet = true
+		// The passage is shown instead: it has to compile.
+		if _, err := progress.Sheet(ctx, n.ID); err != nil {
+			problem("nœud %s : passage : %v", n.ID, err)
+		}
+		return res
+	}
+	res.sheet = true
+	source, err := os.ReadFile(filepath.Join(course, "cours", n.ID+".typ"))
+	if err != nil {
+		problem("nœud %s : %v", n.ID, err)
+	} else if _, err := progress.Sheet(ctx, n.ID); err != nil {
+		problem("fiche %s : %v", n.ID, err)
+	} else if len(source) == 0 {
+		problem("fiche %s : vide", n.ID)
+	}
+	return res
 }

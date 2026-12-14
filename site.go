@@ -86,7 +86,8 @@ func newSite(c config) (*site, error) {
 	}
 	s.builder, err = builder.New(builder.Config{Claude: signedIn{s}, Courses: c.courses,
 		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
-		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget})
+		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget,
+		OpenToAll: s.accounts.Store.OpenToAll})
 	return s, err
 }
 
@@ -500,10 +501,18 @@ func inviteCommand(args []string, out io.Writer) error {
 
 // courseCommand checks a course, as the builder does before publishing it.
 func courseCommand(args []string, out io.Writer) error {
-	if len(args) != 2 || args[0] != "check" {
-		return errors.New("usage: digital-aristotle course check <dir>")
+	flags := flag.NewFlagSet("course check", flag.ContinueOnError)
+	typst := flags.String("typst", "typst", "typst executable")
+	if len(args) == 0 || args[0] != "check" {
+		return errors.New("usage: digital-aristotle course check [-typst typst] <dir>")
 	}
-	report := builder.Check(args[1], "typst")
+	if err := flags.Parse(args[1:]); err != nil {
+		return err
+	}
+	if flags.NArg() != 1 {
+		return errors.New("usage: digital-aristotle course check [-typst typst] <dir>")
+	}
+	report := builder.Check(flags.Arg(0), *typst)
 	fmt.Fprint(out, report)
 	if len(report.Problems) > 0 {
 		return errors.New("the course is not ready")

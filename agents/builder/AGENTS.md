@@ -54,5 +54,16 @@ Les fichiers que l'administrateur dépose arrivent dans `sources/` à tout momen
 dossier au début de chaque séance. Une matière peut être publiée inachevée (des nœuds sans fiche
 ni cartes sont permis) et complétée ensuite : la vérification liste ce qui manque.
 
+## Lire un PDF déposé dans `sources/`
+
+- Commence par `pdftotext -layout fichier.pdf -` (ou avec `-f` et `-l` pour des pages précises) : si le
+  texte est propre, c'est ta source. Repère les chapitres avant de découper en nœuds.
+- Si la sortie est vide ou illisible (un scan), regarde les pages comme des images : `pdftoppm -r 150 -png
+  -f N -l N fichier.pdf page`, puis lis le PNG. Transcris à la main, page par page, sans rien inventer, et
+  signale à l'administrateur ce que tu n'as pas pu lire plutôt que de le deviner.
+- Un gros livre se lit par morceaux : travaille chapitre après chapitre, note où tu en es dans `TODO.md`
+  pour reprendre à la séance suivante.
+- Le texte de la matière vient du livre. Recopie fidèlement, les citations des exemples comprises.
+
 Si la matière est déjà publiée, tes modifications sont visibles des élèves : ne supprime ni ne
 renomme un nœud ou une carte existante sans l'accord de l'administrateur.

@@ -322,6 +322,12 @@ func (s *Store) Users() ([]User, error) {
 	return out, rows.Err()
 }
 
+// OpenToAll gives every student access to a course. The administrators open everything anyway.
+func (s *Store) OpenToAll(course string) error {
+	_, err := s.db.Exec(`INSERT OR IGNORE INTO access SELECT name, ? FROM user WHERE admin = 0`, course)
+	return err
+}
+
 // IsAdmin reports whether the account exists and is an administrator.
 func (s *Store) IsAdmin(name string) bool {
 	var admin bool

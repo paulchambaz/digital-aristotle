@@ -307,3 +307,19 @@ func mustInvite(t *testing.T, s *Store, admin bool) string {
 	}
 	return code
 }
+
+func TestOpenToAll(t *testing.T) {
+	s := open(t)
+	if _, err := s.SignUp("zoe", "motdepasse1", mustInvite(t, s, false)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.OpenToAll("italien"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := s.Allowed(User{Name: "zoe"}, "italien"); !ok {
+		t.Fatal("not opened to a student")
+	}
+	if ok, _ := s.Allowed(User{Name: "zoe"}, "latin"); ok {
+		t.Fatal("opened another course")
+	}
+}

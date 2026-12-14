@@ -41,6 +41,8 @@ type Config struct {
 	Exe, Typst   string
 	// Published, if set, is called when a course appears or changes.
 	Published func(course string)
+	// OpenToAll, if set, gives every student access to a course.
+	OpenToAll func(course string) error
 }
 
 // Service serves the pages under /admin/courses.
@@ -118,7 +120,7 @@ func (s *Service) system(name string) (string, error) {
 	if s.published(name) {
 		state = "déjà publiée : les élèves la voient"
 	}
-	return fmt.Sprintf("# La matière en cours\n\nNom : %s, %s.\nVérification : `'%s' course check matiere`", name, state, s.Exe), nil
+	return fmt.Sprintf("# La matière en cours\n\nNom : %s, %s.\nVérification : `'%s' course check -typst '%s' matiere`", name, state, s.Exe, s.Typst), nil
 }
 
 // Create starts a course that is not published yet.
@@ -209,7 +211,7 @@ func (s *Service) Check(ctx context.Context, name string) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	return Check(matiere, s.Typst), ctx.Err()
+	return CheckContext(ctx, matiere, s.Typst), ctx.Err()
 }
 
 // Publish makes a checked course available. A course already published is only
@@ -235,15 +237,24 @@ func (s *Service) Publish(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		// CopyFS refuses symbolic links out of the tree and never overwrites.
-		if err := os.CopyFS(target, os.DirFS(matiere)); err != nil {
-			return errors.Join(err, os.RemoveAll(target))
-		}
-		if err := os.Rename(matiere, matiere+".avant-publication"); err != nil {
+		// Copied beside, then renamed: the course is never half there. CopyFS refuses symbolic
+		// links out of the tree and never overwrites.
+		tmp := target + ".publication"
+		if err := os.RemoveAll(tmp); err != nil {
 			return err
+		}
+		if err := os.CopyFS(tmp, os.DirFS(matiere)); err != nil {
+			return errors.Join(err, os.RemoveAll(tmp))
+		}
+		if err := os.Rename(tmp, target); err != nil {
+			return errors.Join(err, os.RemoveAll(tmp))
+		}
+		undo := func(err error) error { return errors.Join(err, os.RemoveAll(target)) }
+		if err := os.Rename(matiere, matiere+".avant-publication"); err != nil {
+			return undo(err)
 		}
 		if err := os.Symlink(target, matiere); err != nil {
-			return err
+			return undo(errors.Join(err, os.Rename(matiere+".avant-publication", matiere)))
 		}
 	}
 	if s.Published != nil {
@@ -299,6 +310,9 @@ func (s *Service) list() ([]entry, error) {
 	var out []entry
 	for _, dir := range []string{s.Courses, s.Dir} {
 		files, err := os.ReadDir(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue // nothing there yet
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -452,7 +466,11 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 	}))
 	mux.HandleFunc("POST /admin/courses/{name}/publish", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
 		name := r.PathValue("name")
+		first := !s.published(name)
 		err := s.Publish(r.Context(), name)
+		if err == nil && first && r.PostFormValue("open") != "" && s.OpenToAll != nil {
+			err = s.OpenToAll(name)
+		}
 		switch {
 		case errors.Is(err, ErrRefused):
 			http.Redirect(w, r, "/admin/courses/"+name+"?check", http.StatusSeeOther)
