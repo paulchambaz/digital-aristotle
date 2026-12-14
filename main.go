@@ -199,7 +199,7 @@ func localOnly(hosts []string, next http.Handler) http.Handler {
 			host = r.Host
 		}
 		if !slices.Contains(hosts, host) {
-			http.Error(w, "unknown host, see -hosts", http.StatusForbidden)
+			web.Error(w, r, http.StatusForbidden, "Cette adresse n'est pas autorisée (voir -hosts).")
 			return
 		}
 		next.ServeHTTP(w, r)

@@ -392,7 +392,7 @@ func (s *site) handler() http.Handler {
 	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", web.AssetHandler()))
 	mux.HandleFunc("/", web.NotFound)
-	return recovering(http.NewCrossOriginProtection().Handler(account.Looked(mux)))
+	return recovering(web.Secure(http.NewCrossOriginProtection().Handler(account.Looked(mux))))
 }
 
 // legacy is what the site kept at the root of data before the accounts.

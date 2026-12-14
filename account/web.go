@@ -99,7 +99,7 @@ func (a *Web) Open(u User) ([]Course, error) {
 
 func setCookie(w http.ResponseWriter, r *http.Request, value string, age int) {
 	http.SetCookie(w, &http.Cookie{Name: cookie, Value: value, Path: "/", MaxAge: age, HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
+		SameSite: http.SameSiteLaxMode, Secure: web.Secured(r)})
 }
 
 func (a *Web) enter(w http.ResponseWriter, r *http.Request, name, token string) {
