@@ -542,7 +542,17 @@
   .voice-status.live::before { content: ""; width: 10px; height: 10px; border-radius: 9999px; background: #c0392b; transform: scale(calc(1 + var(--level, 0) * 0.9)); transition: transform 80ms linear; }
   .voice-status.wait { @apply text-ink-3; }
   .voice-status.error { color: #c0392b; }
-  form.voice-on [data-voice-toggle] { color: #c0392b; border-color: #c0392b; box-shadow: 0 3px 0 #c0392b; }
-  @media (prefers-reduced-motion: no-preference) { form.voice-on [data-voice-toggle] { animation: voice-pulse 1.4s ease-in-out infinite; } }
+  /* One button: the microphone, and the language that is spoken. */
+  .voicebtn { @apply inline-flex h-12 items-stretch overflow-hidden rounded-full bg-surface text-sm font-extrabold text-foreground; border: 2.5px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+  .voicebtn-mic { @apply grid cursor-pointer place-items-center bg-transparent pl-4 pr-3 transition-colors hover:bg-surface-2; }
+  .voicebtn-lang {
+    @apply cursor-pointer bg-transparent py-0 pl-3 pr-8 font-extrabold text-foreground transition-colors hover:bg-surface-2;
+    appearance: none; border: 0; border-left: 2.5px solid var(--line); border-radius: 0; box-shadow: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .6rem center; background-size: 1rem;
+  }
+  form.voice-on .voicebtn { color: #c0392b; border-color: #c0392b; box-shadow: 0 3px 0 #c0392b; }
+  form.voice-on .voicebtn-lang { border-left-color: #c0392b; }
+  @media (prefers-reduced-motion: no-preference) { form.voice-on .voicebtn { animation: voice-pulse 1.4s ease-in-out infinite; } }
   @keyframes voice-pulse { 50% { background: color-mix(in srgb, #c0392b 14%, var(--surface)); } }
 }

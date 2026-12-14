@@ -27,7 +27,7 @@ const (
 type Language struct{ Code, Name string }
 
 // Languages are the choices of the page; the first one is the default.
-var Languages = []Language{{"fr", "Français"}, {"la", "Latin"}}
+var Languages = []Language{{"fr", "Français"}, {"en", "English"}, {"la", "Latin"}, {"es", "Español"}, {"de", "Deutsch"}, {"it", "Italiano"}}
 
 // Valid tells whether code is one of Languages.
 func Valid(code string) bool {

@@ -83,8 +83,8 @@ sends each piece to `POST /voice`, which has a Whisper server on this machine (w
 nothing leaves the computer) write it down; the text goes in the field of the conversation and
 Claude only ever sees text. Two ways: the microphone button (click to start, click to stop, then read
 and send), or the space bar held for half a second in the field (letting go writes down the rest and
-sends the message). The language spoken is chosen with the list beside the microphone (French or Latin, kept in the
-browser) and given to Whisper as it is; Whisper gets no hint, as a list of words made it complete short
+sends the message). The language spoken is chosen with the list beside the microphone (French, English, Latin, Spanish, German, Italian; kept in the
+browser), in the same button and given to Whisper as it is; Whisper gets no hint, as a list of words made it complete short
 sounds with them. More languages: `voice.Languages`.
 
     just                        # starts whisper-server on 127.0.0.1:8178 and gives its address to the site

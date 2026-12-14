@@ -78,14 +78,16 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 				<span class="voice-status" role="status" aria-live="polite" hidden></span>
 				<span class="ml-auto flex items-center gap-2">
 					if voiceURL != "" {
-						<button type="button" class="ghost !px-4 !py-3" data-voice-toggle aria-pressed="false" title="Dicter : clique, ou maintiens Espace" aria-label="Dicter">
-							@web.Icon("mic")
-						</button>
-						<select class="ghost !h-12 !px-3 !py-0" data-voice-lang aria-label="Langue parlée" title="Langue parlée">
-							for _, l := range voice.Languages {
-								<option value={ l.Code }>{ l.Name }</option>
-							}
-						</select>
+						<span class="voicebtn">
+							<button type="button" class="voicebtn-mic" data-voice-toggle aria-pressed="false" title="Dicter : clique, ou maintiens Espace" aria-label="Dicter">
+								@web.Icon("mic")
+							</button>
+							<select class="voicebtn-lang" data-voice-lang aria-label="Langue parlée" title="Langue parlée">
+								for _, l := range voice.Languages {
+									<option value={ l.Code }>{ l.Name }</option>
+								}
+							</select>
+						</span>
 					}
 					if aside != "" {
 						<button type="button" class="ghost !py-3" data-pane-toggle="fiche" aria-pressed="false" aria-controls="fiche">{ aside }</button>
