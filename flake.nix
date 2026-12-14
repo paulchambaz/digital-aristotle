@@ -23,7 +23,7 @@
 
         whisper = pkgs.whisper-cpp.override { vulkanSupport = true; };
 
-        entrypoint = pkgs.writeShellScript "digital-aristotle-entrypoint" ''
+        entrypoint = pkgs.writeShellScriptBin "digital-aristotle-entrypoint" ''
           ${whisper}/bin/whisper-server -m ${whisperModel} --host 127.0.0.1 --port 8178 -l fr -t 4 >/dev/null 2>&1 &
           exec ${pkgs.lib.getExe app} "$@"
         '';
@@ -77,7 +77,7 @@
               chmod 1777 tmp
             '';
             config = {
-              Entrypoint = [ entrypoint ];
+              Entrypoint = [ "/bin/digital-aristotle-entrypoint" ];
               Cmd = [ "-addr" "0.0.0.0:8080" "-data" "/data" "-courses" "/data/courses" ];
               ExposedPorts."8080/tcp" = { };
               Volumes."/data" = { };
