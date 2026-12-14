@@ -58,7 +58,7 @@ func newSite(c config) (*site, error) {
 		return nil, err
 	}
 	s := &site{config: c, spaces: map[string]*space{}}
-	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt}
+	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt, Claude: &claude.Connection{Client: c.claude}}
 	agent, err := agentFiles.ReadFile("agents/builder/AGENTS.md")
 	if err != nil {
 		return nil, err
@@ -102,7 +102,7 @@ func (s *site) space(user, course string) (*space, error) {
 	if sp := s.spaces[key]; sp != nil {
 		return sp, nil
 	}
-	sp, err := s.open(s.dir(user, course), filepath.Join(s.courses, course))
+	sp, err := s.open(user, s.dir(user, course), filepath.Join(s.courses, course))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", key, err)
 	}
@@ -122,7 +122,7 @@ func (s *site) forget(course string) {
 	}
 }
 
-func (s *site) open(data, course string) (_ *space, err error) {
+func (s *site) open(user, data, course string) (_ *space, err error) {
 	work := filepath.Join(data, "workspace")
 	// The author works from its prompt alone, in an empty directory.
 	authorDir := filepath.Join(data, "admin")
@@ -158,6 +158,16 @@ func (s *site) open(data, course string) (_ *space, err error) {
 		return nil, err
 	}
 	exams.Notify, exams.Scanner = s.notify, s.scanimage
+	// What the student chose is read each time, so that a change counts at once.
+	prefs := func() account.Preferences {
+		p, err := s.accounts.Store.Preferences(user)
+		if err != nil {
+			log.Printf("preferences of %s: %v", user, err)
+			return account.Default()
+		}
+		return p
+	}
+	exams.PerLesson, exams.Warn = func() int { return prefs().ExamMinutes }, func() bool { return prefs().ExamAlert }
 	if err := exams.StartTimers(); err != nil {
 		return nil, errors.Join(err, exams.Close())
 	}
@@ -240,7 +250,7 @@ func (s *site) handler() http.Handler {
 	s.builder.Mount(mux, s.accounts)
 	mux.HandleFunc("/c/{course}/{rest...}", s.accounts.Require(s.course))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(web.Assets())))
-	return http.NewCrossOriginProtection().Handler(mux)
+	return http.NewCrossOriginProtection().Handler(account.Themed(mux))
 }
 
 // legacy is what the site kept at the root of data before the accounts.

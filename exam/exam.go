@@ -136,6 +136,10 @@ type Service struct {
 
 	// Notify, if set, is a command run with the warnings of the clock as argument.
 	Notify string
+	// PerLesson, if set, is the minutes a lesson adds to an exam of the usual length, Warn whether
+	// the student wants to be told five minutes before the end.
+	PerLesson func() int
+	Warn      func() bool
 	// Scanner is the scanimage executable.
 	Scanner string
 
@@ -345,7 +349,7 @@ func (s *Service) schedule(e Exam) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if e.Minutes >= 10 {
+	if e.Minutes >= 10 && (s.Warn == nil || s.Warn()) {
 		at(e.Deadline().Add(-warning), "Examen : il reste 5 minutes.")
 	}
 	at(e.Deadline(), "Examen : TEMPS ÉCOULÉ. Chaque minute de plus coûte 1 point.")
@@ -398,7 +402,7 @@ func (s *Service) Request(kind Kind, nodes []string, minutes int) (Plan, error) 
 			return Plan{}, refuse("%d leçons au plus par examen", bigEvery)
 		}
 		p := plan("", nodes)
-		p.Minutes = min(maxMinutes, minutesPerLesson*len(nodes))
+		p.Minutes = min(maxMinutes, s.perLesson()*len(nodes))
 		if minutes != 0 {
 			if minutes < minMinutes || minutes > maxMinutes {
 				return Plan{}, refuse("la durée va de %d à %d minutes", minMinutes, maxMinutes)
@@ -416,6 +420,15 @@ func (s *Service) Request(kind Kind, nodes []string, minutes int) (Plan, error) 
 		return Plan{}, refuse("l'examen final ne se compose pas lui-même")
 	}
 	return *situation.Proposal, nil
+}
+
+func (s *Service) perLesson() int {
+	if s.PerLesson != nil {
+		if n := s.PerLesson(); n > 0 {
+			return n
+		}
+	}
+	return minutesPerLesson
 }
 
 // Random is the plan of an exam on n lessons drawn at random among those worked on.

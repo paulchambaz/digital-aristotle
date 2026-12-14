@@ -94,3 +94,22 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 func NotFound(w http.ResponseWriter, r *http.Request) {
 	Error(w, r, http.StatusNotFound, "Cette page n'existe pas.")
 }
+
+type themeKey struct{}
+
+// WithTheme records the look the student chose: light or dark, anything else follows the system.
+func WithTheme(ctx context.Context, theme string) context.Context {
+	if theme != "light" && theme != "dark" {
+		theme = "auto"
+	}
+	return context.WithValue(ctx, themeKey{}, theme)
+}
+
+// Theme is auto, light or dark.
+func Theme(ctx context.Context) string {
+	t, _ := ctx.Value(themeKey{}).(string)
+	if t == "" {
+		return "auto"
+	}
+	return t
+}

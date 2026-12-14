@@ -1,15 +1,18 @@
 package account
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
 
+	"digital-aristotle/claude"
 	"digital-aristotle/web"
 )
 
@@ -24,6 +27,8 @@ type Web struct {
 	Courses func() ([]Course, error) // every course there is
 	// Created, if set, is called with each new account.
 	Created func(User) error
+	// Claude, if set, is the connection of the server to Claude Code, shown to the administrators.
+	Claude *claude.Connection
 }
 
 // User returns who sends the request.
@@ -88,8 +93,12 @@ func setCookie(w http.ResponseWriter, r *http.Request, value string, age int) {
 		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
 }
 
-func (a *Web) enter(w http.ResponseWriter, r *http.Request, token string) {
+func (a *Web) enter(w http.ResponseWriter, r *http.Request, name, token string) {
 	setCookie(w, r, token, int(lifetime.Seconds()))
+	// The look chosen follows the student to this browser.
+	if p, err := a.Store.Preferences(name); err == nil {
+		setTheme(w, p.Theme)
+	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -127,7 +136,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		case err != nil:
 			fail(w, err)
 		default:
-			a.enter(w, r, token)
+			a.enter(w, r, name, token)
 		}
 	})
 
@@ -158,7 +167,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			fail(w, err)
 			return
 		}
-		a.enter(w, r, token)
+		a.enter(w, r, u.Name, token)
 	})
 
 	post("POST /logout", func(w http.ResponseWriter, r *http.Request) {
@@ -173,7 +182,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 	})
 
 	mux.HandleFunc("GET /account", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
-		render(w, r, http.StatusOK, accountPage(u, "", r.URL.Query().Get("done") != ""))
+		a.showAccount(w, r, u, accountNotes{Saved: r.URL.Query().Get("saved"), Checking: r.URL.Query().Has("checking")}, http.StatusOK)
 	}))
 	post("POST /account/password", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		var err error
@@ -183,7 +192,7 @@ func (a *Web) Mount(mux *http.ServeMux) {
 			err = a.Store.SetPassword(u.Name, r.PostFormValue("old"), r.PostFormValue("password"))
 		}
 		if errors.Is(err, ErrRefused) {
-			render(w, r, http.StatusForbidden, accountPage(u, Reason(err), false))
+			a.showAccount(w, r, u, accountNotes{Problem: Reason(err)}, http.StatusForbidden)
 			return
 		}
 		var token string
@@ -196,8 +205,80 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		}
 		// The password changed, so the session did: the cookie is renewed, and the page says so.
 		setCookie(w, r, token, int(lifetime.Seconds()))
-		http.Redirect(w, r, "/account?done=1", http.StatusSeeOther)
+		http.Redirect(w, r, "/account?saved=password#securite", http.StatusSeeOther)
 	}))
+	post("POST /account/preferences", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+		p, err := a.Store.Preferences(u.Name)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		section := r.PostFormValue("section")
+		switch section {
+		case "apparence":
+			p.Theme = r.PostFormValue("theme")
+		case "examens":
+			p.ExamMinutes, _ = strconv.Atoi(r.PostFormValue("exam_minutes"))
+			p.ExamAlert = r.PostForm.Has("exam_alert")
+		default:
+			http.Error(w, "réglage inconnu", http.StatusBadRequest)
+			return
+		}
+		if err := a.Store.SetPreferences(u.Name, p); errors.Is(err, ErrRefused) {
+			a.showAccount(w, r, u, accountNotes{Problem: Reason(err)}, http.StatusBadRequest)
+			return
+		} else if err != nil {
+			fail(w, err)
+			return
+		}
+		setTheme(w, p.Theme)
+		http.Redirect(w, r, "/account?saved="+section+"#"+section, http.StatusSeeOther)
+	}))
+	post("POST /account/sessions", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
+		c, err := r.Cookie(cookie)
+		if err != nil {
+			http.Error(w, "connexion nécessaire", http.StatusUnauthorized)
+			return
+		}
+		if _, err := a.Store.EndOthers(u.Name, c.Value); err != nil {
+			fail(w, err)
+			return
+		}
+		http.Redirect(w, r, "/account?saved=sessions#securite", http.StatusSeeOther)
+	}))
+
+	// The account of Claude Code is the server's, so only an administrator sees it.
+	if a.Claude != nil {
+		mux.HandleFunc("GET /account/claude", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
+			render(w, r, http.StatusOK, claudeCard(a.claudeData(r.Context(), accountNotes{Checking: r.URL.Query().Has("checking")})))
+		}))
+		post("POST /account/claude/test", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+			notes := accountNotes{Tested: true}
+			if err := a.Claude.Client.Check(r.Context()); err != nil {
+				log.Printf("account: claude check: %v", err)
+				notes.TestError = "Claude Code n'a pas répondu. Reconnecte-le, ou regarde le journal du serveur."
+			}
+			a.showAccount(w, r, u, notes, http.StatusOK)
+		}))
+		post("POST /account/claude/login", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
+			if err := a.Claude.Begin(); err != nil {
+				fail(w, err)
+				return
+			}
+			http.Redirect(w, r, "/account?checking=1#claude", http.StatusSeeOther)
+		}))
+		post("POST /account/claude/code", a.Admin(func(w http.ResponseWriter, r *http.Request, u User) {
+			if err := a.Claude.Code(r.PostFormValue("code")); err != nil {
+				a.showAccount(w, r, u, accountNotes{Problem: err.Error()}, http.StatusBadRequest)
+				return
+			}
+			http.Redirect(w, r, "/account?checking=1#claude", http.StatusSeeOther)
+		}))
+		post("POST /account/claude/cancel", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
+			a.Claude.Cancel()
+			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
+		}))
+	}
 
 	mux.HandleFunc("GET /admin", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		d, err := a.adminData()
@@ -287,4 +368,57 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 func fail(w http.ResponseWriter, err error) {
 	log.Printf("account: %v", err)
 	http.Error(w, "erreur interne, voir le journal", http.StatusInternalServerError)
+}
+
+// accountNotes is what the page of the account has to say besides the settings.
+type accountNotes struct {
+	Saved     string // the section just saved
+	Problem   string
+	Checking  bool // a sign-in is being followed: the card refreshes itself
+	Tested    bool
+	TestError string
+}
+
+type accountData struct {
+	User    User
+	Prefs   Preferences
+	Courses []Course
+	Notes   accountNotes
+	Claude  *claudeData // for an administrator
+}
+
+type claudeData struct {
+	Status    claude.Status
+	StatusErr string
+	Login     claude.Login
+	Notes     accountNotes
+}
+
+func (a *Web) claudeData(ctx context.Context, notes accountNotes) *claudeData {
+	d := &claudeData{Login: a.Claude.State(), Notes: notes}
+	status, err := a.Claude.Client.Status(ctx)
+	if err != nil {
+		log.Printf("account: claude status: %v", err)
+		d.StatusErr = "Impossible de lire l'état de Claude Code."
+	}
+	d.Status = status
+	return d
+}
+
+func (a *Web) showAccount(w http.ResponseWriter, r *http.Request, u User, notes accountNotes, status int) {
+	prefs, err := a.Store.Preferences(u.Name)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	courses, err := a.Open(u)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	d := accountData{User: u, Prefs: prefs, Courses: courses, Notes: notes}
+	if u.Admin && a.Claude != nil {
+		d.Claude = a.claudeData(r.Context(), notes)
+	}
+	render(w, r, status, accountPage(d))
 }

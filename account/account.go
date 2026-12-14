@@ -78,7 +78,8 @@ const schema = `
 CREATE TABLE IF NOT EXISTS user (name TEXT PRIMARY KEY, salt BLOB NOT NULL, hash BLOB NOT NULL, admin INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS session (token TEXT PRIMARY KEY, user TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS invite (code TEXT PRIMARY KEY, admin INTEGER NOT NULL, courses TEXT NOT NULL, expires INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS access (user TEXT NOT NULL, course TEXT NOT NULL, PRIMARY KEY (user, course));`
+CREATE TABLE IF NOT EXISTS access (user TEXT NOT NULL, course TEXT NOT NULL, PRIMARY KEY (user, course));
+CREATE TABLE IF NOT EXISTS preference (user TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user, key));`
 
 // Open reads or creates the accounts in file.
 func Open(file string) (*Store, error) {

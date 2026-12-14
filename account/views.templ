@@ -1,8 +1,11 @@
 package account
 
 import (
+	"strconv"
 	"strings"
+	"time"
 
+	"digital-aristotle/claude"
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/button"
 )
@@ -111,31 +114,238 @@ templ coursesPage(courses []Course) {
 	}
 }
 
-templ accountPage(u User, reason string, done bool) {
-	@page("Compte de "+u.Name, true) {
-		<div class="max-w-md">
-			<p>
-				<a class="ghost" href="/">
-					@web.Icon("grid")
-					Mes matières
-				</a>
-			</p>
-			<h2 class="h2">Changer de mot de passe</h2>
-			if done {
-				<p class="verdict ok mb-3" role="status">Mot de passe changé.</p>
+// centered is the page of the settings: one column in the middle.
+templ centered(title string) {
+	@web.Layout(title) {
+		@web.TopNav()
+		<main id="contenu" class="page">
+			<div class="mx-auto flex max-w-2xl flex-col gap-6">
+				<h1 class="title text-center">{ title }</h1>
+				{ children... }
+			</div>
+		</main>
+	}
+}
+
+templ section(id, title, help string) {
+	<section id={ id } class="card flex scroll-mt-24 flex-col gap-4">
+		<div>
+			<h2 class="text-xl font-extrabold">{ title }</h2>
+			if help != "" {
+				<p class="mt-1 text-sm text-ink-2">{ help }</p>
 			}
-			@problem(reason)
+		</div>
+		{ children... }
+	</section>
+}
+
+templ saved(d accountData, name, text string) {
+	if d.Notes.Saved == name {
+		<p class="verdict ok !text-base" role="status">{ text }</p>
+	}
+}
+
+func themeName(t string) string {
+	switch t {
+	case "light":
+		return "Clair"
+	case "dark":
+		return "Sombre"
+	}
+	return "Automatique"
+}
+
+templ accountPage(d accountData) {
+	@centered("Compte de " + d.User.Name) {
+		if d.Notes.Problem != "" {
+			<p class="verdict no !text-base" role="alert">{ d.Notes.Problem }</p>
+		}
+		@section("profil", "Profil", "") {
+			<p class="flex flex-wrap items-center gap-2">
+				<span class="text-lg font-bold">{ d.User.Name }</span>
+				if d.User.Admin {
+					<span class="chip gold">administrateur</span>
+				} else {
+					<span class="chip">élève</span>
+				}
+			</p>
+			if len(d.Courses) == 0 {
+				<p class="text-ink-2">Aucune matière ne t'est ouverte pour l'instant.</p>
+			} else {
+				<ul class="flex flex-col gap-2">
+					for _, c := range d.Courses {
+						<li>
+							<a class="row" href={ templ.SafeURL("/c/" + c.Name + "/") }>
+								<span>{ c.Title }</span>
+								<span class="chip shrink-0">Ouvrir</span>
+							</a>
+						</li>
+					}
+				</ul>
+			}
+			<p><a class="ghost" href="/">Toutes mes matières</a></p>
+		}
+		@section("apparence", "Apparence", "Le site suit ton système, sauf si tu choisis.") {
+			@saved(d, "apparence", "Apparence enregistrée.")
+			<form method="post" action="/account/preferences" class="flex flex-col gap-4">
+				<input type="hidden" name="section" value="apparence"/>
+				<fieldset class="flex flex-wrap gap-2">
+					<legend class="sr-only">Thème</legend>
+					for _, t := range Themes {
+						<label class="pill"><input class="sr-only" type="radio" name="theme" value={ t } checked?={ d.Prefs.Theme == t }/>{ themeName(t) }</label>
+					}
+				</fieldset>
+				<button class="cta self-start" type="submit">Enregistrer</button>
+			</form>
+		}
+		@section("examens", "Examens", "Pour les examens que tu composes toi-même.") {
+			@saved(d, "examens", "Réglages des examens enregistrés.")
+			<form method="post" action="/account/preferences" class="flex flex-col gap-4">
+				<input type="hidden" name="section" value="examens"/>
+				<fieldset>
+					<legend class="mb-2 font-bold">Minutes par leçon</legend>
+					<div class="flex flex-wrap gap-2">
+						for _, m := range ExamMinutes {
+							<label class="pill"><input class="sr-only" type="radio" name="exam_minutes" value={ strconv.Itoa(m) } checked?={ d.Prefs.ExamMinutes == m }/>{ strconv.Itoa(m) } min</label>
+						}
+					</div>
+					<p class="mt-2 text-sm text-ink-3">Un examen automatique de 3 leçons dure 3 fois ce temps, 90 minutes au plus.</p>
+				</fieldset>
+				<label class="check">
+					<input type="checkbox" name="exam_alert" value="1" checked?={ d.Prefs.ExamAlert }/>
+					Me prévenir 5 minutes avant la fin
+				</label>
+				<button class="cta self-start" type="submit">Enregistrer</button>
+			</form>
+		}
+		if d.Claude != nil {
+			@claudeCard(d.Claude)
+		}
+		@section("securite", "Sécurité", "") {
+			@saved(d, "password", "Mot de passe changé.")
+			@saved(d, "sessions", "Tes autres sessions sont fermées.")
+			<h3 class="font-bold">Changer de mot de passe</h3>
 			<form class="flex flex-col gap-3" method="post" action="/account/password">
 				@field("old", "Mot de passe actuel", "password", "", "current-password")
 				@field("password", "Nouveau mot de passe (8 caractères au moins)", "password", "", "new-password")
 				@field("again", "Nouveau mot de passe, à nouveau", "password", "", "new-password")
 				@submit("Changer le mot de passe")
 			</form>
-			<form class="mt-10 border-t pt-6" method="post" action="/logout">
-				<button class="ghost" type="submit">Se déconnecter</button>
-			</form>
-		</div>
+			<div class="flex flex-wrap gap-3 border-t-2 border-line pt-4">
+				<form method="post" action="/account/sessions" data-confirm="Fermer toutes tes autres sessions ?">
+					<button class="ghost" type="submit">Fermer mes autres sessions</button>
+				</form>
+				<form method="post" action="/logout">
+					<button class="ghost" type="submit">Se déconnecter</button>
+				</form>
+			</div>
+		}
 	}
+}
+
+func plan(p string) string {
+	switch p {
+	case "pro":
+		return "Pro"
+	case "max":
+		return "Max"
+	case "":
+		return ""
+	}
+	return strings.ToUpper(p[:1]) + p[1:]
+}
+
+func connected(s claude.Status) string {
+	if p := plan(s.Plan); p != "" {
+		return "Connecté, abonnement " + p
+	}
+	return "Connecté"
+}
+
+func details(s claude.Status) string {
+	var parts []string
+	if s.Email != "" {
+		parts = append(parts, s.Email)
+	}
+	if !s.Expires.IsZero() {
+		parts = append(parts, "valable jusqu'au "+s.Expires.Local().Format("02/01/2006"))
+	}
+	return strings.Join(parts, ", ")
+}
+
+templ claudeCard(d *claudeData) {
+	<section
+		id="claude"
+		class="card flex scroll-mt-24 flex-col gap-4"
+		if d.Login.Running && (d.Login.URL == "" || d.Notes.Checking) {
+			hx-get="/account/claude?checking=1"
+			hx-trigger="every 2s"
+			hx-swap="outerHTML"
+		}
+	>
+		<div>
+			<h2 class="text-xl font-extrabold">Connexion à Claude Code</h2>
+			<p class="mt-1 text-sm text-ink-2">C'est le compte du serveur : tous les tuteurs et les examens s'en servent.</p>
+		</div>
+		switch {
+			case d.StatusErr != "":
+				<p class="verdict no !text-base" role="alert">{ d.StatusErr }</p>
+			case d.Status.LoggedIn && !d.Status.Expires.IsZero() && d.Status.Expires.Before(time.Now()):
+				<p class="verdict no !text-base">Connexion expirée depuis le { d.Status.Expires.Local().Format("02/01/2006") }.</p>
+			case d.Status.LoggedIn:
+				<p class="verdict ok !text-base">
+					{ connected(d.Status) }
+					<span class="block text-sm font-semibold">{ details(d.Status) }</span>
+				</p>
+			default:
+				<p class="verdict no !text-base">Pas connecté : les tuteurs et les examens ne répondront pas.</p>
+		}
+		if d.Notes.Tested && d.Notes.TestError == "" {
+			<p class="text-success" role="status">Claude a répondu : la connexion fonctionne.</p>
+		}
+		if d.Notes.TestError != "" {
+			<p class="text-destructive" role="alert">{ d.Notes.TestError }</p>
+		}
+		if d.Login.Error != "" {
+			<p class="text-destructive" role="alert">{ d.Login.Error }</p>
+		}
+		switch {
+			case d.Login.Running && d.Login.URL == "":
+				<p class="wait text-ink-2">Claude Code prépare la connexion…</p>
+			case d.Login.Running:
+				<ol class="flex list-decimal flex-col gap-3 pl-6">
+					<li>
+						<a class="ghost" href={ templ.SafeURL(d.Login.URL) } target="_blank" rel="noopener noreferrer">Ouvrir la page de connexion</a>
+						et connecte-toi à Claude.
+					</li>
+					<li>
+						Si la page te donne un code, colle-le ici. Sinon la connexion se termine toute seule.
+						<form method="post" action="/account/claude/code" class="mt-2 flex flex-wrap gap-2">
+							<input class="input !w-auto min-w-64 flex-1" type="text" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code de connexion"/>
+							<button class="cta" type="submit">Valider le code</button>
+						</form>
+					</li>
+				</ol>
+				<form method="post" action="/account/claude/cancel">
+					<button class="ghost" type="submit">Annuler</button>
+				</form>
+			default:
+				<div class="flex flex-wrap gap-3">
+					<form method="post" action="/account/claude/test">
+						<button class="ghost" type="submit">Tester la connexion</button>
+					</form>
+					<form method="post" action="/account/claude/login">
+						<button class="ghost" type="submit">
+							if d.Status.LoggedIn {
+								Se reconnecter
+							} else {
+								Se connecter
+							}
+						</button>
+					</form>
+				</div>
+		}
+	</section>
 }
 
 templ boxes(courses []Course, checked map[string]bool, disabled bool) {
