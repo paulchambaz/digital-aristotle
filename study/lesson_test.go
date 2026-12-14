@@ -83,7 +83,7 @@ func TestLessonPage(t *testing.T) {
 
 	// The radar and the cards of the page of the lessons, as in the list of decks.
 	body = renderLesson(t, cases["learning"].d, false)
-	for _, want := range []string{`class="radar`, `class="dtile new"`, "objectif : 4 sur 5", "1 sur 4", "Compétence 1"} {
+	for _, want := range []string{`class="radar`, `class="dtile new"`, "objectif : 4 sur 5", "1 sur 4"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a lesson being learnt: no %q", want)
 		}
@@ -96,12 +96,9 @@ func TestLessonPage(t *testing.T) {
 		t.Error("a radar needs three skills")
 	}
 
-	// Skills the tutor never looked at are folded away, and the trend shows.
-	sk := append(someSkills(0, 3), Skill{Name: "Neuve", Level: 0, Evidence: "pas encore évalué"})
-	hist := []Point{{Skills: []Skill{{Name: "Compétence 2", Level: 1}}}, {Skills: []Skill{{Name: "Compétence 2", Level: 3}}}}
-	body = renderLesson(t, nodePageData{View: View{Node: node, Status: Learning, State: State{Skills: sk, Updated: time.Now()}}, History: hist}, false)
-	if !strings.Contains(body, "1 pas encore évaluées") || !strings.Contains(body, "▲") {
-		t.Error("what was not evaluated is folded, what rose is marked")
+	// The skills are the radar, and nothing else: no list to say the same thing again.
+	if body = renderLesson(t, cases["learning"].d, false); strings.Contains(body, "Compétence 1") && !strings.Contains(body, "<title>Compétence 1") {
+		t.Error("the skills are not listed under the radar")
 	}
 
 	// The curve is for a lesson with a story.
@@ -143,16 +140,9 @@ func TestLessonPage(t *testing.T) {
 	}
 }
 
-func TestSkillGroups(t *testing.T) {
-	sk := []Skill{{Name: "a", Level: 3}, {Name: "b", Level: 0, Evidence: "bloqué sur y/z"}, {Name: "c", Level: 5}, {Name: "d", Level: 0, Evidence: "pas encore évalué, vu le 06/12"}, {Name: "e"}}
-	g := groupSkills(sk, nil)
-	if len(g.Work) != 2 || g.Work[0].Name != "b" || g.Work[1].Name != "a" {
-		t.Errorf("work, the weakest first: %+v", g.Work)
-	}
-	if len(g.Done) != 1 || g.Done[0].Name != "c" || len(g.Fresh) != 2 || len(g.Levels) != 5 {
-		t.Errorf("done %+v, fresh %+v", g.Done, g.Fresh)
-	}
-	if atGoal(sk) != 1 {
-		t.Error("one skill at the goal")
+func TestAtGoal(t *testing.T) {
+	sk := []Skill{{Level: 3}, {Level: 4}, {Level: 5}, {Level: 0}}
+	if atGoal(sk) != 2 {
+		t.Error("two skills at the goal")
 	}
 }

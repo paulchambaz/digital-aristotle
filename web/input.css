@@ -407,11 +407,6 @@
   .miniparts { @apply flex gap-1; }
   .miniparts i { @apply block h-2 w-3.5 rounded-full; background: var(--surface-2); }
   .miniparts i.on { background: var(--success); opacity: .6; }
-  .trend { @apply text-sm font-extrabold; }
-  .trend.up { color: var(--success); }
-  .trend.down { color: var(--destructive); }
-  .proof summary { @apply block cursor-pointer list-none truncate text-sm text-ink-2; }
-  .proof[open] summary { white-space: normal; overflow: visible; }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

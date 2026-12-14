@@ -620,35 +620,13 @@ templ nodePage(d nodePageData) {
 				</section>
 				<section aria-labelledby="skills">
 					<h2 id="skills" class="eyebrow mb-2">Sous-compétences <span class="font-normal normal-case">· objectif : 4 sur 5</span></h2>
-					{{ g := groupSkills(d.View.State.Skills, d.History) }}
-					if len(d.View.State.Skills) == 0 {
-						<p class="tile text-ink-2">Pas encore évaluées : le tuteur les établit à la première séance.</p>
-					} else {
-						<div class="grid items-start gap-6 md:grid-cols-2">
-							if len(d.View.State.Skills) >= 3 {
-								<div class="card !p-3 md:sticky md:top-20">
-									@viz.Skills(radarLevels(d.View.State.Skills))
-								</div>
-							}
-							<div class="flex min-w-0 flex-col gap-2">
-								for _, k := range g.Work {
-									@skillLine(k)
-								}
-								for _, k := range g.Done {
-									@skillLine(k)
-								}
-								if len(g.Fresh) > 0 {
-									<details class="mt-1 text-ink-2">
-										<summary class="cursor-pointer font-bold">{ fmt.Sprintf("%d pas encore évaluées", len(g.Fresh)) }</summary>
-										<ul class="mt-2 flex flex-col gap-1">
-											for _, k := range g.Fresh {
-												<li class="tile !py-2">{ k.Name }</li>
-											}
-										</ul>
-									</details>
-								}
+					switch {
+						case len(d.View.State.Skills) == 0:
+							<p class="tile text-ink-2">Pas encore évaluées : le tuteur les établit à la première séance.</p>
+						case len(d.View.State.Skills) >= 3:
+							<div class="card mx-auto max-w-2xl !p-4">
+								@viz.Skills(radarLevels(d.View.State.Skills))
 							</div>
-						</div>
 					}
 				</section>
 				if !d.Notes.Empty() {
@@ -691,22 +669,6 @@ templ nodePage(d nodePageData) {
 					</section>
 				}
 				<section class="flex flex-col gap-3" aria-label="Pour aller plus loin">
-					<details class="text-ink-2">
-						<summary class="cursor-pointer font-bold">Quand cette leçon est-elle maîtrisée ?</summary>
-						<ul class="mt-2 flex flex-col gap-1">
-							for _, c := range d.conditions() {
-								<li class="flex items-center gap-2">
-									if c.Met {
-										<span class="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">@web.Icon("check")</span>
-									} else {
-										<span class="size-5 rounded-full border"></span>
-									}
-									{ c.Text }
-								</li>
-							}
-						</ul>
-						<p class="mt-2 text-sm">Le pourcentage est le niveau moyen des sous-compétences. Une leçon maîtrisée revient « à revoir » après une semaine sans y toucher.</p>
-					</details>
 					if len(d.History) >= 5 {
 						<details>
 							<summary class="cursor-pointer font-bold text-ink-2">Évolution</summary>
@@ -789,29 +751,6 @@ templ lstepBody(n, title, info string, done, lock bool) {
 			<span class="block text-sm font-normal text-ink-2">{ info }</span>
 		</span>
 	</span>
-}
-
-// skillLine is a skill of the lesson: its level, where it is going, and the evidence for it, which opens.
-templ skillLine(k skillRow) {
-	<div class="tile">
-		<p class="flex items-center justify-between gap-3">
-			<span class="min-w-0 truncate font-bold">{ k.Name }</span>
-			<span class="flex shrink-0 items-center gap-2">
-				@viz.Segments(k.Level)
-				switch k.Trend {
-					case 1:
-						<span class="trend up" title="en hausse">▲</span>
-					case -1:
-						<span class="trend down" title="en baisse">▼</span>
-				}
-			</span>
-		</p>
-		if k.Evidence != "" {
-			<details class="proof">
-				<summary>{ k.Evidence }{ " · vu le " + k.Checked.Local().Format("02/01") }</summary>
-			</details>
-		}
-	</div>
 }
 
 templ deckSection(d nodePageData) {

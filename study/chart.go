@@ -2,7 +2,6 @@ package study
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 )
 
@@ -35,44 +34,4 @@ func curve(history []Point) (points []chartPoint, line string) {
 
 func level(percent int) float64 {
 	return plotBottom - float64(percent)*(plotBottom-plotTop)/100
-}
-
-// trace is the course of one subskill.
-type trace struct {
-	Name   string
-	Line   string // points in a box of 100 by 24
-	Level  int
-	Change int // since the checkpoint before
-}
-
-// traces follows each subskill over the history, in the order they appeared.
-func traces(history []Point) []trace {
-	var names []string
-	levels := map[string][]int{}
-	for _, h := range history {
-		for _, k := range h.Skills {
-			if !slices.Contains(names, k.Name) {
-				names = append(names, k.Name)
-			}
-			levels[k.Name] = append(levels[k.Name], k.Level)
-		}
-	}
-	var out []trace
-	for _, name := range names {
-		values := levels[name]
-		values = values[max(0, len(values)-30):]
-		t := trace{Name: name, Level: values[len(values)-1]}
-		if len(values) > 1 {
-			t.Change = t.Level - values[len(values)-2]
-		} else {
-			values = []int{t.Level, t.Level}
-		}
-		var coords []string
-		for i, v := range values {
-			coords = append(coords, fmt.Sprintf("%.1f,%.1f", float64(i)*100/float64(len(values)-1), 22-float64(v)*4))
-		}
-		t.Line = strings.Join(coords, " ")
-		out = append(out, t)
-	}
-	return out
 }

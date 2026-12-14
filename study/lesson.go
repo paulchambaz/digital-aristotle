@@ -3,7 +3,6 @@ package study
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"digital-aristotle/viz"
 )
@@ -70,53 +69,6 @@ func (d nodePageData) next(url func(string) string) step {
 	return step{Label: "Travailler avec le tuteur", Why: "Le tuteur t'interroge jusqu'à ce que chaque sous-compétence atteigne 4 sur 5.", Href: url("/progress/" + id + "/tutor")}
 }
 
-// A skillRow is a skill of the lesson, with how it moved since the last save.
-type skillRow struct {
-	Skill
-	Trend int // +1 up, -1 down, 0 as before
-}
-
-// A skillGroups is the skills of a lesson cut by what to do about them.
-type skillGroups struct {
-	Work   []skillRow // evaluated and under the goal, the weakest first
-	Done   []skillRow // at the goal or over
-	Fresh  []skillRow // never evaluated
-	Levels []int      // every level, for the radar, in the order of the lesson
-}
-
-// unevaluated tells that the tutor has not looked at a skill yet.
-func unevaluated(k Skill) bool {
-	return k.Level == 0 && (strings.TrimSpace(k.Evidence) == "" || strings.Contains(strings.ToLower(k.Evidence), "pas encore évalu"))
-}
-
-// groupSkills cuts the skills, and takes the trend of each from the history of the lesson.
-func groupSkills(skills []Skill, history []Point) skillGroups {
-	trend := map[string]int{}
-	for _, t := range traces(history) {
-		switch {
-		case t.Change > 0:
-			trend[t.Name] = 1
-		case t.Change < 0:
-			trend[t.Name] = -1
-		}
-	}
-	var g skillGroups
-	for _, k := range skills {
-		row := skillRow{k, trend[k.Name]}
-		g.Levels = append(g.Levels, k.Level)
-		switch {
-		case unevaluated(k):
-			g.Fresh = append(g.Fresh, row)
-		case k.Level >= target:
-			g.Done = append(g.Done, row)
-		default:
-			g.Work = append(g.Work, row)
-		}
-	}
-	slices.SortStableFunc(g.Work, func(a, b skillRow) int { return a.Level - b.Level })
-	return g
-}
-
 // atGoal counts the skills at the goal or over.
 func atGoal(skills []Skill) (n int) {
 	for _, k := range skills {
@@ -125,20 +77,6 @@ func atGoal(skills []Skill) (n int) {
 		}
 	}
 	return n
-}
-
-// conditions are what a lesson needs to be mastered, and whether each is met.
-type condition struct {
-	Text string
-	Met  bool
-}
-
-func (d nodePageData) conditions() []condition {
-	return []condition{
-		{"Chaque sous-compétence à 4 sur 5 au moins", len(d.View.State.Skills) > 0 && atGoal(d.View.State.Skills) == len(d.View.State.Skills)},
-		{"Le paquet de cartes validé", d.Deck.Exists && d.Deck.Validated},
-		{"Confirmée par le tuteur", d.View.State.Mastered},
-	}
 }
 
 // chipText names the state of the lesson in a word.
