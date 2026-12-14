@@ -351,7 +351,8 @@ func (a *Web) Mount(mux *http.ServeMux) {
 		post("POST /account/claude/cancel", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 			a.Claude.Of(u.Name).Cancel()
 			http.Redirect(w, r, "/account#claude", http.StatusSeeOther)
-		}))	}
+		}))
+	}
 
 	mux.HandleFunc("GET /admin", a.Admin(func(w http.ResponseWriter, r *http.Request, _ User) {
 		d, err := a.adminData()
