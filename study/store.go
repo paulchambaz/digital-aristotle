@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -57,7 +58,7 @@ const schema = `
 CREATE TABLE IF NOT EXISTS node (id TEXT PRIMARY KEY, state TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, node TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS summary (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS reading (node TEXT NOT NULL, part INTEGER NOT NULL, total INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (node, part));`
+CREATE TABLE IF NOT EXISTS reading (node TEXT NOT NULL, part INTEGER NOT NULL, total INTEGER NOT NULL, at TEXT NOT NULL, told INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (node, part));`
 
 // The tutor writes from another process: wait for its transactions, and take the
 // write lock at once so that two saves cannot both pass the checks.
@@ -70,6 +71,10 @@ func openStore(file string) (store, error) {
 		return store{}, err
 	}
 	if _, err := db.Exec(schema); err != nil {
+		return store{}, errors.Join(err, db.Close())
+	}
+	// A table made before the tutor was told of the reading has no such column.
+	if _, err := db.Exec(`ALTER TABLE reading ADD COLUMN told INTEGER NOT NULL DEFAULT 0`); err != nil && !strings.Contains(err.Error(), "duplicate column") {
 		return store{}, errors.Join(err, db.Close())
 	}
 	return store{db}, nil

@@ -39,6 +39,9 @@ type Agent struct {
 	// After, if set, gives a fragment sent to the page after each turn, to
 	// refresh what the turn may have changed.
 	After func(ctx context.Context, id string) (templ.Component, error)
+	// Aside, if set, is the label of a button beside Send, for the page to open what stands beside the
+	// conversation (the sheet of the lesson): it carries data-pane-toggle for the script of the page.
+	Aside string
 	// Quick are shortcuts under the field, for what the student says often.
 	Quick []Quick
 }

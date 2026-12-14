@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -92,6 +93,7 @@ func (t Tutor) Chat(a chat.Agent) chat.Agent {
 		return skillsCard(v.State.Skills, saved(v.State), true), err
 	}
 	a.Anims = Reactions
+	a.Aside = "Fiche"
 	// What the method of the tutor already understands (agents/aristotle/SKILL.md).
 	a.Quick = []chat.Quick{
 		{Label: "Plus dur", Say: "plus dur", Hint: "Des questions plus difficiles"},
@@ -166,6 +168,19 @@ func (t Tutor) context(node string, first bool) (string, error) {
 	fmt.Fprintf(&b, "\nCartes : %s\nÉtat : %s\nRésumé du cours : %s", cardsState, state, summary)
 	if len(written) > 0 {
 		b.WriteString("\nExamens écrits sur ce nœud :\n" + strings.Join(written, "\n"))
+	}
+	// What the student has read of the sheet: the site tells it here, once, and the student does not see it.
+	news, reading, err := t.Progress.ReadingNews(node)
+	if err != nil {
+		return "", err
+	}
+	if reading.Total > 0 {
+		fmt.Fprintf(&b, "\nFiche : lue à %d %%.", reading.Percent())
+		if len(news) > 0 {
+			fmt.Fprintf(&b, " Depuis ton dernier message, l'élève a ouvert %s sur %d.", partsText(news), reading.Total)
+		}
+	} else {
+		b.WriteString("\nFiche : pas encore ouverte.")
 	}
 	if first {
 		words, err := t.Review.Known()
@@ -258,4 +273,16 @@ func saved(s study.State) string {
 		return ""
 	}
 	return s.Updated.Local().Format("15:04")
+}
+
+// partsText says which parts of a sheet were opened: "la partie 2", "les parties 1, 2 et 4".
+func partsText(parts []int) string {
+	names := make([]string, len(parts))
+	for i, p := range parts {
+		names[i] = strconv.Itoa(p)
+	}
+	if len(names) == 1 {
+		return "la partie " + names[0]
+	}
+	return "les parties " + strings.Join(names[:len(names)-1], ", ") + " et " + names[len(names)-1]
 }

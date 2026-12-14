@@ -311,9 +311,6 @@
   .sky .panel { @apply absolute inset-x-3 bottom-3 rounded-3xl bg-surface p-4 text-foreground md:inset-x-auto md:right-3 md:bottom-3 md:w-80; box-shadow: var(--lift); border: 2.5px solid var(--line); }
   .sky .panel[hidden] { display: none; }
   /* the tutor: the conversation, and the sheet beside it when asked */
-  .paneswitch { @apply inline-flex rounded-full p-1; background: var(--surface-2); }
-  .paneswitch button { @apply rounded-full px-4 py-1.5 text-sm font-extrabold text-ink-2; }
-  .paneswitch button[aria-pressed="true"] { color: var(--foreground); background: var(--surface); box-shadow: 0 2px 0 var(--line), inset 0 0 0 2px var(--primary-edge); }
   .tutor-grid { @apply grid gap-6; }
   .tutor-fiche { @apply min-w-0 rounded-[1.75rem] bg-surface p-5; border: 2.5px solid var(--line); }
   [data-tutor][data-pane="chat"] .tutor-fiche { display: none; }
@@ -407,6 +404,7 @@
   .miniparts { @apply flex gap-1; }
   .miniparts i { @apply block h-2 w-3.5 rounded-full; background: var(--surface-2); }
   .miniparts i.on { background: var(--success); opacity: .6; }
+  .ghost[aria-pressed="true"] { background: var(--tonal); border-color: var(--primary-edge); }
   .legend-dot { @apply box-border inline-block size-3.5 rounded-full align-middle; }
   .ld-mastered { background: var(--success); }
   .ld-stale { background: var(--lilac); }

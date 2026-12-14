@@ -235,15 +235,15 @@ document.addEventListener("htmx:oobAfterSwap", (e) => {
   before = null;
 });
 
-// The sheet beside the tutor: a switch between the conversation and the sheet. Side by side where there
-// is room, one at a time on a phone. The choice is kept.
+// The sheet beside the tutor: a button next to Send opens it, a button in it brings the conversation
+// back. Side by side where there is room, one at a time on a phone. The choice is kept.
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.querySelector("[data-tutor]");
   if (!page) return;
   const fiche = page.querySelector("[data-fiche]");
   const set = (pane) => {
     page.dataset.pane = pane;
-    for (const b of page.querySelectorAll("[data-pane]")) b.setAttribute("aria-pressed", String(b.dataset.pane === pane));
+    for (const b of page.querySelectorAll("[data-pane-toggle]")) b.setAttribute("aria-pressed", String(pane === b.dataset.paneToggle));
     if (pane === "fiche" && !fiche.dataset.loaded) {
       fiche.dataset.loaded = "1";
       htmx.trigger(fiche, "fiche:open");
@@ -252,26 +252,16 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.setItem("tutor-pane", pane);
     } catch {}
   };
-  for (const b of page.querySelectorAll("button[data-pane]")) b.addEventListener("click", () => set(b.dataset.pane));
+  page.addEventListener("click", (e) => {
+    const toggle = e.target.closest("[data-pane-toggle]");
+    if (toggle) return set(page.dataset.pane === toggle.dataset.paneToggle ? "chat" : toggle.dataset.paneToggle);
+    const back = e.target.closest("button[data-pane]");
+    if (back) set(back.dataset.pane);
+  });
   let saved = "chat";
   try {
     saved = localStorage.getItem("tutor-pane") || "chat";
   } catch {}
   // On a phone the page opens on the conversation, whatever was kept.
   set(saved === "fiche" && matchMedia("(min-width: 64rem)").matches ? "fiche" : "chat");
-});
-
-// A button that copies a text, or the address of a page of this site, and says it did.
-document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-copy], [data-copy-url]");
-  if (!b) return;
-  const text = b.dataset.copy ?? location.origin + b.dataset.copyUrl;
-  b.dataset.label ||= b.textContent;
-  try {
-    await navigator.clipboard.writeText(text);
-    b.textContent = "Copié ✓";
-  } catch {
-    b.textContent = "Copie impossible";
-  }
-  setTimeout(() => (b.textContent = b.dataset.label), 2000);
 });

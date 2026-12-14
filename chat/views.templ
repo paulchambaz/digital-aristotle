@@ -45,7 +45,7 @@ templ animSlot(dom, name string) {
 	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
 }
 
-templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick) {
+templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
 		<div class="mb-3 flex items-center justify-end">
 			<button type="button" class="ghost !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
@@ -73,7 +73,12 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-28 !text-lg", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
 			<div class="flex items-center justify-between gap-3">
 				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline">Entrée pour envoyer · Maj+Entrée : nouvelle ligne</span>
-				<button type="submit" class="cta ml-auto">Envoyer</button>
+				<span class="ml-auto flex items-center gap-2">
+					if aside != "" {
+						<button type="button" class="ghost !py-3" data-pane-toggle="fiche" aria-pressed="false" aria-controls="fiche">{ aside }</button>
+					}
+					<button type="submit" class="cta">Envoyer</button>
+				</span>
 			</div>
 		</form>
 	</section>

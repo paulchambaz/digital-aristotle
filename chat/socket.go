@@ -168,16 +168,26 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	}
 }
 
-// compose is what Claude receives for a prompt.
-func (c *conversation) compose(prompt string, first bool) (sent, system string, err error) {
-	sent, system = prompt, c.agent.system()
+// systemText is the instructions of the agent, and what the conversation is about.
+func (c *conversation) systemText() (string, error) {
+	system := c.agent.system()
 	if c.agent.System != nil {
 		about, err := c.agent.System(c.id)
 		if err != nil {
-			return "", "", err
+			return "", err
 		}
 		system += "\n\n" + about
 	}
+	return system, nil
+}
+
+// compose is what Claude receives for a prompt. The context is asked for here and nowhere else: it may
+// tell things only once, and they must go with a message.
+func (c *conversation) compose(prompt string, first bool) (sent, system string, err error) {
+	if system, err = c.systemText(); err != nil {
+		return "", "", err
+	}
+	sent = prompt
 	if c.agent.Context != nil {
 		now, err := c.agent.Context(c.id, first)
 		if err != nil {
@@ -245,7 +255,7 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	_, system, err := c.compose("", false)
+	system, err := c.systemText()
 	if err != nil {
 		log.Printf("chat %s: compaction: %v", c.id, err)
 		return

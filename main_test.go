@@ -70,7 +70,7 @@ func TestHome(t *testing.T) {
 		t.Fatal(body)
 	}
 	// The sheet opens beside the conversation, the skills fold to a line, the shortcuts are there.
-	for _, want := range []string{`data-pane="fiche"`, `hx-get="/progress/` + first.ID + `/sheet?fragment=1"`, `id="tutor-skills"`, `data-skill="a"`, `data-say="plus dur"`, `data-draft="Question de côté : "`} {
+	for _, want := range []string{`data-pane-toggle="fiche"`, `id="fiche"`, `data-pane="chat"`, `hx-get="/progress/` + first.ID + `/sheet?fragment=1"`, `id="tutor-skills"`, `data-skill="a"`, `data-say="plus dur"`, `data-draft="Question de côté : "`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("tutor page without %q", want)
 		}
@@ -97,9 +97,21 @@ func TestHome(t *testing.T) {
 	if longest > 100<<10 { // one argument of claude, 128 KiB at most
 		t.Error("passage too long for a command line:", longest)
 	}
+	// The student opened parts of the sheet: the tutor hears of it in the next message, once, hidden.
+	for _, part := range []int{1, 2} {
+		if err := progress.MarkRead(first.ID, part, 4); err != nil {
+			t.Fatal(err)
+		}
+	}
 	now, err := agent.Context(first.ID, true)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(now, "Fiche : lue à 50 %. Depuis ton dernier message, l'élève a ouvert les parties 1 et 2 sur 4.") {
+		t.Errorf("the tutor is told of the reading:\n%s", now)
+	}
+	if again, err := agent.Context(first.ID, false); err != nil || strings.Contains(again, "Depuis ton dernier message") || !strings.Contains(again, "Fiche : lue à 50 %.") {
+		t.Errorf("told once, the standing is still said: %v\n%s", err, again)
 	}
 	for _, want := range []string{"GATE: BLOCKED", command, `"level":1`, "Vocabulaire connu : aucun mot"} {
 		if !strings.Contains(now, want) {

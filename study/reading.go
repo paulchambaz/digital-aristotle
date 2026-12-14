@@ -1,6 +1,7 @@
 package study
 
 import (
+	"errors"
 	"time"
 )
 
@@ -93,4 +94,39 @@ func (p *Progress) Readings() (map[string]Reading, error) {
 		out[node] = r
 	}
 	return out, rows.Err()
+}
+
+// ReadingNews are the parts of the sheet of a node that were shown since the tutor was last told, and the
+// reading as it stands. It marks them as told: call it only when the tutor is going to receive them.
+func (p *Progress) ReadingNews(node string) (parts []int, r Reading, err error) {
+	tx, err := p.store.db.Begin()
+	if err != nil {
+		return nil, r, err
+	}
+	defer tx.Rollback() //nolint:errcheck // nothing to undo once committed
+	rows, err := tx.Query(`SELECT part FROM reading WHERE node = ? AND told = 0 ORDER BY part`, node)
+	if err != nil {
+		return nil, r, err
+	}
+	for rows.Next() {
+		var part int
+		if err := rows.Scan(&part); err != nil {
+			rows.Close()
+			return nil, r, err
+		}
+		parts = append(parts, part)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, r, err
+	}
+	if len(parts) > 0 {
+		if _, err := tx.Exec(`UPDATE reading SET told = 1 WHERE node = ? AND told = 0`, node); err != nil {
+			return nil, r, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, r, err
+	}
+	r, err = p.Reading(node)
+	return parts, r, err
 }

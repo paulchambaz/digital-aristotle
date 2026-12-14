@@ -19,10 +19,6 @@ templ page(node study.Node, skills []study.Skill, saved string, chat templ.Compo
 					<p class="eyebrow"><a class="hover:text-foreground" href={ web.Link(ctx, "/progress/" + node.ID) }>La leçon</a></p>
 					<h1 class="title">{ node.Title }</h1>
 				</div>
-				<div class="paneswitch" role="group" aria-label="Affichage">
-					<button type="button" data-pane="chat" aria-pressed="true">Tuteur</button>
-					<button type="button" data-pane="fiche" aria-pressed="false">Fiche</button>
-				</div>
 			</div>
 			if chat != nil {
 				@web.MascotReacting("tutor-aristotle")
@@ -36,15 +32,19 @@ templ page(node study.Node, skills []study.Skill, saved string, chat templ.Compo
 						@locked(reason, todo)
 					}
 				</div>
-				<aside
-					class="tutor-fiche"
-					data-fiche
-					aria-label="Fiche de la leçon"
-					hx-get={ web.URL(ctx, "/progress/" + node.ID + "/sheet?fragment=1") }
-					hx-trigger="fiche:open once"
-					hx-swap="innerHTML"
-				>
-					<p class="wait text-ink-2">Chargement de la fiche…</p>
+				<aside id="fiche" class="tutor-fiche" aria-label="Fiche de la leçon">
+					<div class="mb-3 flex items-center justify-between gap-3">
+						<span class="eyebrow">Fiche de la leçon</span>
+						<button type="button" class="ghost !px-3 !py-1.5" data-pane="chat">Retour au tuteur</button>
+					</div>
+					<div
+						data-fiche
+						hx-get={ web.URL(ctx, "/progress/" + node.ID + "/sheet?fragment=1") }
+						hx-trigger="fiche:open once"
+						hx-swap="innerHTML"
+					>
+						<p class="wait text-ink-2">Chargement de la fiche…</p>
+					</div>
 				</aside>
 			</div>
 		</main>
