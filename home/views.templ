@@ -302,7 +302,7 @@ templ page(d data) {
 						if d.Exam != "" {
 							@hub("Examen", "award", "/exams", d.Exam, "Sur papier, chronométré.", false)
 						} else if d.ExamNeed > 0 {
-							@hub("Examen", "award", "/exams", "Pas encore d'examen", "Prochain examen conseillé après "+plural(d.ExamNeed, "leçon travaillée", "leçons travaillées")+" de plus.", false)
+							@hub("Examen", "award", "/exams", "Pas encore d'examen", "Prochain examen conseillé après "+plural(d.ExamNeed, "leçon travaillée", "leçons travaillées")+" de plus.", true)
 						} else {
 							@hub("Examen", "award", "/exams", "Aucun examen à passer", "Reviens après de nouvelles leçons.", false)
 						}
