@@ -232,3 +232,62 @@ func TestVoiceButton(t *testing.T) {
 		}
 	}
 }
+
+type slow struct{ release chan struct{} }
+
+func (f slow) Ask(_ context.Context, req claude.Request, _ func(string)) (claude.Reply, error) {
+	if strings.Contains(req.Prompt, "premier") {
+		<-f.release
+	}
+	return claude.Reply{Text: "re: " + req.Prompt}, nil
+}
+
+// A question sent while the tutor answers is shown at once, and answered after the first one.
+func TestQueuedQuestion(t *testing.T) {
+	files := fstest.MapFS{"tutor/AGENTS.md": {Data: []byte("Be strict.")}}
+	a, err := LoadAgent(files, "tutor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Dir = "tutor"
+	f := slow{release: make(chan struct{})}
+	s, err := New(f, t.TempDir(), "/chat", a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	s.Mount(mux)
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, server.URL+"/chat/tutor/one/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	for _, p := range []string{"premier", "second"} {
+		if err := conn.Write(ctx, websocket.MessageText, []byte(`{"prompt":"`+p+`"}`)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var all strings.Builder
+	read := func(until string) {
+		for !strings.Contains(all.String(), until) {
+			_, data, err := conn.Read(ctx)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, all.String())
+			}
+			all.Write(data)
+		}
+	}
+	read("second") // shown while the first answer is still awaited
+	if strings.Contains(all.String(), "re: premier") {
+		t.Fatal("answered before it was released")
+	}
+	close(f.release)
+	read("re: second")
+	if strings.Index(all.String(), "re: premier") > strings.Index(all.String(), "re: second") {
+		t.Fatal("answers out of order")
+	}
+}

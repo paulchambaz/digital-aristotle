@@ -44,6 +44,24 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		defer cancel()
 		_ = conn.Write(write, websocket.MessageText, buf.Bytes()) // the client may be gone
 	}
+	// The page shows each question as soon as it arrives; the turns are taken one after the other.
+	turns := make(chan func(), 32)
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		for run := range turns {
+			run()
+		}
+	}()
+	defer func() {
+		close(turns)
+		<-finished
+	}()
+	later := func(prompt string, hidden bool) {
+		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+		send(turn(c.dom, message{Role: roleUser, Text: prompt}, id, c.agent.speaker(), hidden))
+		turns <- func() { s.ask(ctx, c, prompt, hidden, id, send) }
+	}
 	for {
 		_, data, err := conn.Read(r.Context())
 		if err != nil {
@@ -58,28 +76,28 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		}
 		if form.Start != "" {
 			if c.agent.Start != "" && c.empty() {
-				s.ask(ctx, c, c.agent.Start, true, send)
+				later(c.agent.Start, true)
 			}
 			continue
 		}
 		if strings.TrimSpace(form.Prompt) == "" {
 			continue
 		}
-		s.ask(ctx, c, strings.TrimSpace(form.Prompt), false, send)
+		later(strings.TrimSpace(form.Prompt), false)
 	}
 }
 
 const refresh = 60 * time.Millisecond // between two renderings of a streamed answer
 
 // ask runs one turn; a hidden prompt is sent to Claude but never shown nor kept.
-func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidden bool, send func(templ.Component)) {
+func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidden bool, id string, send func(templ.Component)) {
 	c.turn.Lock()
 	defer c.turn.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 
 	c.mu.Lock()
-	session, id := c.SessionID, c.dom+"-answer-"+strconv.FormatInt(time.Now().UnixNano(), 36)
+	session := c.SessionID
 	c.mu.Unlock()
 
 	question := message{Role: roleUser, Text: prompt}
@@ -92,7 +110,6 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 		}
 		c.mu.Unlock()
 	}
-	send(turn(c.dom, question, id, c.agent.speaker(), hidden))
 	fail := func(err error) {
 		slog.Warn("failure", "err", err)
 		text := claude.Text(err, c.agent.speaker()+" n'a pas pu répondre. Renvoie ton message ; si cela continue, préviens un administrateur.")
