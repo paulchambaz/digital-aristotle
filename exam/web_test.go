@@ -152,3 +152,17 @@ func TestKinds(t *testing.T) {
 		t.Error("tones")
 	}
 }
+
+func TestRandom(t *testing.T) {
+	s, mux, _, now := ready(t)
+	p, err := s.Random(5)
+	if err != nil || len(p.Nodes) != 1 || p.Nodes[0] != node {
+		t.Fatal(p, err) // one lesson worked on: that one
+	}
+	// With an exam waiting, the draw is refused on the list.
+	rec := do(mux, http.MethodPost, "/exams", url.Values{"random": {"3"}})
+	if loc := rec.Header().Get("Location"); !strings.HasPrefix(loc, "/exams?error=") {
+		t.Fatal(rec.Code, loc)
+	}
+	_ = now
+}

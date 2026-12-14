@@ -169,26 +169,62 @@ templ step(n, icon, title, text string) {
 	</li>
 }
 
-// composer is the form that asks for an exam: the lessons of the proposal are ticked, the student
-// may tick others. The final sitting keeps its kind.
+// composer is the form of the student's own exam: the lessons ticked, or some drawn at random.
 templ composer(s Situation, titles map[string]string) {
 	<form method="post" action={ web.Link(ctx, "/exams") } class="flex flex-col gap-2">
 		<input type="hidden" name="composer" value="1"/>
-		if s.Proposal.Kind == Final {
-			<input type="hidden" name="kind" value="final"/>
-		}
 		<fieldset class="flex flex-col gap-2">
-			<legend class="mb-2 font-bold">Leçons à examiner <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>
+			<legend class="mb-2 font-bold">Coche les leçons <span class="font-normal text-ink-3">({ strconv.Itoa(bigEvery) } au plus)</span></legend>
 			for _, v := range s.Studied {
 				<label class="check">
-					<input type="checkbox" name="node" value={ v.Node.ID } checked?={ slices.Contains(s.Proposal.Nodes, v.Node.ID) }/>
+					<input type="checkbox" name="node" value={ v.Node.ID }/>
 					<span class="min-w-0 flex-1">{ titles[v.Node.ID] }</span>
 					<span class="chip">{ strconv.Itoa(v.State.Percent()) } %</span>
 				</label>
 			}
 		</fieldset>
-		<button type="submit" class="cta mt-3 self-start">Faire écrire l'examen</button>
+		<button type="submit" class="cta mt-3 self-start">Faire écrire cet examen</button>
 	</form>
+	<form method="post" action={ web.Link(ctx, "/exams") } class="mt-5 flex flex-wrap items-center gap-3 border-t-2 border-line pt-4">
+		<label class="font-bold" for="random">Ou laisse le hasard choisir</label>
+		<select id="random" name="random" class="rounded-xl bg-surface px-3 py-2 font-semibold" style="border:2.5px solid var(--line)">
+			for _, n := range []int{2, 3, 4, 6, 8, 12} {
+				if n <= len(s.Studied) {
+					<option value={ strconv.Itoa(n) } selected?={ n == 3 }>{ plural(n, "leçon", "leçons") }</option>
+				}
+			}
+			if len(s.Studied) < 2 {
+				<option value="1">1 leçon</option>
+			}
+		</select>
+		<button type="submit" class="ghost">Tirer au hasard</button>
+	</form>
+}
+
+// proposal is the next exam, as it is proposed, with the lessons it covers.
+templ proposal(s Situation, titles map[string]string) {
+	<div class="card">
+		<p class="flex flex-wrap items-center gap-2">
+			<span class="text-xl font-extrabold">{ describe(*s.Proposal) }</span>
+			if s.Due {
+				<span class="chip gold">à passer maintenant</span>
+			}
+		</p>
+		@nodes(s.Proposal.Nodes, titles)
+		if !s.Due {
+			<p class="mt-2 text-ink-2">
+				Pas encore conseillé : encore { plural(s.Need, "leçon", "leçons") } à travailler.
+			</p>
+			<div class="bar mt-3 max-w-sm" role="progressbar" aria-valuemin="0" aria-valuemax={ strconv.Itoa(miniFrom) } aria-valuenow={ strconv.Itoa(miniFrom - s.Need) } aria-label="Leçons travaillées avant le prochain examen"><i style={ fmt.Sprintf("width:%d%%", (miniFrom-s.Need)*100/miniFrom) }></i></div>
+		}
+		<form method="post" action={ web.Link(ctx, "/exams") } class="mt-4">
+			if s.Due {
+				<button type="submit" class="cta">Faire écrire cet examen</button>
+			} else {
+				<button type="submit" class="ghost">Le passer quand même</button>
+			}
+		</form>
+	</div>
 }
 
 templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string, problem string) {
@@ -213,29 +249,16 @@ templ listPage(s Situation, current *Exam, all []Exam, titles map[string]string,
 			</a>
 		} else if s.Proposal != nil {
 			<h2 class="h2">Prochain examen</h2>
-			<div class="card">
-				<p class="flex flex-wrap items-center gap-2">
-					<span class="text-xl font-extrabold">{ describe(*s.Proposal) }</span>
-					if s.Due {
-						<span class="chip gold">à passer maintenant</span>
-					}
-				</p>
-				if s.Due {
-					<div class="mt-4">
-						@composer(s, titles)
-					</div>
-				} else {
-					<p class="mt-2 text-ink-2">
-						Encore { plural(s.Need, "leçon", "leçons") } à travailler avant le prochain examen conseillé.
-					</p>
-					<div class="bar mt-3 max-w-sm" role="progressbar" aria-valuemin="0" aria-valuemax={ strconv.Itoa(miniFrom) } aria-valuenow={ strconv.Itoa(miniFrom - s.Need) } aria-label="Leçons travaillées avant le prochain examen"><i style={ fmt.Sprintf("width:%d%%", (miniFrom-s.Need)*100/miniFrom) }></i></div>
-					<h3 class="mt-5 mb-3 text-lg font-extrabold">Composer mon propre examen</h3>
-					@composer(s, titles)
-				}
-			</div>
+			@proposal(s, titles)
 		} else if !s.Complete {
 			<div class="mt-6">
 				@web.Empty("pen", "Rien à examiner pour l'instant", "Encore "+plural(s.Need, "leçon", "leçons")+" à travailler avant le premier examen : le tuteur t'interroge d'abord, l'écrit vient ensuite.")
+			</div>
+		}
+		if current == nil && len(s.Studied) > 0 {
+			<h2 class="h2">Composer mon propre examen</h2>
+			<div class="card">
+				@composer(s, titles)
 			</div>
 		}
 		if slices.ContainsFunc(all, func(e Exam) bool { return e.Status == Graded || e.Status == Abandoned }) {

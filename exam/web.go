@@ -141,7 +141,10 @@ func (s *Service) Mount(mux *http.ServeMux) {
 		}
 		var p Plan
 		var err error
-		if r.PostForm.Has("composer") {
+		if r.PostForm.Has("random") {
+			n, _ := strconv.Atoi(r.PostFormValue("random"))
+			p, err = s.Random(n)
+		} else if r.PostForm.Has("composer") {
 			// The form was sent: the lessons ticked are what is asked for, even none.
 			p, err = s.Request(Kind(r.PostFormValue("kind")), r.PostForm["node"])
 		} else {

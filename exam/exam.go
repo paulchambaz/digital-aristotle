@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"math/rand/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -404,6 +405,23 @@ func (s *Service) Request(kind Kind, nodes []string) (Plan, error) {
 		return Plan{}, refuse("l'examen final ne se compose pas lui-même")
 	}
 	return *situation.Proposal, nil
+}
+
+// Random is the plan of an exam on n lessons drawn at random among those worked on.
+func (s *Service) Random(n int) (Plan, error) {
+	situation, err := s.Situation()
+	if err != nil {
+		return Plan{}, err
+	}
+	var ids []string
+	for _, v := range situation.Studied {
+		ids = append(ids, v.Node.ID)
+	}
+	if len(ids) == 0 {
+		return Plan{}, refuse("aucune leçon travaillée à examiner")
+	}
+	rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	return s.Request("", ids[:min(max(n, 1), len(ids), bigEvery)])
 }
 
 // plan sizes an exam on the nodes chosen.
