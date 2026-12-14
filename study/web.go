@@ -16,14 +16,8 @@ import (
 func Mount(mux *http.ServeMux, p *Progress, w *Writer) {
 	h := handlers{p, w}
 	mux.HandleFunc("GET /progress", h.list)
-	mux.HandleFunc("GET /map", func(rw http.ResponseWriter, r *http.Request) {
-		views, err := p.All()
-		if err != nil {
-			fail(rw, r, err)
-			return
-		}
-		render(rw, r, mapPage(NewMap(views)))
-	})
+	// The map used to be a page of its own: it is now the first view of Progrès.
+	mux.HandleFunc("GET /map", func(rw http.ResponseWriter, r *http.Request) { web.Redirect(rw, r, "/progress") })
 	mux.HandleFunc("GET /lessons", func(rw http.ResponseWriter, r *http.Request) {
 		views, err := p.All()
 		if err != nil {
@@ -132,22 +126,32 @@ func (h handlers) list(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now()
-	d := progressData{Views: views, Chapters: h.progress.Chapters(views)}
+	d := progressData{Vue: vue(r.URL.Query().Get("vue")), Views: views, Chapters: h.progress.Chapters(views)}
 	if d.Activity, err = h.progress.Activity(now); err != nil {
 		fail(rw, r, err)
 		return
 	}
 	d.Weeks = viz.Weeks(d.Activity.Days, now, 26)
 	d.Streak = viz.Streak(d.Activity.Days, now)
-	d.Axes = Axes(d.Chapters, 3)
-	taken := 0
 	if h.progress.Taken != nil {
-		if taken, err = h.progress.Taken(); err != nil {
+		if d.Taken, err = h.progress.Taken(); err != nil {
 			fail(rw, r, err)
 			return
 		}
 	}
-	d.Milestones = Milestones(views, d.Chapters, d.Activity, d.Streak, taken)
+	var weak []string
+	if h.progress.Weak != nil {
+		if weak, err = h.progress.Weak(); err != nil {
+			fail(rw, r, err)
+			return
+		}
+	}
+	d.Gaps = Gaps(views, weak)
+	d.Milestones = Milestones(views, d.Chapters, d.Activity, d.Streak, d.Taken)
+	d.Groups = GroupMilestones(d.Milestones)
+	if d.Vue == "carte" {
+		d.Map = NewMap(views)
+	}
 	render(rw, r, listPage(d))
 }
 

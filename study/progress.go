@@ -59,6 +59,8 @@ type Progress struct {
 	Cards func(now time.Time) (viz.Activity, error)
 	// Taken, if set, counts the exams graded.
 	Taken func() (int, error)
+	// Weak, if set, lists the nodes the exams scored badly.
+	Weak func() ([]string, error)
 }
 
 // Open reads the graph of course and the states in file; deck tells how far the

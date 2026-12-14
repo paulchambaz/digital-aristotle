@@ -146,6 +146,16 @@ func openExams(progress *study.Progress, review *cards.Service, c study.Asker, d
 		p, err := exams.Profile()
 		return len(p.Exams), err
 	}
+	progress.Weak = func() ([]string, error) {
+		p, err := exams.Profile()
+		var ids []string
+		for _, n := range p.Nodes {
+			if n.Weak() {
+				ids = append(ids, n.Node.ID)
+			}
+		}
+		return ids, err
+	}
 	return exams, nil
 }
 

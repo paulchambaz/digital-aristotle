@@ -76,13 +76,39 @@ templ narrow(title string) {
 }
 
 type progressData struct {
+	Vue        string // carte, stats or lacunes
 	Views      []View
 	Chapters   []Chapter
-	Axes       []viz.Axis
+	Map        Map
+	Gaps       []Gap
 	Activity   viz.Activity
 	Weeks      [][]viz.Cell
 	Streak     int
 	Milestones []Milestone
+	Groups     []MilestoneGroup
+	Taken      int // exams graded
+}
+
+// progressView is one of the views of the page Progrès, chosen by ?vue=. The map is the first.
+type progressView struct{ Key, Label string }
+
+var progressViews = []progressView{{"carte", "Carte"}, {"stats", "Régularité et révisions"}, {"lacunes", "Lacunes"}}
+
+func (v progressView) query() string {
+	if v.Key == progressViews[0].Key {
+		return ""
+	}
+	return "?vue=" + v.Key
+}
+
+// vue is the view asked for, the map when it is not one of them.
+func vue(asked string) string {
+	for _, v := range progressViews {
+		if v.Key == asked {
+			return v.Key
+		}
+	}
+	return progressViews[0].Key
 }
 
 func (d progressData) mastered() int { return mastered(d.Views) }
@@ -91,15 +117,44 @@ func percent(a, b int) string { return fmt.Sprintf("%d%%", a*100/max(b, 1)) }
 
 func width(a, b int) string { return fmt.Sprintf("width:%d%%", a*100/max(b, 1)) }
 
-templ stat(label, value, detail string, icon string) {
-	<div class="card tight rise">
-		<p class="eyebrow flex items-center gap-1.5">
-			@web.Icon(icon)
-			{ label }
-		</p>
-		<p class="stat-n mt-2">{ value }</p>
-		<p class="mt-0.5 text-sm text-ink-3">{ detail }</p>
-	</div>
+// stat is a figure of the page Progrès: a link when href is set.
+templ stat(label, value, detail, icon, href string) {
+	if href != "" {
+		<a class="card tight" href={ templ.SafeURL(href) }>
+			@statBody(label, value, detail, icon)
+		</a>
+	} else {
+		<div class="card tight">
+			@statBody(label, value, detail, icon)
+		</div>
+	}
+}
+
+templ statBody(label, value, detail, icon string) {
+	<p class="eyebrow flex items-center gap-1.5">
+		@web.Icon(icon)
+		{ label }
+	</p>
+	<p class="stat-n mt-2">{ value }</p>
+	<p class="mt-0.5 text-sm text-ink-2">{ detail }</p>
+}
+
+templ tabs(d progressData) {
+	<nav class="tabs mt-8" aria-label="Vues du suivi">
+		for _, v := range progressViews {
+			<a
+				href={ web.Link(ctx, "/progress" + v.query()) }
+				if v.Key == d.Vue {
+					aria-current="page"
+				}
+			>
+				{ v.Label }
+				if v.Key == "lacunes" && len(d.Gaps) > 0 {
+					<span class="count tnum">{ fmt.Sprint(len(d.Gaps)) }</span>
+				}
+			</a>
+		}
+	</nav>
 }
 
 templ listPage(d progressData) {
@@ -110,106 +165,148 @@ templ listPage(d progressData) {
 				{ fmt.Sprint(d.mastered()) } leçons maîtrisées
 				<span class="text-ink-3">{ " " }sur { fmt.Sprint(len(d.Views)) }</span>
 			</h1>
-			<p class="lede">
-				Où tu en es, ce qui t'attend et ce qui fragilise ton acquis. Chaque leçon est aussi sur la
-				<a class="text-gold-ink underline underline-offset-4" href={ web.Link(ctx, "/map") }>carte</a>.
-			</p>
+			<p class="lede">Où tu en es sur la carte, ta régularité, et ce qui fragilise ton acquis.</p>
 			<div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-				@stat("Leçons", percent(d.mastered(), len(d.Views)), fmt.Sprintf("%d sur %d maîtrisées", d.mastered(), len(d.Views)), "star")
-				@stat("Série", fmt.Sprint(d.Streak), "jours de suite", "flame")
-				@stat("Vocabulaire", fmt.Sprint(d.Activity.Words), "mots validés", "book")
-				@stat("À revoir", fmt.Sprint(d.Activity.Due), "cartes dues", "cards")
+				@stat("Leçons", percent(d.mastered(), len(d.Views)), fmt.Sprintf("%d sur %d maîtrisées", d.mastered(), len(d.Views)), "star", web.URL(ctx, "/lessons"))
+				@stat("Série", fmt.Sprint(d.Streak), "jours de suite", "flame", "")
+				@stat("Vocabulaire", fmt.Sprint(d.Activity.Words), "mots validés", "book", web.URL(ctx, "/vocab"))
+				@stat("À revoir", fmt.Sprint(d.Activity.Due), "cartes dues", "cards", web.URL(ctx, "/cards"))
 			</div>
-			if viz.Active(d.Weeks) {
-			<h2 class="h2">Régularité <small>26 dernières semaines</small></h2>
-			<div class="card">
-				@viz.Heatmap(d.Weeks)
-			</div>
-			}
-			<div class="mt-8 grid gap-6 md:grid-cols-2">
-				<section>
-					<h2 class="h2 !mt-0">Équilibre du cours</h2>
-					<div class="card">
-						<ul class="flex flex-col gap-4">
-							for _, a := range d.Axes {
-								<li>
-									<p class="flex justify-between gap-3 font-bold"><span>{ a.Label }</span><span class="tnum text-ink-2 whitespace-nowrap">{ fmt.Sprintf("%d %%", int(a.Done*100+0.5)) }</span></p>
-									<div class="bar mt-1"><i style={ fmt.Sprintf("width:%d%%", int(a.Done*100+0.5)) }></i></div>
-								</li>
-							}
-						</ul>
-					</div>
-				</section>
-				<section>
-					<h2 class="h2 !mt-0">Révisions à venir</h2>
-					<div class="card">
-						if d.Activity.Retention.Cards == 0 {
-							<p class="text-ink-2">Aucune carte n'a encore été révisée. Dès la première séance, tu verras ici ce qui t'attend dans les deux semaines à venir.</p>
-						} else {
-							@viz.Forecast(d.Activity.Forecast)
-							<h3 class="eyebrow mt-5 mb-1">Ce qui reste en mémoire sans réviser</h3>
-							@viz.ForgetCurve(d.Activity.Retention)
-							<p class="text-sm text-ink-2">Dans une semaine, environ { fmt.Sprintf("%d %%", int(d.Activity.Retention.At(7)*100+0.5)) } de tes cartes seraient encore sues. Réviser remonte la courbe.</p>
-						}
-					</div>
-				</section>
-			</div>
-			<h2 class="h2">Objectifs <small>{ fmt.Sprintf("%d sur %d", Reached(d.Milestones), len(d.Milestones)) }</small></h2>
-			<ul class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-				for _, m := range d.Milestones {
-					<li class={ "tile", templ.KV("opacity-70", !m.Done()) }>
-						<p class="flex items-center gap-2 font-semibold">
-							if m.Done() {
-								<span class="grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
-									@web.Icon("check")
-								</span>
-							} else {
-								<span class="grid size-6 place-items-center rounded-full border text-ink-3">
-									@web.Icon("lock")
-								</span>
-							}
-							{ m.Title }
-						</p>
-						<p class="mt-1 text-sm text-ink-3">{ m.Detail }</p>
-						if !m.Done() {
-							<div class="bar mt-2"><i style={ fmt.Sprintf("width:%d%%", int(m.Ratio()*100)) }></i></div>
-							<p class="mt-1 text-xs text-ink-3 tnum">{ fmt.Sprintf("%d / %d", m.Have, m.Goal) }</p>
-						}
-					</li>
-				}
-			</ul>
-			<h2 class="h2">Chapitres</h2>
-			<div class="flex flex-col gap-3">
-				for _, c := range d.Chapters {
-					<details class="card tight group" open?={ c.Started > 0 || (c.Mastered > 0 && c.Mastered < len(c.Views)) }>
-						<summary class="flex cursor-pointer list-none items-center gap-4">
-							<span class="min-w-0 flex-1">
-								<span class="block truncate text-lg font-semibold">{ c.Label }</span>
-								<span class="mt-1.5 block bar"><i style={ width(c.Mastered, len(c.Views)) }></i></span>
-							</span>
-							<span class="shrink-0 text-sm text-ink-2 tnum">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span>
-						</summary>
-						<ol class="mt-3 flex flex-col gap-1.5">
-							for _, v := range c.Views {
-								<li>
-									<a class={ "row !py-2", templ.KV("opacity-60", v.Status == Locked) } href={ web.Link(ctx, "/progress/" + v.Node.ID) }>
-										<span class="flex min-w-0 items-center gap-3">
-											@statusDot(v)
-											<span class="truncate">{ v.Node.Title }</span>
-										</span>
-										<span class={ "chip shrink-0", templ.KV("ok", v.Status == Mastered && !v.Due), templ.KV("review", v.Due), templ.KV("gold", v.Status == Learning) }>{ note(v) }</span>
-									</a>
-								</li>
-							}
-						</ol>
-					</details>
+			@tabs(d)
+			<div class="mt-6">
+				switch d.Vue {
+					case "stats":
+						@statsView(d)
+					case "lacunes":
+						@gapsView(d)
+					default:
+						@mapView(d.Map)
 				}
 			</div>
-			<p class="mt-8 flex flex-wrap gap-3">
-				<a class="ghost" href={ web.Link(ctx, "/map") }>Voir la carte</a>
-				<a class="ghost" href={ web.Link(ctx, "/profile") }>Profil des examens</a>
-			</p>
 		</main>
+	}
+}
+
+templ statsView(d progressData) {
+	<h2 class="h2 !mt-0">Régularité <small>26 dernières semaines</small></h2>
+	if viz.Active(d.Weeks) {
+		<div class="card">
+			@viz.Heatmap(d.Weeks)
+		</div>
+	} else {
+		@web.Empty("flame", "Pas encore d'activité", "Ta régularité s'affichera ici dès tes premières révisions et tes premières séances avec le tuteur.")
+	}
+	<div class="mt-8 grid gap-6 md:grid-cols-2">
+		<section>
+			<h2 class="h2 !mt-0">Par chapitre</h2>
+			<div class="card">
+				<ul class="flex flex-col gap-4">
+					for _, c := range d.Chapters {
+						<li>
+							<p class="flex justify-between gap-3 font-bold"><span>{ c.Label }</span><span class="tnum whitespace-nowrap text-ink-2">{ fmt.Sprintf("%d/%d", c.Mastered, len(c.Views)) }</span></p>
+							<div class="bar mt-1"><i style={ width(c.Mastered, len(c.Views)) }></i></div>
+						</li>
+					}
+				</ul>
+			</div>
+		</section>
+		<section>
+			<h2 class="h2 !mt-0">Révisions à venir</h2>
+			if d.Activity.Retention.Cards == 0 {
+				@web.Empty("clock", "Rien à prévoir", "Dès que tu auras révisé des cartes, tu verras ici ce qui t'attend dans les deux semaines à venir.")
+			} else {
+				<div class="card">
+					@viz.Forecast(d.Activity.Forecast)
+					<h3 class="eyebrow mt-5 mb-1">Ce qui reste en mémoire sans réviser</h3>
+					@viz.ForgetCurve(d.Activity.Retention)
+					<p class="text-sm text-ink-2">Dans une semaine, environ { fmt.Sprintf("%d %%", int(d.Activity.Retention.At(7)*100+0.5)) } de tes cartes seraient encore sues. Réviser remonte la courbe.</p>
+				</div>
+			}
+		</section>
+	</div>
+	<h2 class="h2">Objectifs <small>{ fmt.Sprintf("%d sur %d", Reached(d.Milestones), len(d.Milestones)) }</small></h2>
+	<ul class="grid gap-3 sm:grid-cols-2">
+		for _, g := range d.Groups {
+			<li class="tile">
+				<p class="eyebrow">{ g.Theme }</p>
+				if g.Next != nil {
+					<p class="mt-1 flex items-center gap-2 font-semibold">
+						<span class="grid size-6 shrink-0 place-items-center rounded-full border text-accent">
+							@web.Icon("star")
+						</span>
+						{ g.Next.Title }
+					</p>
+					<p class="mt-1 text-sm text-ink-2">{ g.Next.Detail }</p>
+					<div class="bar mt-2"><i style={ fmt.Sprintf("width:%d%%", int(g.Next.Ratio()*100)) }></i></div>
+					<p class="mt-1 text-sm text-ink-2 tnum">{ fmt.Sprintf("%d / %d", g.Next.Have, g.Next.Goal) }</p>
+				} else {
+					<p class="mt-1 flex items-center gap-2 font-semibold text-success">
+						<span class="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+							@web.Icon("check")
+						</span>
+						Tout atteint
+					</p>
+				}
+				<details class="mt-2 text-sm text-ink-2">
+					<summary class="cursor-pointer font-bold">{ fmt.Sprintf("Tout voir (%d sur %d)", g.Done, len(g.All)) }</summary>
+					<ul class="mt-2 flex flex-col gap-1">
+						for _, m := range g.All {
+							<li class="flex items-center gap-2">
+								if m.Done() {
+									<span class="text-success">
+										@web.Icon("check")
+									</span>
+								} else {
+									<span class="size-5"></span>
+								}
+								<span class={ templ.KV("text-ink-3", !m.Done()) }>{ m.Title }</span>
+							</li>
+						}
+					</ul>
+				</details>
+			</li>
+		}
+	</ul>
+	<h2 class="h2">Examens</h2>
+	<div class="card flex flex-wrap items-center justify-between gap-4">
+		<p class="text-ink-2">
+			if d.Taken == 0 {
+				Aucun examen corrigé pour l'instant.
+			} else {
+				{ fmt.Sprint(d.Taken) } examen(s) corrigé(s).
+			}
+		</p>
+		<p class="flex flex-wrap gap-3">
+			<a class="ghost" href={ web.Link(ctx, "/profile") }>Voir les résultats</a>
+			<a class="ghost" href={ web.Link(ctx, "/exams") }>Passer un examen</a>
+		</p>
+	</div>
+}
+
+templ gapsView(d progressData) {
+	if len(d.Gaps) == 0 {
+		@web.Empty("check", "Aucune lacune connue", "Continue : ce que le tuteur, les révisions et les examens trouvent de fragile s'affichera ici.")
+	} else {
+		<p class="lede !mt-0 mb-4">Ce qui résiste : à retravailler avant d'avancer.</p>
+		<div class="flex flex-col gap-2">
+			{{ last := "" }}
+			for _, g := range d.Gaps {
+				if g.Kind != last {
+					<h2 class="eyebrow mt-4 first:mt-0">{ g.Kind }</h2>
+				}
+				{{ last = g.Kind }}
+				<a class="row" href={ web.Link(ctx, "/progress/" + g.Node.ID) }>
+					<span class="min-w-0">
+						<span class="block truncate font-bold">{ g.Node.Title }</span>
+						<span class="block text-sm font-normal text-ink-2">{ g.Detail }</span>
+					</span>
+					<span class="flex shrink-0 items-center gap-1 text-sm font-bold text-ink-2">
+						Retravailler
+						@web.Icon("arrow")
+					</span>
+				</a>
+			}
+		</div>
 	}
 }
 

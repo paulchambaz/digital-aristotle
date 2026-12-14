@@ -16,6 +16,7 @@ const (
 	nodeRadius = 22.0
 	ringStep   = 160.0 // between two rings
 	minArc     = 180.0 // between two nodes of a ring
+	lineHeight = 20.0  // between two lines of a label
 )
 
 // MapNode is a node placed on the map.
@@ -79,7 +80,7 @@ func NewMap(views []View) Map {
 	at := map[string]int{} // index in m.Nodes
 	for _, v := range views {
 		at[v.Node.ID] = len(m.Nodes)
-		m.Nodes = append(m.Nodes, MapNode{View: v, Done: done(v), Label: wrap(v.Node.Title, 18, 3)})
+		m.Nodes = append(m.Nodes, MapNode{View: v, Done: done(v), Label: wrap(v.Node.Title, 16, 3)})
 		m.Done += done(v) / float64(len(views))
 		switch v.Status {
 		case Mastered:
@@ -172,14 +173,14 @@ func (m *Map) radial(order []int, at map[string]int) {
 			switch {
 			case cos > 0.35:
 				n.Anchor = "start"
-				n.LY += 5 - (lines-1)*8
+				n.LY += 6 - (lines-1)*lineHeight/2
 			case cos < -0.35:
 				n.Anchor = "end"
-				n.LY += 5 - (lines-1)*8
+				n.LY += 6 - (lines-1)*lineHeight/2
 			case sin > 0:
-				n.LY += 12
+				n.LY += 16
 			default:
-				n.LY -= (lines - 1) * 16
+				n.LY -= (lines - 1) * lineHeight
 			}
 		}
 		m.Rings = append(m.Rings, radius)

@@ -124,6 +124,7 @@ func Axes(chapters []Chapter, minNodes int) []viz.Axis {
 type Milestone struct {
 	Title, Detail string
 	Have, Goal    int
+	Theme         string // what it measures: Leçons, Vocabulaire, Régularité, Examens
 }
 
 // Done reports whether it is reached.
@@ -142,26 +143,58 @@ func Milestones(views []View, chapters []Chapter, a viz.Activity, streak, exams 
 		}
 	}
 	list := []Milestone{
-		{"Première leçon", "Maîtriser une première leçon", mastered, 1},
-		{"Dix leçons", "Maîtriser 10 leçons", mastered, 10},
-		{"Mi-chemin", "Maîtriser la moitié du cours", mastered, (len(views) + 1) / 2},
-		{"Tout le cours", "Maîtriser toutes les leçons", mastered, len(views)},
-		{"Un chapitre complet", "Maîtriser toutes les leçons d'un chapitre", complete, 1},
-		{"Cent mots", "Valider 100 mots de vocabulaire", a.Words, 100},
-		{"Cinq cents mots", "Valider 500 mots de vocabulaire", a.Words, 500},
-		{"Trois jours de suite", "Travailler trois jours de suite", streak, 3},
-		{"Une semaine de suite", "Travailler sept jours de suite", streak, 7},
-		{"Un mois de suite", "Travailler trente jours de suite", streak, 30},
-		{"Première copie", "Rendre et faire corriger un premier examen", exams, 1},
+		{"Première leçon", "Maîtriser une première leçon", mastered, 1, "Leçons"},
+		{"Dix leçons", "Maîtriser 10 leçons", mastered, 10, "Leçons"},
+		{"Mi-chemin", "Maîtriser la moitié du cours", mastered, (len(views) + 1) / 2, "Leçons"},
+		{"Tout le cours", "Maîtriser toutes les leçons", mastered, len(views), "Leçons"},
+		{"Un chapitre complet", "Maîtriser toutes les leçons d'un chapitre", complete, 1, "Leçons"},
+		{"Cent mots", "Valider 100 mots de vocabulaire", a.Words, 100, "Vocabulaire"},
+		{"Cinq cents mots", "Valider 500 mots de vocabulaire", a.Words, 500, "Vocabulaire"},
+		{"Trois jours de suite", "Travailler trois jours de suite", streak, 3, "Régularité"},
+		{"Une semaine de suite", "Travailler sept jours de suite", streak, 7, "Régularité"},
+		{"Un mois de suite", "Travailler trente jours de suite", streak, 30, "Régularité"},
+		{"Première copie", "Rendre et faire corriger un premier examen", exams, 1, "Examens"},
 	}
 	if len(views) >= 25 {
-		list = slicesInsert(list, 2, Milestone{"Vingt-cinq leçons", "Maîtriser 25 leçons", mastered, 25})
+		list = slicesInsert(list, 2, Milestone{"Vingt-cinq leçons", "Maîtriser 25 leçons", mastered, 25, "Leçons"})
 	}
 	return list
 }
 
 func slicesInsert(list []Milestone, at int, m Milestone) []Milestone {
 	return append(list[:at], append([]Milestone{m}, list[at:]...)...)
+}
+
+// MilestoneGroup is the steps that measure the same thing, the first one not reached being what
+// to aim at.
+type MilestoneGroup struct {
+	Theme string
+	Next  *Milestone // nil when all are reached
+	Done  int
+	All   []Milestone
+}
+
+// GroupMilestones gathers the steps by theme, in the order the themes first appear.
+func GroupMilestones(list []Milestone) []MilestoneGroup {
+	var groups []MilestoneGroup
+	at := map[string]int{}
+	for _, m := range list {
+		i, ok := at[m.Theme]
+		if !ok {
+			i = len(groups)
+			at[m.Theme] = i
+			groups = append(groups, MilestoneGroup{Theme: m.Theme})
+		}
+		g := &groups[i]
+		g.All = append(g.All, m)
+		if m.Done() {
+			g.Done++
+		} else if g.Next == nil {
+			next := m
+			g.Next = &next
+		}
+	}
+	return groups
 }
 
 // NextMilestone is the one not reached yet that is the closest.
