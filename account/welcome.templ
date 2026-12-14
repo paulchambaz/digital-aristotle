@@ -128,7 +128,7 @@ templ connectBox(d welcomeData) {
 		id="connect"
 		class="flex flex-col gap-4"
 		if d.Claude != nil && d.Claude.Login.Running {
-			hx-get="/bienvenue/claude?poll=1"
+			hx-get={ pollURL(d.Claude.Login.URL != "") }
 			hx-trigger="every 2s"
 			hx-swap="outerHTML"
 		}
@@ -183,4 +183,13 @@ templ connectBox(d welcomeData) {
 				</p>
 		}
 	</div>
+}
+
+// pollURL is how the box asks again: once the address is shown, the answer is empty until the
+// sign-in ends, so that what is being typed in the code field stays.
+func pollURL(shown bool) string {
+	if shown {
+		return "/bienvenue/claude?poll=1&shown=1"
+	}
+	return "/bienvenue/claude?poll=1"
 }

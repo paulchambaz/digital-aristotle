@@ -68,7 +68,7 @@ func (a *Web) mountWelcome(mux *http.ServeMux, post func(string, http.HandlerFun
 	// The page asks again while the sign-in runs: nothing to change is an empty answer.
 	mux.HandleFunc("GET /bienvenue/claude", a.Require(func(w http.ResponseWriter, r *http.Request, u User) {
 		conn := a.Claude.Of(u.Name)
-		if st := conn.State(); r.URL.Query().Has("poll") && st.Running && st.URL != "" {
+		if st := conn.State(); r.URL.Query().Has("shown") && st.Running && st.URL != "" {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

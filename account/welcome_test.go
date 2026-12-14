@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"digital-aristotle/claude"
 )
@@ -99,5 +100,55 @@ func TestWelcomeTour(t *testing.T) {
 	// The tour can be seen again.
 	if rec := do("GET", "/bienvenue", nil); rec.Code != http.StatusOK {
 		t.Fatal(rec.Code)
+	}
+}
+
+// The box shows the address as soon as Claude Code gave it, and does not touch the page after.
+func TestConnectBoxShowsTheAddress(t *testing.T) {
+	s := open(t)
+	if _, err := s.db.Exec(`INSERT INTO user VALUES ('eve', x'00', x'00', 0)`); err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "claude")
+	script := `#!/bin/sh
+case "$2" in
+status) echo '{"loggedIn": false}' ;;
+login) printf 'Opening browser\nvisit:\nhttps://claude.ai/oauth/authorize?x=1\nPaste code here > '; read code ;;
+esac
+`
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a := &Web{Store: s, Courses: func() ([]Course, error) { return nil, nil },
+		Claude: &claude.Connections{For: func(string) claude.Client { return claude.Client{Bin: bin, Home: t.TempDir()} }}}
+	mux := http.NewServeMux()
+	a.Mount(mux)
+	token, _ := s.Start("eve")
+	do := func(method, path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, nil)
+		req.Header.Set("HX-Request", "true")
+		req.AddCookie(&http.Cookie{Name: cookie, Value: token})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := do("POST", "/bienvenue/claude/login"); rec.Code != http.StatusOK {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	defer a.Claude.Of("eve").Cancel()
+	for range 100 {
+		if a.Claude.Of("eve").State().URL != "" {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	// A page that still says "prépare" is told the address.
+	rec := do("GET", "/bienvenue/claude?poll=1")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Ouvrir la page de connexion") || !strings.Contains(rec.Body.String(), "shown=1") {
+		t.Fatal("the address is not shown:", rec.Code, rec.Body)
+	}
+	// A page that shows it is left alone, with the code being typed.
+	if rec := do("GET", "/bienvenue/claude?poll=1&shown=1"); rec.Code != http.StatusNoContent {
+		t.Fatal(rec.Code, rec.Body)
 	}
 }
