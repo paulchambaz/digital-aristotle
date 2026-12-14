@@ -16,7 +16,7 @@ func TestDeckItem(t *testing.T) {
 		t.Errorf("due: %q", got)
 	}
 	cards, minutes := todo([]deckItem{{Owed: 25}, {Owed: 25, New: 5}})
-	if cards != 55 || minutes != 8 {
+	if cards != 55 || minutes != 28 {
 		t.Errorf("todo: %d cards, %d minutes", cards, minutes)
 	}
 	if _, minutes := todo(nil); minutes != 1 {
@@ -72,5 +72,13 @@ func TestOverall(t *testing.T) {
 	}
 	if word(1, "nouvelle", "nouvelles") != "nouvelle" || word(0, "nouvelle", "nouvelles") != "nouvelles" {
 		t.Error("word follows the number")
+	}
+}
+
+func TestMinutes(t *testing.T) {
+	for n, want := range map[int]int{0: 1, 1: 1, 2: 1, 3: 2, 50: 25, 55: 28} {
+		if got := Minutes(n); got != want {
+			t.Errorf("%d cards: %d min, want %d", n, got, want)
+		}
 	}
 }

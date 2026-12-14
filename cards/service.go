@@ -128,6 +128,13 @@ const (
 	stateLocked = "locked"
 )
 
+// secondsPerCard is the time one card takes, to answer it and to read the verdict. It is a guess, not
+// a measure.
+const secondsPerCard = 30
+
+// Minutes is the time to go through n cards, to the minute, one at least.
+func Minutes(n int) int { return max(1, (n*secondsPerCard+59)/60) }
+
 // known is how well a deck done is held, from 0 to 100: how often its cards were answered right, and
 // how long they stay in memory (a month is as good as it gets). A done deck is never under 20.
 func known(st flash.DeckStats) int {

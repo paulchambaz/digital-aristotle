@@ -146,12 +146,12 @@ func count(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// todo is the cards the decks ask for, and the minutes they take at about eight seconds each.
+// todo is the cards the decks ask for, and the minutes they take.
 func todo(list []deckItem) (cards, minutes int) {
 	for _, t := range list {
 		cards += t.Owed + t.New
 	}
-	return cards, max(1, (cards*8+59)/60)
+	return cards, Minutes(cards)
 }
 
 // firstNew is the first deck that is open and not begun, nil when there is none.

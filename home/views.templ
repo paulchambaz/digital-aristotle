@@ -21,8 +21,8 @@ func total(g cards.Gate) (n int) {
 	return n
 }
 
-// cardMinutes is the time to go through n cards, at about eight seconds each.
-func cardMinutes(n int) int { return max(1, (n*8+59)/60) }
+// cardMinutes is the time to go through n cards.
+func cardMinutes(n int) int { return cards.Minutes(n) }
 
 // verb is what the first deck of the gate asks for: reviews, or new words.
 func verb(g cards.Gate) string {

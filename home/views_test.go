@@ -10,7 +10,7 @@ import (
 
 func TestGateFigures(t *testing.T) {
 	g := cards.Gate{Todo: []cards.Todo{{Text: "25 cartes à revoir", N: 25}, {Text: "25 mots à commencer", N: 25}}}
-	if total(g) != 50 || cardMinutes(50) != 7 || cardMinutes(0) != 1 {
+	if total(g) != 50 || cardMinutes(50) != 25 || cardMinutes(0) != 1 {
 		t.Errorf("total %d, minutes %d", total(g), cardMinutes(50))
 	}
 	if verb(g) != "Réviser" {
