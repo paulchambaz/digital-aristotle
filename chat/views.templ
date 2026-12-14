@@ -56,7 +56,7 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 					<p class="text-sm text-ink-2">{ intro }</p>
 				}
 			</div>
-			<button type="button" class="ghost shrink-0 !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" hx-confirm="Effacer toute cette conversation ?" data-reset>Nouvelle conversation</button>
+			<button type="button" class="ghost shrink-0 !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" data-reset>Nouvelle conversation</button>
 		</div>
 		<div id={ dom + "-messages" } class="flex flex-col gap-4 pb-4" role="log">
 			for _, m := range messages {
