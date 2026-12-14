@@ -16,6 +16,8 @@ type Info struct {
 	Name  string `json:"-"` // its directory
 	Title string `json:"title"`
 	Book  string `json:"book"` // author of the source, on the sheets
+	// Greeting opens the home page of the course, in the language it teaches ("Salve !"). Optional.
+	Greeting string `json:"greeting"`
 	// Notes is <course>/consignes.md: what the instructions of Claude say for this
 	// course only.
 	Notes string `json:"-"`

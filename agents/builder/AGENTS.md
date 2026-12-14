@@ -11,7 +11,7 @@ Tu travailles dans le répertoire courant :
 
 ## La matière
 
-- `course.json` : `{"title":"…","book":"auteur de la source"}`.
+- `course.json` : `{"title":"…","book":"auteur de la source","greeting":"…"}`. `greeting` est la salutation qui ouvre l'accueil de la matière, dans la langue qu'elle enseigne (« Ciao ! » pour l'italien, « Salve ! » pour le latin). Mets-la pour une langue, sinon laisse-la de côté.
 - `consignes.md` : ce qui est propre à cette matière et vaut pour tous les agents : public,
   notations, et une puce par rôle (**Tuteur**, **Cartes**, **Fiches**, **Examens**).
 - `cours/NN-titre.typ` : le texte source, un fichier par chapitre. C'est la seule vérité du

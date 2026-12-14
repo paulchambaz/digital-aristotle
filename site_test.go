@@ -288,8 +288,8 @@ func TestTourBeforeCourses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b.do("POST", "/signup", signup("lea", code), 200, "Salve")
-	b.do("GET", "/c/latin/", nil, 200, "Salve")
+	b.do("POST", "/signup", signup("lea", code), 200, "Bonjour")
+	b.do("GET", "/c/latin/", nil, 200, "Bonjour")
 	b.do("POST", "/c/latin/progress/x/write", url.Values{}, 403)
 }
 

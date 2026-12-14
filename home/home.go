@@ -19,6 +19,7 @@ import (
 
 type data struct {
 	Title    string // of the course
+	Greeting string // that opens its home page, "" for the usual
 	Views    []study.View
 	Activity viz.Activity
 	Weeks    [][]viz.Cell
@@ -51,7 +52,7 @@ func Mount(mux *http.ServeMux, review *cards.Service, progress *study.Progress, 
 		var err error
 		now := time.Now()
 		if info, err := study.LoadInfo(progress.Course); err == nil {
-			d.Title = info.Title
+			d.Title, d.Greeting = info.Title, info.Greeting
 		}
 		if d.Gate, err = review.Gate(); err != nil {
 			fail(w, r, err)

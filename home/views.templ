@@ -1,6 +1,7 @@
 package home
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"time"
@@ -181,7 +182,7 @@ templ page(d data) {
 			<header>
 				<p class="eyebrow">{ d.Title }</p>
 				if d.Fresh {
-					<h1 class="title mt-1">Salve !</h1>
+					<h1 class="title mt-1">{ cmp.Or(d.Greeting, "Bienvenue !") }</h1>
 					<p class="lede">Une leçon, c'est une fiche à lire, des cartes à retenir, puis le tuteur. On commence ici.</p>
 				} else if d.Streak > 1 {
 					<h1 class="title mt-1">{ fmt.Sprintf("%d jours de suite, bravo !", d.Streak) }</h1>
