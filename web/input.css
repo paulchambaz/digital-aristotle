@@ -214,6 +214,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
   }
   /* The form of the conversation sticks above the tab bar, and the bar steps aside while a field is used. */
+  [data-scroll] svg { stroke-width: 2.5; }
   .chatform { @apply sticky z-40; bottom: 0; }
   .chatform .quick > * { flex-shrink: 0; }
   .chatform .quick { scrollbar-width: none; }
