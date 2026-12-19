@@ -303,6 +303,11 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .md code { @apply rounded bg-surface-2 px-1 font-mono text-[0.9em]; }
   .md pre { @apply overflow-x-auto rounded-xl bg-surface-2 p-3; }
   .md td, .md th { @apply border px-2 py-1; }
+  /* a wide table scrolls inside its message instead of widening it */
+  .md table { @apply block max-w-full overflow-x-auto; }
+  .md pre, .md code { overflow-wrap: anywhere; }
+  .md pre { overflow-wrap: normal; }
+  .md img { @apply max-w-full; }
   .md .kw-ok { @apply text-success; }
   .md .kw-miss { @apply text-destructive; }
 
@@ -511,6 +516,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .tabs .count { @apply rounded-full px-2 text-xs; background: var(--lilac); color: var(--surface); }
 
   .say { @apply rounded-[1.75rem] bg-surface px-5 py-4 text-[1.0625rem] leading-relaxed; border: 2.5px solid var(--line-strong); }
+  .say, .say-me { @apply min-w-0 max-w-full; overflow-wrap: anywhere; }
   .say-me { @apply ml-12 self-end rounded-2xl px-4 py-3 text-[1.0625rem] font-semibold whitespace-pre-wrap; background: color-mix(in srgb, var(--gold) 22%, var(--surface)); border: 2.5px solid color-mix(in srgb, var(--gold) 55%, var(--line)); }
   .say strong { @apply font-extrabold; }
   .say ol li::marker, .say ul li::marker { color: var(--gold-ink); font-weight: 800; }
