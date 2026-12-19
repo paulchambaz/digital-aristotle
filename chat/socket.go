@@ -62,6 +62,11 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		send(turn(c.dom, message{Role: roleUser, Text: prompt}, id, c.agent.speaker(), hidden))
 		turns <- func() { s.ask(ctx, c, prompt, hidden, id, send) }
 	}
+	compactLater := func() {
+		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+		send(turn(c.dom, message{}, id, c.agent.speaker(), true))
+		turns <- func() { s.compactTurn(ctx, c, id, send) }
+	}
 	for {
 		_, data, err := conn.Read(r.Context())
 		if err != nil {
@@ -69,7 +74,8 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		}
 		var form struct {
 			Prompt string `json:"prompt"`
-			Start  string `json:"start"`
+			Start   string `json:"start"`
+			Compact string `json:"compact"`
 		}
 		if json.Unmarshal(data, &form) != nil {
 			continue
@@ -78,6 +84,10 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 			if c.agent.Start != "" && c.empty() {
 				later(c.agent.Start, true)
 			}
+			continue
+		}
+		if form.Compact != "" || strings.TrimSpace(form.Prompt) == "/compact" {
+			compactLater()
 			continue
 		}
 		if strings.TrimSpace(form.Prompt) == "" {
@@ -183,9 +193,36 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	}
 	due := c.compactionDue()
 	c.mu.Unlock()
-	if due {
-		s.compact(ctx, c)
+	if due && s.compact(ctx, c) {
+		s.restart(c, send)
 	}
+}
+
+// compactTurn is a compaction the student asked for: Claude compacts its session, then the
+// conversation starts again, empty. The summary Claude writes is not shown.
+func (s *Service) compactTurn(ctx context.Context, c *conversation, id string, send func(templ.Component)) {
+	c.turn.Lock()
+	defer c.turn.Unlock()
+	c.mu.Lock()
+	fresh := c.SessionID == ""
+	c.mu.Unlock()
+	if !fresh && !s.compact(ctx, c) {
+		send(update(id, message{Role: roleError, Text: "La conversation n'a pas pu être compactée. Réessaie dans un instant."}, false))
+		return
+	}
+	s.restart(c, send)
+}
+
+// restart forgets the messages of a conversation whose session was just compacted, and empties the
+// page. Claude keeps what mattered in its summary. The caller holds c.turn.
+func (s *Service) restart(c *conversation, send func(templ.Component)) {
+	c.mu.Lock()
+	c.Messages, c.Compacted = nil, 0
+	if err := c.save(); err != nil {
+		slog.Warn("failure", "err", err)
+	}
+	c.mu.Unlock()
+	send(restart(c.dom, c.agent.Start != ""))
 }
 
 // systemText is the instructions of the agent, and what the conversation is about.
@@ -252,16 +289,16 @@ func (c *conversation) compactionDue() bool {
 	return exchanges >= compactEvery
 }
 
-// compact has Claude summarise the session so far, to free its context. The messages the student
-// sees stay as they are. The caller holds c.turn, so that no turn goes on a session being rewritten.
-func (s *Service) compact(ctx context.Context, c *conversation) {
+// compact has Claude compact the session so far, to free its context, and tells whether it did. The
+// caller holds c.turn, so that no turn goes on a session being rewritten.
+func (s *Service) compact(ctx context.Context, c *conversation) bool {
 	c.mu.Lock()
 	session, dir := c.SessionID, c.agent.Dir
 	// Whatever happens, the next try is a whole span of exchanges away.
 	c.Compacted = len(c.Messages)
 	c.mu.Unlock()
 	if session == "" {
-		return
+		return false
 	}
 	c.compacting.Store(true)
 	defer c.compacting.Store(false)
@@ -269,7 +306,7 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 		var err error
 		if dir, err = c.agent.Workdir(c.id); err != nil {
 			slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
-			return
+			return false
 		}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
@@ -277,12 +314,12 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 	system, err := c.systemText()
 	if err != nil {
 		slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
-		return
+		return false
 	}
 	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: "/compact", SessionID: session, Dir: dir, System: system}, func(string) {})
 	if err != nil {
 		slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
-		return
+		return false
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -292,4 +329,5 @@ func (s *Service) compact(ctx context.Context, c *conversation) {
 	if err := c.save(); err != nil {
 		slog.Warn("failure", "err", err)
 	}
+	return true
 }

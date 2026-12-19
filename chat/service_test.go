@@ -158,7 +158,8 @@ func TestContext(t *testing.T) {
 	}
 }
 
-// A long session is summarised by itself, after an answer, and the student sees nothing of it.
+// A long session is compacted by itself, after an answer: the old messages leave the page, and no
+// summary shows.
 func TestAutoCompaction(t *testing.T) {
 	files := fstest.MapFS{"tutor/AGENTS.md": {Data: []byte("Be strict.")}}
 	a, err := LoadAgent(files, "tutor")
@@ -189,8 +190,8 @@ func TestAutoCompaction(t *testing.T) {
 	if compactions() != 1 {
 		t.Fatalf("one compaction after %d exchanges, got %d", compactEvery, compactions())
 	}
-	if strings.Contains(strings.ToLower(body), "compact") || strings.Contains(render(t, s, "tutor", "one"), "q1") == false {
-		t.Error("the student's messages stay, and the page does not mention it")
+	if strings.Contains(strings.ToLower(body), "compact") || strings.Contains(render(t, s, "tutor", "one"), "q1") {
+		t.Error("the old messages are gone, and the page does not mention the summary")
 	}
 	// The count starts again from there, and the session goes on from the summary.
 	talk(t, s, "/chat/tutor/one/ws", "encore")
@@ -289,5 +290,58 @@ func TestQueuedQuestion(t *testing.T) {
 	read("re: second")
 	if strings.Index(all.String(), "re: premier") > strings.Index(all.String(), "re: second") {
 		t.Fatal("answers out of order")
+	}
+}
+
+// The student may ask for a compaction with the button or with /compact.
+func TestAskedCompaction(t *testing.T) {
+	files := fstest.MapFS{"tutor/AGENTS.md": {Data: []byte("Be strict.")}}
+	a, err := LoadAgent(files, "tutor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Dir = "tutor"
+	f := &fake{}
+	s, err := New(f, t.TempDir(), "/chat", a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	talk(t, s, "/chat/tutor/one/ws", "bonjour")
+	for _, message := range []string{`{"prompt":"/compact"}`, `{"compact":"1"}`} {
+		mux := http.NewServeMux()
+		s.Mount(mux)
+		server := httptest.NewServer(mux)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		conn, _, err := websocket.Dial(ctx, server.URL+"/chat/tutor/one/ws", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := conn.Write(ctx, websocket.MessageText, []byte(message)); err != nil {
+			t.Fatal(err)
+		}
+		var all strings.Builder
+		for !strings.Contains(all.String(), `hx-swap-oob="innerHTML"`) {
+			_, data, err := conn.Read(ctx)
+			if err != nil {
+				t.Fatalf("%s: %v (%s)", message, err, all.String())
+			}
+			all.Write(data)
+		}
+		conn.CloseNow()
+		server.Close()
+		cancel()
+		if body := render(t, s, "tutor", "one"); strings.Contains(body, "bonjour") {
+			t.Errorf("%s: the old messages stay", message)
+		}
+		talk(t, s, "/chat/tutor/one/ws", "bonjour")
+	}
+	n := 0
+	for _, r := range f.requests {
+		if r.Prompt == "/compact" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d compactions, want 2", n)
 	}
 }

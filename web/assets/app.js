@@ -8,6 +8,15 @@ document.addEventListener("keydown", (e) => {
   e.target.form.requestSubmit();
 });
 
+// The arrows beside the conversation go to the top or the bottom of the page.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-scroll]");
+  if (!b) return;
+  const top = b.dataset.scroll === "top";
+  follow = !top;
+  scrollTo({ top: top ? 0 : document.body.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+});
+
 const bottom = () => window.scrollTo(0, document.body.scrollHeight);
 let follow = true; // stop following as soon as the reader scrolls up
 addEventListener("scroll", () => (follow = innerHeight + scrollY >= document.body.scrollHeight - 40));
@@ -226,7 +235,7 @@ function toast(text) {
   t.className = "toast";
   t.textContent = text;
   box.append(t);
-  setTimeout(() => t.remove(), 4500);
+  setTimeout(() => t.remove(), 8000);
 }
 
 // The levels of the skills move when the tutor saves: the page says which ones, and Aristotle reacts
@@ -239,11 +248,32 @@ document.addEventListener("htmx:oobBeforeSwap", (e) => {
 document.addEventListener("htmx:oobAfterSwap", (e) => {
   if (!before || (e.detail?.target ?? e.target)?.id !== "tutor-skills") return;
   let up = false;
+  const moves = [];
   for (const [name, now] of levels()) {
     const was = before.get(name);
     if (was === undefined || was === now) continue;
     up ||= now > was;
+    moves.push([name, was, now]);
     toast(`${name} : ${was} → ${now}`);
+  }
+  // The toast fades: the same words stay in the conversation, where the student is looking.
+  const log = document.querySelector("[role=log]");
+  if (moves.length && log) {
+    const note = document.createElement("div");
+    note.className = "verdict ok skillup";
+    note.setAttribute("role", "status");
+    const title = document.createElement("p");
+    title.textContent = up ? "Tu progresses !" : "Niveaux mis à jour";
+    const list = document.createElement("ul");
+    list.className = "mt-1 text-base font-bold";
+    for (const [name, was, now] of moves) {
+      const li = document.createElement("li");
+      li.textContent = `${name} : niveau ${was} → ${now}`;
+      list.append(li);
+    }
+    note.append(title, list);
+    log.append(note);
+    if (follow) bottom();
   }
   if (up) setTimeout(() => react("proud"), 400);
   before = null;

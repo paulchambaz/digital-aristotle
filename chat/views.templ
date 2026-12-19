@@ -42,6 +42,21 @@ templ update(answerID string, answer message, streaming bool) {
 	</div>
 }
 
+// restart empties the conversation on the page, once Claude has compacted its session. When the
+// agent speaks first, it does again.
+templ restart(dom string, start bool) {
+	<div id={ dom + "-messages" } hx-swap-oob="innerHTML"></div>
+	<div id={ dom + "-start" } hx-swap-oob="innerHTML">
+		if start {
+			@startForm()
+		}
+	</div>
+}
+
+templ startForm() {
+	<form ws-send hx-trigger="load" hidden><input type="hidden" name="start" value="1"/></form>
+}
+
 // animSlot tells the page which reaction to play; it is replaced out of band when the answer comes.
 templ animSlot(dom, name string) {
 	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
@@ -50,10 +65,15 @@ templ animSlot(dom, name string) {
 templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string, voiceURL string, title, intro string) {
 	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
 		<div class="mb-3 flex items-center justify-between gap-3">
-			<div>
+			<div class="flex items-center gap-3">
+				<button type="button" class="ghost shrink-0 !p-2.5" data-scroll="bottom" title="Aller en bas de la page" aria-label="Aller en bas de la page">
+					@web.Icon("down")
+				</button>
 				if title != "" {
-					<h2 class="text-xl font-extrabold">{ title }</h2>
-					<p class="text-sm text-ink-2">{ intro }</p>
+					<div>
+						<h2 class="text-xl font-extrabold">{ title }</h2>
+						<p class="text-sm text-ink-2">{ intro }</p>
+					</div>
 				}
 			</div>
 			<button type="button" class="ghost shrink-0 !px-4 !py-2" hx-post={ url + "/reset" } hx-target={ "#" + dom + "-messages" } hx-swap="innerHTML" data-reset>Nouvelle conversation</button>
@@ -66,9 +86,12 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 				<p class="wait text-ink-3">{ who } répond encore. Recharge la page dans un instant.</p>
 			}
 		</div>
-		if start {
-			<form ws-send hx-trigger="load" hidden><input type="hidden" name="start" value="1"/></form>
-		}
+		<div id={ dom + "-start" }>
+			if start {
+				@startForm()
+			}
+		</div>
+		<form id={ dom + "-compact" } ws-send hidden><input type="hidden" name="compact" value="1"/></form>
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
 		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2 pb-3" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
@@ -80,12 +103,18 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			}
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
 			<div class="flex items-center justify-between gap-3">
-				<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>
-					if web.LookOf(ctx).Enter == "ctrl" {
-						Ctrl+Entrée pour envoyer, Entrée pour passer à la ligne
-					} else {
-						Entrée pour envoyer, Maj+Entrée pour passer à la ligne
-					}
+				<span class="flex items-center gap-3">
+					<button type="button" class="ghost shrink-0 !p-2.5" data-scroll="top" title="Aller en haut de la page" aria-label="Aller en haut de la page">
+						@web.Icon("up")
+					</button>
+					<button type="submit" form={ dom + "-compact" } class="ghost shrink-0 !px-4 !py-2" title="Résume la conversation pour repartir de zéro sans rien oublier">Compacter</button>
+					<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>
+						if web.LookOf(ctx).Enter == "ctrl" {
+							Ctrl+Entrée pour envoyer, Entrée pour passer à la ligne
+						} else {
+							Entrée pour envoyer, Maj+Entrée pour passer à la ligne
+						}
+					</span>
 				</span>
 				<span class="voice-status" role="status" aria-live="polite" hidden></span>
 				<span class="ml-auto flex items-center gap-2">
