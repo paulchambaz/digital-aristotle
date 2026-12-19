@@ -93,7 +93,7 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 		</div>
 		<form id={ dom + "-compact" } ws-send hidden><input type="hidden" name="compact" value="1"/></form>
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
-		<form class="chatform flex flex-col gap-2 bg-background pt-2 pb-3" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
+		<form class="chatform flex flex-col gap-2 bg-background pt-2 pb-2" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
 				<div class="quick flex gap-2 overflow-x-auto" role="group" aria-label="Raccourcis">
 					for _, q := range quick {
