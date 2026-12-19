@@ -93,16 +93,16 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 		</div>
 		<form id={ dom + "-compact" } ws-send hidden><input type="hidden" name="compact" value="1"/></form>
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
-		<form class="sticky bottom-0 flex flex-col gap-2 bg-background pt-2 pb-3" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
+		<form class="chatform flex flex-col gap-2 bg-background pt-2 pb-3" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
-				<div class="flex flex-wrap gap-2" role="group" aria-label="Raccourcis">
+				<div class="quick flex flex-wrap gap-2" role="group" aria-label="Raccourcis">
 					for _, q := range quick {
 						<button type="button" class="chip" data-say={ q.Say } data-draft={ q.Draft } title={ q.Hint }>{ q.Label }</button>
 					}
 				</div>
 			}
-			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false"}, Rows: 3})
-			<div class="flex items-center justify-between gap-3">
+			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false", "enterkeyhint": "send"}, Rows: 3})
+			<div class="flex flex-wrap items-center justify-between gap-3">
 				<span class="flex items-center gap-3">
 					<button type="button" class="ghost shrink-0 !p-2.5" data-scroll="top" title="Aller en haut de la page" aria-label="Aller en haut de la page">
 						@web.Icon("up")

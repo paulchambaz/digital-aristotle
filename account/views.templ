@@ -106,6 +106,7 @@ templ field(name, label, kind, value, auto string) {
 			name={ name }
 			value={ value }
 			autocomplete={ auto }
+			enterkeyhint="go"
 			autocapitalize="none"
 			required
 		/>
@@ -668,7 +669,7 @@ templ claudeCard(d *claudeData) {
 					<li>
 						Si la page te donne un code, colle-le ici. Sinon la connexion se termine toute seule.
 						<form method="post" action="/account/claude/code" class="mt-2 flex flex-wrap gap-2">
-							<input class="input !w-auto min-w-64 flex-1" type="text" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code de connexion"/>
+							<input class="input !w-auto min-w-64 flex-1" type="text" name="code" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code de connexion"/>
 							<button class="cta" type="submit">Valider le code</button>
 						</form>
 					</li>

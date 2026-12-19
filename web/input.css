@@ -167,7 +167,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; scroll-padding-bottom: 14rem; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
     @apply bg-background text-foreground antialiased;
@@ -209,6 +209,24 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .tabbar {
     @apply fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-surface px-1 pt-1 md:hidden;
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  }
+  /* The form of the conversation sticks above the tab bar, and the bar steps aside while a field is used. */
+  .chatform { @apply sticky z-40; bottom: 0; }
+  @media (max-width: 767px) {
+    .chatform { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+    body:has(input:focus, textarea:focus, select:focus) .tabbar { display: none; }
+    body:has(input:focus, textarea:focus, select:focus) .chatform { bottom: 0; }
+    .chatform .quick { flex-wrap: nowrap; overflow-x: auto; }
+    .chatform .quick > * { flex-shrink: 0; }
+    .chatform textarea { min-height: 3rem !important; max-height: 8rem !important; }
+  }
+  @media (max-height: 520px) {
+    .topbar { position: static; }
+    .pile { display: none; }
+  }
+  @media (pointer: coarse) {
+    button.chip, .ghost, .navlink, .tab { min-height: 2.75rem; }
+    select { font-size: 16px; }
   }
   .tab { @apply flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[0.8125rem] font-bold text-ink-3; }
   .tab svg { @apply size-6; }
@@ -376,6 +394,9 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   body:has([data-tutor][data-pane="fiche"]) { overflow: hidden; }
   @media (prefers-reduced-motion: reduce) { .tutor-fiche, [data-tutor][data-pane="fiche"] .tutor-fiche, .tutor-chat { transition: none; } }
   .tutor-fiche-in { @apply w-full; }
+  @media (max-width: 767px) {
+    .tutor-fiche { top: 0; bottom: 0; left: 0; right: 0; width: auto; border-radius: 0; border-width: 0; padding-inline: 1rem; }
+  }
   .tutor-fiche:focus { outline: none; }
   .tutor-fiche-bar { @apply sticky top-0 z-10 flex items-center justify-between gap-3 py-4; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(6px); }
   .say .sect[data-ref] { @apply ml-0.5 inline-block cursor-help rounded-full px-2 text-sm font-bold whitespace-nowrap; color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 22%, transparent); }
@@ -507,7 +528,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .tcard-front { @apply font-sans items-center justify-center text-center font-bold; }
   .tcard-back { visibility: hidden; }
   .stage { @apply shrink-0; }
-  .deck { --cw: min(36rem, 100vw - 2rem, (100dvh - 33rem) * 1.5); @apply mx-auto; width: var(--cw); height: calc(var(--cw) * 2 / 3); }
+  .deck { --cw: clamp(14rem, (100dvh - 22rem) * 1.5, min(36rem, 100vw - 2rem)); @apply mx-auto; width: var(--cw); height: calc(var(--cw) * 2 / 3); }
   .pcard, .pcard-in { height: 100%; }
   .pcard .face { @apply h-full overflow-y-auto; }
   .pcard .front { @apply font-sans flex flex-col justify-center !py-5 !px-6 !text-xl sm:!text-3xl md:!text-4xl lg:!text-5xl; }

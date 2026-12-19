@@ -3,7 +3,7 @@ document.addEventListener("keydown", (e) => {
   // On a touch keyboard Enter is the only way to a new line. With the keys "ctrl" chosen, Enter
   // is a new line and Ctrl+Enter sends.
   const ctrl = document.documentElement.dataset.enter === "ctrl";
-  if (!matchMedia("(pointer: fine)").matches || e.key !== "Enter" || e.shiftKey || ctrl !== (e.ctrlKey || e.metaKey) || e.isComposing || e.target.tagName !== "TEXTAREA" || !e.target.form?.matches("[ws-send], [data-enter-submit]")) return;
+  if ((!matchMedia("(pointer: fine)").matches && !e.target.form?.matches("[data-enter-submit]")) || e.key !== "Enter" || e.shiftKey || ctrl !== (e.ctrlKey || e.metaKey) || e.isComposing || e.target.tagName !== "TEXTAREA" || !e.target.form?.matches("[ws-send], [data-enter-submit]")) return;
   e.preventDefault();
   e.target.form.requestSubmit();
 });
@@ -17,7 +17,7 @@ document.addEventListener("click", (e) => {
   scrollTo({ top: top ? 0 : document.body.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 });
 
-const bottom = () => window.scrollTo(0, document.body.scrollHeight);
+const bottom = () => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
 let follow = true; // stop following as soon as the reader scrolls up
 addEventListener("scroll", () => (follow = innerHeight + scrollY >= document.body.scrollHeight - 40));
 
@@ -303,6 +303,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
   page.addEventListener("click", (e) => {
+    if (e.target.closest("[data-pane-close]")) return set("chat");
     const toggle = e.target.closest("[data-pane-toggle]");
     if (toggle) return set(page.dataset.pane === toggle.dataset.paneToggle ? "chat" : toggle.dataset.paneToggle);
   });
@@ -356,4 +357,9 @@ document.addEventListener("click", (e) => {
   if (!a) return;
   e.preventDefault();
   location.href = "mailto:" + a.dataset.parts.split("|").join("") + "?subject=" + encodeURIComponent("Suppression de mes données");
+});
+
+// A phone keyboard opens when a field takes the focus: a card does not ask for it before it is asked.
+document.addEventListener("DOMContentLoaded", () => {
+  if (matchMedia("(pointer: coarse)").matches) document.querySelector("form[data-enter-submit] [autofocus]")?.blur();
 });

@@ -300,7 +300,7 @@
     } finally {
       j.over = true;
       field.readOnly = false;
-      field.focus();
+      if (!coarse()) field.focus(); // on a phone it would open the keyboard over what was said
       busy = false;
       later();
     }
@@ -319,13 +319,14 @@
 
   // ---- the button
 
+  const coarse = () => matchMedia("(pointer: coarse)").matches;
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-voice-toggle]");
     if (!b) return;
     const f = b.closest("form");
     if (job) finish("keep");
     else start(f, "button");
-    f.querySelector("textarea")?.focus();
+    if (!coarse()) f.querySelector("textarea")?.focus();
   });
 
   // ---- the space bar

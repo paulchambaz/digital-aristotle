@@ -25,7 +25,7 @@ templ welcomePage(d welcomeData) {
 		@web.TopNav()
 		<main id="contenu" class="page wide">
 			<div class="grid items-center gap-8 lg:grid-cols-[17rem_1fr]">
-				@web.MascotIntro("mx-auto h-80 w-64", "cheer")
+				@web.MascotIntro("mx-auto h-80 w-64 max-lg:hidden", "cheer")
 				<div id="step" aria-live="polite">
 					@welcomeStep(d)
 				</div>
@@ -159,7 +159,7 @@ templ connectBox(d welcomeData) {
 					<li>
 						Si la page te donne un code, colle-le ici. Sinon la connexion se termine toute seule.
 						<form class="mt-2 flex flex-wrap gap-2" hx-post="/bienvenue/claude/code" hx-target="#connect" hx-swap="outerHTML" method="post" action="/bienvenue/claude/code">
-							<input class="input !w-auto min-w-64 flex-1" type="text" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code de connexion"/>
+							<input class="input !w-auto min-w-64 flex-1" type="text" name="code" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code de connexion"/>
 							<button class="cta" type="submit">Valider le code</button>
 						</form>
 					</li>

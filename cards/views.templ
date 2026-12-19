@@ -82,7 +82,7 @@ func pileStyle(t tally) templ.SafeCSS {
 
 templ session(name string, t tally) {
 	@web.Layout(name) {
-		<main id="contenu" class="page flex h-dvh flex-col !pt-3 !pb-4 md:!pt-4 md:!pb-4">
+		<main id="contenu" class="page flex min-h-dvh flex-col !pt-3 !pb-4 md:!pt-4 md:!pb-4">
 			<p class="mb-2 flex shrink-0 items-center gap-4">
 				<a class="ghost !px-4 !py-2" href={ web.Link(ctx, "/cards") } aria-label="Quitter la séance">✕</a>
 				<span class="truncate text-lg font-extrabold text-ink-2">{ name }</span>
@@ -334,7 +334,7 @@ templ questionPage(q question) {
 		<form class="mx-auto mt-7 flex min-h-32 w-full max-w-[36rem] shrink-0 flex-col gap-2" method="post" action={ web.Link(ctx, "/cards/" + q.Deck) } data-enter-submit>
 			<input type="hidden" name="card_id" value={ fmt.Sprint(q.Card.ID) }/>
 			<input type="hidden" name="reps" value={ fmt.Sprint(q.Card.Reps) }/>
-			@textarea.Textarea(textarea.Props{ID: "answer", Name: "answer", Value: q.Answer, Placeholder: "Ta réponse", Rows: 2, Class: "input min-h-16", Attributes: templ.Attributes{"required": true, "autofocus": true, "aria-label": "Réponse", "spellcheck": "false"}})
+			@textarea.Textarea(textarea.Props{ID: "answer", Name: "answer", Value: q.Answer, Placeholder: "Ta réponse", Rows: 2, Class: "input min-h-16", Attributes: templ.Attributes{"required": true, "autofocus": true, "aria-label": "Réponse", "spellcheck": "false", "enterkeyhint": "send"}})
 			<div class="flex items-center justify-between gap-3">
 				<span class="hidden text-sm text-ink-3 [@media(pointer:fine)]:inline">Entrée pour valider, Maj+Entrée pour une ligne de plus</span>
 				<button class="cta w-full sm:ml-auto sm:w-auto" type="submit">Valider</button>
