@@ -212,12 +212,19 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   }
   /* The form of the conversation sticks above the tab bar, and the bar steps aside while a field is used. */
   .chatform { @apply sticky z-40; bottom: 0; }
+  .chatform .quick > * { flex-shrink: 0; }
+  .chatform .quick { scrollbar-width: none; }
+  /* On a narrow screen, the buttons of the bar share one line: the language of the dictation waits for the settings. */
+  @media (max-width: 480px) {
+    .chatform [data-bar] .voicebtn-lang { display: none; }
+    .chatform [data-bar] .voicebtn-mic { padding-right: 1rem; }
+    .chatform [data-bar] .ghost, .chatform [data-bar] .cta { padding-inline: 0.75rem !important; }
+    .chatform [data-bar] .size-12 { padding: 0 !important; }
+  }
   @media (max-width: 767px) {
     .chatform { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
     body:has(input:focus, textarea:focus, select:focus) .tabbar { display: none; }
     body:has(input:focus, textarea:focus, select:focus) .chatform { bottom: 0; }
-    .chatform .quick { flex-wrap: nowrap; overflow-x: auto; }
-    .chatform .quick > * { flex-shrink: 0; }
     .chatform textarea { min-height: 3rem !important; max-height: 8rem !important; }
   }
   @media (max-height: 520px) {

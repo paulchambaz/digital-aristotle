@@ -106,7 +106,7 @@ func (t Tutor) Chat(a chat.Agent) chat.Agent {
 		{Label: "Plus dur", Say: "plus dur", Hint: "Des questions plus difficiles"},
 		{Label: "Plus facile", Say: "plus facile", Hint: "Des questions plus simples"},
 		{Label: "Dis-moi", Say: "dis-moi", Hint: "Le tuteur répond directement à la question en cours"},
-		{Label: "J'ai une question", Draft: "Question de côté : ", Hint: "Une question hors sujet est toujours la bienvenue"},
+		{Label: "Question", Draft: "Question de côté : ", Hint: "Une question hors sujet est toujours la bienvenue"},
 		{Label: "Enregistre", Say: "enregistre", Hint: "Enregistre où tu en es"},
 		{Label: "Je m'arrête", Say: "enregistre, je m'arrête pour aujourd'hui", Hint: "Enregistre et termine la séance"},
 	}

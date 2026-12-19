@@ -95,29 +95,22 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
 		<form class="chatform flex flex-col gap-2 bg-background pt-2 pb-3" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
-				<div class="quick flex flex-wrap gap-2" role="group" aria-label="Raccourcis">
+				<div class="quick flex gap-2 overflow-x-auto" role="group" aria-label="Raccourcis">
 					for _, q := range quick {
 						<button type="button" class="chip" data-say={ q.Say } data-draft={ q.Draft } title={ q.Hint }>{ q.Label }</button>
 					}
 				</div>
 			}
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false", "enterkeyhint": "send"}, Rows: 3})
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<span class="flex items-center gap-3">
-					<button type="button" class="ghost shrink-0 !p-2.5" data-scroll="top" title="Aller en haut de la page" aria-label="Aller en haut de la page">
+			<div class="flex items-center justify-between gap-2" data-bar>
+				<span class="flex items-center gap-2">
+					<button type="button" class="ghost size-12 shrink-0 justify-center !p-0" data-scroll="top" title="Aller en haut de la page" aria-label="Aller en haut de la page">
 						@web.Icon("up")
 					</button>
-					<button type="submit" form={ dom + "-compact" } class="ghost shrink-0 !px-4 !py-2" title="Résume la conversation pour repartir de zéro sans rien oublier">Compacter</button>
-					<span class="hidden text-sm text-ink-2 [@media(pointer:fine)]:inline" data-hint>
-						if web.LookOf(ctx).Enter == "ctrl" {
-							Ctrl+Entrée pour envoyer, Entrée pour passer à la ligne
-						} else {
-							Entrée pour envoyer, Maj+Entrée pour passer à la ligne
-						}
-					</span>
+					<button type="submit" form={ dom + "-compact" } class="ghost h-12 shrink-0 !px-4 !py-0" title="Résume la conversation pour repartir de zéro sans rien oublier">Compacter</button>
 				</span>
-				<span class="voice-status" role="status" aria-live="polite" hidden></span>
-				<span class="ml-auto flex items-center gap-2">
+				<span class="voice-status min-w-0 flex-1 truncate" role="status" aria-live="polite" hidden></span>
+				<span class="flex items-center gap-2">
 					if voiceURL != "" {
 						<span class="voicebtn">
 							<button type="button" class="voicebtn-mic" data-voice-toggle aria-pressed="false" title="Dicter : clique, ou maintiens Espace" aria-label="Dicter">
@@ -131,9 +124,9 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 						</span>
 					}
 					if aside != "" {
-						<button type="button" class="ghost !py-3" data-pane-toggle="fiche" aria-pressed="false" aria-controls="fiche">{ aside }</button>
+						<button type="button" class="ghost h-12 !px-4 !py-0" data-pane-toggle="fiche" aria-pressed="false" aria-controls="fiche">{ aside }</button>
 					}
-					<button type="submit" class="cta !px-6 !py-3 !text-sm border-[2.5px] border-transparent">Envoyer</button>
+					<button type="submit" class="cta h-12 !px-5 !py-0 !text-sm border-[2.5px] border-transparent">Envoyer</button>
 				</span>
 			</div>
 		</form>
