@@ -376,7 +376,7 @@ templ donePage(name, deck string, learning int, next way) {
 
 templ resultPage(r result) {
 	@session(r.Name, r.Tally) {
-		<div class="stage"><div class="deck">
+		<div class="stage"><div class="deck grows">
 			<div class="pcard" data-card data-ok={ fmt.Sprint(r.Correct) } data-phase={ r.Phase } data-days={ fmt.Sprint(r.Days) } data-session={ fmt.Sprint(r.Session) }>
 				<div class="pcard-in">
 					<div class="flash face front whitespace-pre-wrap">{ r.Concept }</div>

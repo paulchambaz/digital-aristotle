@@ -547,9 +547,13 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .stage { @apply shrink-0; }
   .deck { --cw: clamp(14rem, (100dvh - 22rem) * 1.5, min(36rem, 100vw - 2rem)); @apply mx-auto; width: var(--cw); height: calc(var(--cw) * 2 / 3); }
   .pcard, .pcard-in { height: 100%; }
+  /* The result card has more to say than the question: it grows to what it says instead of cutting it. */
+  .deck.grows { height: auto; min-height: calc(var(--cw) * 2 / 3); }
+  .deck.grows .pcard, .deck.grows .pcard-in { height: auto; min-height: inherit; }
+  .deck.grows .pcard .face { height: auto; overflow: visible; }
   .pcard .face { @apply h-full overflow-y-auto; }
   .pcard .front { @apply font-sans flex flex-col justify-center !py-5 !px-6 !text-xl sm:!text-3xl md:!text-4xl lg:!text-5xl; }
-  .pcard .back { @apply flex flex-col justify-center; }
+  .pcard .back { @apply flex flex-col; justify-content: safe center; }
   .flashback { @apply rounded-[2rem] bg-surface p-6; border: 2.5px solid var(--line); box-shadow: var(--lift); }
   @media (scripting: none) {
     .pcard, .pcard .pcard-in { height: auto; }
