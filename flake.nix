@@ -73,6 +73,7 @@
               pkgs.bubblewrap
               mathPython
               pkgs.elan
+              pkgs.curl
               pkgs.tzdata
               pkgs.dockerTools.fakeNss
             ];
