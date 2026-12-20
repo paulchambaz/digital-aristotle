@@ -40,7 +40,7 @@ type config struct {
 	typst, scanimage, notify string
 	whisper                  string        // address of whisper-server, empty without voice
 	python                   string        // python with sympy checking the mathematics, empty without
-	lean                     string        // the Lean project with Mathlib, see leanCommand
+	lean                     string        // the Lean project with Mathlib, shared by every course, see leanCommand
 	ollama                   string        // address of the card grader
 	claude                   claude.Client // the settings shared by every account, see claudeFor
 	sandbox                  bool          // the Claude of a student sees only their folder
@@ -106,7 +106,7 @@ func newSite(c config) (*site, error) {
 	s.builder, err = builder.New(builder.Config{Claude: signedIn{s}, Courses: c.courses,
 		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
 		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget,
-		Verify: s.verifier, Lean: c.lean,
+		Verify: s.verifier, Lean: c.lean, Data: c.data,
 		OpenToAll: s.accounts.Store.OpenToAll})
 	return s, err
 }

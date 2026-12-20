@@ -42,8 +42,9 @@ type Config struct {
 	Exe, Typst   string
 	// Verify, when it can run, checks the exercises of the banks; Python is given to the check command.
 	Verify verify.Checker
-	// Lean, if set, is the Lean project with Mathlib the builder may prove statements with.
-	Lean string
+	// Lean, if set, is the Lean project with Mathlib, shared by every course, in the data of the
+	// site (Data): the builder installs it there once, then proves statements with it.
+	Lean, Data string
 	// Published, if set, is called when a course appears or changes.
 	Published func(course string)
 	// OpenToAll, if set, gives every student access to a course.
@@ -133,10 +134,15 @@ func (s *Service) system(name string) (string, error) {
 	if s.Verify.Python == "" {
 		text += "\nPas de vérificateur sur ce serveur : les banques d'exercices ne sont pas vérifiées, écris-les quand même avec soin."
 	}
-	if s.Lean != "" {
+	// Mathlib compiled in the project: read at each conversation, so that an install counts at once.
+	_, err := os.Stat(filepath.Join(s.Lean, ".lake", "packages", "mathlib", ".lake", "build"))
+	switch {
+	case s.Lean == "":
+	case err == nil:
 		text += fmt.Sprintf("\nLean et Mathlib : `'%s' lean check -dir '%s' fichier.lean`", s.Exe, s.Lean)
-	} else {
-		text += "\nLean n'est pas installé sur ce serveur (`digital-aristotle lean install`) : pas de preuve formelle."
+	default:
+		text += fmt.Sprintf("\nLean et Mathlib ne sont pas encore installés. Ils sont partagés par toutes les matières : "+
+			"installe-les une seule fois, avec exactement `'%s' lean install -data '%s'` (plusieurs Go, quelques minutes), jamais ailleurs.", s.Exe, s.Data)
 	}
 	return text, nil
 }

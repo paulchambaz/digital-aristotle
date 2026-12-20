@@ -55,7 +55,7 @@ func (s *site) status(ctx context.Context, u account.User) []account.StatusLine 
 	} else {
 		add("Vérificateur des maths", why+" : le tuteur juge les calculs lui-même", false)
 	}
-	if s.lean == "" {
+	if !leanReady(s.data) {
 		add("Lean et Mathlib", "non installés (digital-aristotle lean install), facultatifs", true)
 	} else {
 		add("Lean et Mathlib", s.lean, true)

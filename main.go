@@ -273,9 +273,7 @@ func main() {
 	}
 	// Found here, outside the sandbox of the students, which sees /nix but not the profiles.
 	c.python = verify.Find(*python)
-	if leanReady(c.data) {
-		c.lean = leanProject(c.data)
-	}
+	c.lean = leanProject(c.data)
 	// The credentials stay out of the command line.
 	c.ollama = *ollama
 	c.grader = flash.NewEvaluator(flash.EvalConfig{OllamaURL: *ollama, Model: *ollamaModel, Threshold: threshold,
