@@ -23,6 +23,7 @@ import (
 
 	"digital-aristotle/account"
 	"digital-aristotle/chat"
+	"digital-aristotle/verify"
 	"digital-aristotle/web"
 )
 
@@ -39,6 +40,10 @@ type Config struct {
 	Instructions string
 	Template     []byte // typ/template.typ of a new course
 	Exe, Typst   string
+	// Verify, when it can run, checks the exercises of the banks; Python is given to the check command.
+	Verify verify.Checker
+	// Lean, if set, is the Lean project with Mathlib the builder may prove statements with.
+	Lean string
 	// Published, if set, is called when a course appears or changes.
 	Published func(course string)
 	// OpenToAll, if set, gives every student access to a course.
@@ -120,7 +125,20 @@ func (s *Service) system(name string) (string, error) {
 	if s.published(name) {
 		state = "déjà publiée : les élèves la voient"
 	}
-	return fmt.Sprintf("# La matière en cours\n\nNom : %s, %s.\nVérification : `'%s' course check -typst '%s' matiere`", name, state, s.Exe, s.Typst), nil
+	python := ""
+	if s.Verify.Python != "" {
+		python = fmt.Sprintf(" -python '%s'", s.Verify.Python)
+	}
+	text := fmt.Sprintf("# La matière en cours\n\nNom : %s, %s.\nVérification : `'%s' course check -typst '%s'%s matiere`", name, state, s.Exe, s.Typst, python)
+	if s.Verify.Python == "" {
+		text += "\nPas de vérificateur sur ce serveur : les banques d'exercices ne sont pas vérifiées, écris-les quand même avec soin."
+	}
+	if s.Lean != "" {
+		text += fmt.Sprintf("\nLean et Mathlib : `'%s' lean check -data '%s' fichier.lean`", s.Exe, s.Lean)
+	} else {
+		text += "\nLean n'est pas installé sur ce serveur (`digital-aristotle lean install`) : pas de preuve formelle."
+	}
+	return text, nil
 }
 
 // Create starts a course that is not published yet.
@@ -211,7 +229,7 @@ func (s *Service) Check(ctx context.Context, name string) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	return CheckContext(ctx, matiere, s.Typst), ctx.Err()
+	return CheckWith(ctx, matiere, s.Typst, s.Verify), ctx.Err()
 }
 
 // Publish makes a checked course available. A course already published is only

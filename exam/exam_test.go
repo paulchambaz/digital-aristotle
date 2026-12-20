@@ -2,6 +2,7 @@ package exam
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"image"
@@ -20,6 +21,7 @@ import (
 
 	"digital-aristotle/claude"
 	"digital-aristotle/study"
+	"digital-aristotle/verify"
 )
 
 const node = "prononciation-accent"
@@ -302,5 +304,39 @@ func TestParts(t *testing.T) {
 	p := Box{Page: 1, Y: 712.34, H: 5 * line}.parts()
 	if len(p) != 2 || math.Abs(p[0].y1-p[0].y0-2*line) > 0.1 || p[1].page != 2 || math.Abs(p[1].y1-p[1].y0-3*line) > 0.1 {
 		t.Errorf("%+v", p)
+	}
+}
+
+// TestVerifiedCorrections: the corrections a subject marks with <verif> are found again by the
+// verifier before the exam is kept.
+func TestVerifiedCorrections(t *testing.T) {
+	s, _, _ := open(t, &fake{})
+	v := verify.Checker{Python: verify.Find(cmp.Or(os.Getenv("MATH_PYTHON"), "python3")), Dir: t.TempDir()}
+	if err := verify.Install(v.Dir); err != nil {
+		t.Fatal(err)
+	}
+	if ok, why := v.Available(t.Context()); !ok {
+		t.Skip("pas de vérificateur : " + why)
+	}
+	s.Verify = &v
+	good := paper + `#metadata((question: 1, exercice: (kind: "value", data: (expr: "2+2"), answer: "4"))) <verif>` + "\n"
+	checked, problems := s.verifyCorrections(t.Context(), good, 3)
+	if problems != nil || len(checked) != 1 || checked[0].Question != 1 {
+		t.Fatal(checked, problems)
+	}
+	bad := paper + `#metadata((question: 2, exercice: (kind: "solve", vars: (x: "R"), data: (equation: "x^2 = 4"), answer: "{2}"))) <verif>
+#metadata((question: 9, exercice: (kind: "value", data: (expr: "1"), answer: "1"))) <verif>
+`
+	_, problems = s.verifyCorrections(t.Context(), bad, 3)
+	if len(problems) != 2 || !strings.Contains(problems[0], "question 2 : corrigé refusé") || !strings.Contains(problems[1], "question 9") {
+		t.Fatal(problems)
+	}
+	// The grader's reading is judged again: a disagreement is said, the mark kept.
+	notes := s.crossCheck(t.Context(), checked, []Mark{{N: 1, Points: 5, Max: 5, Read: "5"}, {N: 2}, {N: 3}}, "")
+	if !strings.Contains(notes, "Question 1") {
+		t.Fatal(notes)
+	}
+	if notes := s.crossCheck(t.Context(), checked, []Mark{{N: 1, Points: 5, Max: 5, Read: "4"}, {N: 2}, {N: 3}}, "bien"); notes != "bien" {
+		t.Fatal(notes)
 	}
 }

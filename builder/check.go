@@ -5,24 +5,35 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/paulchambaz/flash"
 
 	"digital-aristotle/study"
+	"digital-aristotle/verify"
 )
 
 // Report is what a course holds and what keeps it from being studied.
 type Report struct {
 	Title                string
 	Nodes, Sheets, Decks int
+	Exercises            int  // templates of the banks of exercises
+	Unverified           bool // there are exercises but no verifier to check them here
 	Problems             []string
 	NoSheet, NoDeck      []string // leçons sans fiche, sans paquet : pas des erreurs
 }
 
 func (r Report) String() string {
-	s := fmt.Sprintf("%s : %d nœuds, %d fiches, %d paquets\n", r.Title, r.Nodes, r.Sheets, r.Decks)
+	s := fmt.Sprintf("%s : %d nœuds, %d fiches, %d paquets", r.Title, r.Nodes, r.Sheets, r.Decks)
+	if r.Exercises > 0 {
+		s += fmt.Sprintf(", %d exercices", r.Exercises)
+	}
+	s += "\n"
+	if r.Unverified {
+		s += "exercices non vérifiés : pas de python avec sympy ici (-python)\n"
+	}
 	if len(r.NoSheet) > 0 {
 		s += "sans fiche : " + strings.Join(r.NoSheet, ", ") + "\n"
 	}
@@ -36,9 +47,14 @@ func (r Report) String() string {
 }
 
 // Check reads a course as the site will: the graph, the passage and sheet of
-// every node, and the decks.
+// every node, the decks, and the banks of exercises (read, not verified).
 func Check(course, typst string) Report {
 	return CheckContext(context.Background(), course, typst)
+}
+
+// CheckContext is Check that stops when ctx ends, the lessons compiled in parallel.
+func CheckContext(ctx context.Context, course, typst string) Report {
+	return CheckWith(ctx, course, typst, verify.Checker{})
 }
 
 // nodeResult is what the check of one lesson found.
@@ -51,8 +67,8 @@ type nodeResult struct {
 // parallel is how many lessons are compiled at once: typst is the slow part of a check.
 const parallel = 4
 
-// CheckContext is Check that stops when ctx ends, the lessons compiled in parallel.
-func CheckContext(ctx context.Context, course, typst string) (r Report) {
+// CheckWith is CheckContext that also verifies every exercise of the banks, when v can run.
+func CheckWith(ctx context.Context, course, typst string, v verify.Checker) (r Report) {
 	problem := func(format string, args ...any) { r.Problems = append(r.Problems, fmt.Sprintf(format, args...)) }
 	info, err := study.LoadInfo(course)
 	if err != nil {
@@ -107,6 +123,18 @@ func CheckContext(ctx context.Context, course, typst string) (r Report) {
 		}
 		if res.sheet {
 			r.Sheets++
+		}
+	}
+	bankErrs, templates := bankProblems(course, graph)
+	r.Problems = append(r.Problems, bankErrs...)
+	r.Exercises = templates
+	if templates > 0 {
+		if v.Python == "" {
+			r.Unverified = true
+		} else {
+			problems := verifyBanks(ctx, course, graph, v)
+			slices.Sort(problems)
+			r.Problems = append(r.Problems, problems...)
 		}
 	}
 	files, err := filepath.Glob(filepath.Join(course, "decks", "*.md"))

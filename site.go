@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,6 +30,7 @@ import (
 	"digital-aristotle/personalize"
 	"digital-aristotle/study"
 	"digital-aristotle/tutor"
+	"digital-aristotle/verify"
 	"digital-aristotle/voice"
 	"digital-aristotle/web"
 )
@@ -50,6 +52,7 @@ type config struct {
 // is a space: its own directory, services and pages.
 type site struct {
 	config
+	verifier    verify.Checker // checks the mathematics outside the sandboxes: banks, exams
 	accounts    *account.Web
 	builder     *builder.Service
 	personalize *personalize.Service
@@ -77,12 +80,18 @@ func newSite(c config) (*site, error) {
 		return nil, err
 	}
 	s := &site{config: c, spaces: map[string]*space{}, signed: map[string]signIn{}}
+	if c.python != "" {
+		s.verifier = verify.Checker{Python: c.python, Dir: filepath.Join(c.data, "verify")}
+		if err := verify.Install(s.verifier.Dir); err != nil {
+			return nil, err
+		}
+	}
 	s.accounts = &account.Web{Store: store, Courses: s.list, Created: s.adopt, Claude: &claude.Connections{For: s.claudeFor}}
 	s.personalize = personalize.New(personalize.Config{Claude: func(user string) personalize.Asker { return ofAccount{s, user} },
 		Space:   s.dir,
 		Shared:  func(course string) string { return filepath.Join(c.courses, course) },
 		Applied: s.forgetUser,
-		Check:   func(dir string) []string { return builder.Check(dir, c.typst).Problems },
+		Check:   func(dir string) []string { return builder.CheckWith(context.Background(), dir, c.typst, s.verifier).Problems },
 		Catalog: web.UICatalog})
 	s.accounts.Personalize = s.personalize
 	s.accounts.Connected = s.connected
@@ -97,6 +106,7 @@ func newSite(c config) (*site, error) {
 	s.builder, err = builder.New(builder.Config{Claude: signedIn{s}, Courses: c.courses,
 		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
 		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget,
+		Verify: s.verifier, Lean: c.lean,
 		OpenToAll: s.accounts.Store.OpenToAll})
 	return s, err
 }
@@ -317,6 +327,10 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 		return nil, err
 	}
 	exams.Notify, exams.Scanner = s.notify, s.scanimage
+	if s.verifier.Python != "" {
+		v := s.verifier
+		exams.Verify = &v
+	}
 	exams.PerLesson, exams.Warn = func() int { return prefs().ExamMinutes }, func() bool { return prefs().ExamAlert }
 	if err := exams.StartTimers(); err != nil {
 		return nil, errors.Join(err, exams.Close())
@@ -528,18 +542,32 @@ func inviteCommand(args []string, out io.Writer) error {
 
 // courseCommand checks a course, as the builder does before publishing it.
 func courseCommand(args []string, out io.Writer) error {
+	const usage = "usage: digital-aristotle course check [-typst typst] [-python python] <dir>"
 	flags := flag.NewFlagSet("course check", flag.ContinueOnError)
 	typst := flags.String("typst", "typst", "typst executable")
+	python := flags.String("python", cmp.Or(os.Getenv("MATH_PYTHON"), "python3"), "python with sympy, verifying the exercises (empty: not verified)")
 	if len(args) == 0 || args[0] != "check" {
-		return errors.New("usage: digital-aristotle course check [-typst typst] <dir>")
+		return errors.New(usage)
 	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
 	if flags.NArg() != 1 {
-		return errors.New("usage: digital-aristotle course check [-typst typst] <dir>")
+		return errors.New(usage)
 	}
-	report := builder.Check(flags.Arg(0), *typst)
+	checker := verify.Checker{Python: verify.Find(*python)}
+	if checker.Python != "" {
+		dir, err := os.MkdirTemp("", "verify")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+		if err := verify.Install(dir); err != nil {
+			return err
+		}
+		checker.Dir = dir
+	}
+	report := builder.CheckWith(context.Background(), flags.Arg(0), *typst, checker)
 	fmt.Fprint(out, report)
 	if len(report.Problems) > 0 {
 		return errors.New("the course is not ready")

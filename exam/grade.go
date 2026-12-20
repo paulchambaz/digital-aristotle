@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"digital-aristotle/claude"
+	"digital-aristotle/verify"
 )
 
 // Grade has the copy graded in the background. blank accepts that the pages not
@@ -99,8 +100,19 @@ func (s *Service) grade(e Exam) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
-	req := claude.Request{Dir: s.path(e.ID, "answers"), System: s.grader,
-		Prompt: fmt.Sprintf("Sujet et corrigé :\n\n<sujet>\n%s</sujet>\n\nLes %d questions, dans l'ordre du sujet, et les images de leurs réponses :\n\n%s", source, len(boxes), answers)}
+	checked := s.checked(e.ID)
+	prompt := fmt.Sprintf("Sujet et corrigé :\n\n<sujet>\n%s</sujet>\n\nLes %d questions, dans l'ordre du sujet, et les images de leurs réponses :\n\n%s", source, len(boxes), answers)
+	if len(checked) > 0 {
+		prompt += "\nRéponses attendues retrouvées par le calcul (sûres) :\n"
+		for _, c := range checked {
+			var ex struct {
+				Answer string `json:"answer"`
+			}
+			_ = json.Unmarshal(c.Exercise, &ex)
+			prompt += fmt.Sprintf("question %d : %s\n", c.Question, ex.Answer)
+		}
+	}
+	req := claude.Request{Dir: s.path(e.ID, "answers"), System: s.grader, Prompt: prompt}
 	var refused error
 	for range attempts {
 		reply, err := s.claude.Ask(ctx, req, func(string) {})
@@ -109,7 +121,7 @@ func (s *Service) grade(e Exam) error {
 		}
 		marks, notes, err := parseGrade(reply.Text, boxes)
 		if err == nil {
-			return s.record(e.ID, marks, notes)
+			return s.record(e.ID, marks, s.crossCheck(ctx, checked, marks, notes))
 		}
 		refused = err
 		req.SessionID = reply.SessionID
@@ -179,4 +191,41 @@ func (s *Service) record(id string, marks []Mark, notes string) error {
 		}
 	}
 	return nil
+}
+
+// checked are the questions of an exam whose correction was verified.
+func (s *Service) checked(id string) []Checked {
+	data, err := os.ReadFile(s.path(id, "verif.json"))
+	if err != nil {
+		return nil
+	}
+	var out []Checked
+	_ = json.Unmarshal(data, &out)
+	return out
+}
+
+// crossCheck judges again, by computation, what the grader read on the verified questions. The
+// marks stay the grader's (a method may earn points), but a disagreement is said in the notes.
+func (s *Service) crossCheck(ctx context.Context, checked []Checked, marks []Mark, notes string) string {
+	if s.Verify == nil {
+		return notes
+	}
+	for _, c := range checked {
+		m := marks[c.Question-1]
+		read := strings.TrimSpace(m.Read)
+		if read == "" {
+			continue
+		}
+		res, err := s.Verify.Check(ctx, c.Exercise, read)
+		if err != nil {
+			continue
+		}
+		switch {
+		case res.Verdict == verify.Right && m.Points == 0:
+			notes += fmt.Sprintf("\nQuestion %d : la réponse lue (« %s ») est juste d'après le calcul, mais n'a eu aucun point : à revoir.", c.Question, read)
+		case res.Verdict == verify.Wrong && m.Points >= m.Max:
+			notes += fmt.Sprintf("\nQuestion %d : la réponse lue (« %s ») est fausse d'après le calcul, mais a eu tous les points : à revoir.", c.Question, read)
+		}
+	}
+	return strings.TrimSpace(notes)
 }

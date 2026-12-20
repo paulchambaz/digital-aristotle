@@ -50,6 +50,16 @@ func (s *site) status(ctx context.Context, u account.User) []account.StatusLine 
 	} else {
 		add("Voix", reach(ctx, s.whisper), reachable(ctx, s.whisper))
 	}
+	if ok, why := s.verifier.Available(ctx); ok {
+		add("Vérificateur des maths", "python et sympy trouvés", true)
+	} else {
+		add("Vérificateur des maths", why+" : le tuteur juge les calculs lui-même", false)
+	}
+	if s.lean == "" {
+		add("Lean et Mathlib", "non installés (digital-aristotle lean install), facultatifs", true)
+	} else {
+		add("Lean et Mathlib", s.lean, true)
+	}
 	if _, err := exec.LookPath("bwrap"); err != nil {
 		add("Isolement des élèves", "bubblewrap introuvable", !s.sandbox)
 	} else {

@@ -10,7 +10,9 @@ package verify
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,6 +48,7 @@ type Request struct {
 	Answer   string          `json:"answer,omitempty"`
 	Template json.RawMessage `json:"template,omitempty"`
 	Seed     int             `json:"seed,omitempty"`
+	Tries    int             `json:"tries,omitempty"` // draws of parameters before giving up, 6 by default
 	Code     string          `json:"code,omitempty"`
 	Requests []Request       `json:"requests,omitempty"`
 }
@@ -177,6 +180,19 @@ func (c Checker) Check(ctx context.Context, exercise json.RawMessage, answer str
 // Draw makes an exercise of a template of a bank, with its parameters drawn from seed, and checks it.
 func (c Checker) Draw(ctx context.Context, template json.RawMessage, seed int) (Response, error) {
 	return c.Run(ctx, Request{Op: "draw", Template: template, Seed: seed})
+}
+
+// Version changes with the program: what was verified by another one is verified again.
+func Version() string {
+	h := sha256.New()
+	_ = fs.WalkDir(files, "py", func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			data, _ := files.ReadFile(path)
+			h.Write(data)
+		}
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 
 // Available says whether the verifier can run here, in a short sentence.

@@ -39,3 +39,24 @@ N'utilise aucun outil.
   somme des points d'un exercice est celle de son titre.
 - N'utilise rien d'autre que ces fonctions et le typst de mise en forme. Aucun autre import,
   aucune lecture de fichier, aucune image.
+
+## Les corrigés vérifiés
+
+Quand une question a une réponse qui se calcule (une valeur, une expression, les solutions d'une
+équation, une dérivée, une primitive, une limite, des racines, un argument, une matrice, la
+solution d'un système), mets juste après son `#qa` la vérification de ton corrigé, en données :
+
+    #metadata((question: 2, exercice: (kind: "solve", vars: (z: "C"), data: (equation: "z^2 + 2z + 5 = 0"), answer: "{-1+2i ; -1-2i}"))) <verif>
+
+- `question` : le numéro de la question dans l'ordre du sujet (le premier `#qa` ou `#traduction`
+  est la question 1).
+- `exercice` : `kind`, `vars` (chaque variable et son domaine : `R`, `C`, `R+*`, `]0;+∞[`…),
+  `data`, `answer` (la réponse de ton corrigé, écrite simplement : `2x`, `x^2`, `√(x+1)`,
+  `e^(iπ/4)`, `ln(x)`, `{1 ; -1}`, `]0;+∞[`, en valeurs exactes) et si besoin `form`. Les types :
+  `value` (`expr`), `solve` (`equation`), `derivative` et `antiderivative` (`expr`), `limit`
+  (`expr`, `point`, `dir`), `roots` (`poly`), `argument` (`z`), `approx` (`expr` ou `equation`,
+  et `tol`), `matrix` (`A`, `op`), `linsys` (`equations`, `unknowns`).
+- En typst, un dictionnaire s'écrit `(clé: valeur)`, une liste `("a", "b")`, et une barre oblique
+  inverse se double (`"R\\{1}"`).
+- Le serveur retrouve chaque réponse par le calcul : un corrigé faux fait refuser le fichier.
+  Une démonstration ou une explication n'a pas de vérification.

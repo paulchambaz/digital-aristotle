@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"digital-aristotle/study"
+	"digital-aristotle/verify"
 )
 
 // Kind is the size of an exam.
@@ -142,6 +143,8 @@ type Service struct {
 	Warn      func() bool
 	// Scanner is the scanimage executable.
 	Scanner string
+	// Verify, if set, checks the corrections of the questions that carry a verified exercise.
+	Verify *verify.Checker
 
 	mu     sync.Mutex // one change of an exam at a time
 	wait   sync.WaitGroup

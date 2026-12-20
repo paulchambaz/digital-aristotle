@@ -51,7 +51,7 @@ def answer(req):
                 return {'verdict': 'indetermine', 'note': 'EXERCICE', 'raison': str(e)}
         if op == 'draw':
             try:
-                return kinds.draw(req.get('template'), int(req.get('seed') or 0))
+                return kinds.draw(req.get('template'), int(req.get('seed') or 0), int(req.get('tries') or 6))
             except kinds.Refused as e:
                 return {'ok': False, 'raison': str(e)}
         if op == 'render':

@@ -185,9 +185,22 @@ func (s *Service) build(ctx context.Context, id string, p Plan, source string) [
 	if problems != nil {
 		return problems
 	}
+	checked, problems := s.verifyCorrections(ctx, source, len(boxes))
+	if problems != nil {
+		return problems
+	}
 
 	if err := os.MkdirAll(s.path(id), 0o700); err != nil {
 		return []string{err.Error()}
+	}
+	if checked != nil {
+		data, err := json.Marshal(checked)
+		if err != nil {
+			return []string{err.Error()}
+		}
+		if err := os.WriteFile(s.path(id, "verif.json"), data, 0o600); err != nil {
+			return []string{err.Error()}
+		}
 	}
 	data, err := json.Marshal(boxes)
 	if err != nil {
@@ -213,4 +226,45 @@ func (s *Service) build(ctx context.Context, id string, p Plan, source string) [
 		return []string{err.Error()}
 	}
 	return nil
+}
+
+// Checked is a question whose correction the verifier found again: its exercise, as data.
+type Checked struct {
+	Question int             `json:"question"`
+	Exercise json.RawMessage `json:"exercice"`
+}
+
+// verifyCorrections reads the #metadata((question: n, exercice: (…))) <verif> of the subject and
+// has the verifier find each answer again. Without verifier they are only read.
+func (s *Service) verifyCorrections(ctx context.Context, source string, questions int) ([]Checked, []string) {
+	if !strings.Contains(source, "<verif>") {
+		return nil, nil
+	}
+	out, _, err := s.progress.Run(ctx, source, "query", "--root", ".", "--input", "corrige=true", "-", "<verif>", "--field", "value")
+	if err != nil {
+		return nil, []string{err.Error()}
+	}
+	var checked []Checked
+	if err := json.Unmarshal(out, &checked); err != nil {
+		return nil, []string{"vérifications illisibles (#metadata((question: n, exercice: (…))) <verif>) : " + err.Error()}
+	}
+	var problems []string
+	seen := map[int]bool{}
+	for _, c := range checked {
+		if c.Question < 1 || c.Question > questions || seen[c.Question] {
+			problems = append(problems, fmt.Sprintf("vérification : question %d inconnue ou répétée", c.Question))
+			continue
+		}
+		seen[c.Question] = true
+		if s.Verify == nil {
+			continue
+		}
+		res, err := s.Verify.Register(ctx, c.Exercise)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("question %d : vérificateur : %v", c.Question, err))
+		} else if !res.OK {
+			problems = append(problems, fmt.Sprintf("question %d : corrigé refusé par le vérificateur : %s", c.Question, res.Reason))
+		}
+	}
+	return checked, problems
 }

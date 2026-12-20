@@ -1259,8 +1259,9 @@ def instantiate(template, seed):
 def tidy(x):
     """What drawing parameters leaves: « + (-4) » is « - 4 », « 1x » is « x »."""
     if isinstance(x, str):
-        x = re.sub(r'\+\s*\(-([^()]+)\)', r'- \1', x)
-        x = re.sub(r'-\s*\(-([^()]+)\)', r'+ \1', x)
+        # Not before a power or a factorial: - (-3)^2 is -9.
+        x = re.sub(r'\+\s*\(-([^()]+)\)(?!\s*[\^!²³])', r'- \1', x)
+        x = re.sub(r'-\s*\(-([^()]+)\)(?!\s*[\^!²³])', r'+ \1', x)
         x = re.sub(r'(^|[\s+\-*/(=;,{])1\s*(?=[a-zA-Zπ(√])(?!n\b)', r'\1', x)
         return x
     if isinstance(x, list):
