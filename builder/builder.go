@@ -134,7 +134,7 @@ func (s *Service) system(name string) (string, error) {
 		text += "\nPas de vérificateur sur ce serveur : les banques d'exercices ne sont pas vérifiées, écris-les quand même avec soin."
 	}
 	if s.Lean != "" {
-		text += fmt.Sprintf("\nLean et Mathlib : `'%s' lean check -data '%s' fichier.lean`", s.Exe, s.Lean)
+		text += fmt.Sprintf("\nLean et Mathlib : `'%s' lean check -dir '%s' fichier.lean`", s.Exe, s.Lean)
 	} else {
 		text += "\nLean n'est pas installé sur ce serveur (`digital-aristotle lean install`) : pas de preuve formelle."
 	}

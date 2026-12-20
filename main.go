@@ -224,6 +224,7 @@ func main() {
 			"reset":   func(args []string) error { return resetCommand(args, os.Stdout) },
 			"backup":  func(args []string) error { return backupCommand(args, os.Stdout) },
 			"restore": func(args []string) error { return restoreCommand(args, os.Stdout) },
+			"lean":    func(args []string) error { return leanCommand(args, os.Stdout) },
 			// Writes the list of the texts of the site, which a student may have replaced.
 			"strings": func(args []string) error {
 				n, err := web.WriteCatalog(".", "web/ui-catalog.json")
@@ -272,6 +273,9 @@ func main() {
 	}
 	// Found here, outside the sandbox of the students, which sees /nix but not the profiles.
 	c.python = verify.Find(*python)
+	if leanReady(c.data) {
+		c.lean = leanProject(c.data)
+	}
 	// The credentials stay out of the command line.
 	c.ollama = *ollama
 	c.grader = flash.NewEvaluator(flash.EvalConfig{OllamaURL: *ollama, Model: *ollamaModel, Threshold: threshold,

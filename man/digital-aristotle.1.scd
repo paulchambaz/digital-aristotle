@@ -11,7 +11,9 @@ digital-aristotle - private tutor served as a web site, one Claude account per s
 *digital-aristotle* *reset* -user _name_ [-url _address_] [-data _dir_]++
 *digital-aristotle* *backup* [-data _dir_] [-to _file_]++
 *digital-aristotle* *restore* [-data _dir_] _archive_++
-*digital-aristotle* *course check* [-typst _exe_] _dir_++
+*digital-aristotle* *course check* [-typst _exe_] [-python _exe_] _dir_++
+*digital-aristotle* *lean install* [-data _dir_]++
+*digital-aristotle* *lean check* [-dir _project_] _file.lean_++
 *digital-aristotle* *strings*++
 *digital-aristotle* *study* [-data _dir_] [-course _dir_] _command_
 
@@ -31,6 +33,12 @@ database are out of reach. Administrators are not confined.
 
 The cards are graded by an Ollama endpoint, with no Claude involved. They keep working when a
 student's Claude is not connected.
+
+The mathematics are checked by computation, never by Claude: a Python program with sympy finds
+again the solution of every exercise the tutor asks, from its statement alone, and judges the
+answers of the student (right, wrong, or undetermined when it cannot conclude). It also checks
+the banks of exercises of a course and the corrections of the exams. Without Python the tutor
+judges the calculations itself and says so.
 
 # THE SITE
 
@@ -90,6 +98,11 @@ list. */health* is the one address answered whatever the *Host*.
 *-notify* _command_
 	Command run with the warnings of the exam clock as argument.
 
+*-python* _exe_
+	Python with sympy and mpmath, checking the mathematics. Default _$MATH_PYTHON_, else
+	_python3_. It is looked up at start, outside the sandbox: inside, the Claude of a student
+	sees _/nix_ but not the profiles, so give a path in the Nix store on NixOS.
+
 # COMMANDS
 
 *invite* [-admin] [-courses _a,b_] [-url _address_]
@@ -112,9 +125,19 @@ list. */health* is the one address answered whatever the *Host*.
 	Put an archive back into the data directory, which must be empty or missing. Stop the site
 	first. Nothing is left half written if the archive is bad.
 
-*course check* _dir_
+*course check* [-python _exe_] _dir_
 	Check a course as the builder does before publishing it: the graph, the sources, the cards,
-	and that every sheet compiles. Exit status 1 lists the problems.
+	that every sheet compiles, and the banks of exercises: each one is drawn with several sets of
+	parameters and every draw verified. What passed is kept in _exercices/.verifie_ and not
+	verified again. Exit status 1 lists the problems.
+
+*lean install*
+	Fetch Lean and Mathlib into _lean/_ of the data directory, at the version the program knows:
+	the toolchain by elan (which must be on the *PATH*), a project depending on Mathlib, and its
+	compiled files, several gigabytes. The builder may then prove what a course states. Optional.
+
+*lean check* [-dir _project_] _file.lean_
+	Compile a file against Mathlib. Exit status 1 when Lean reports an error or a *sorry*.
 
 *strings*
 	Write _web/ui-catalog.json_, the list of the texts of the interface, from the current
@@ -122,7 +145,8 @@ list. */health* is the one address answered whatever the *Host*.
 	course, and the list tells Claude which exist.
 
 *study*
-	What the tutor runs to read and write the progress of a student. Not for people.
+	What the tutor runs to read and write the progress of a student, and to ask verified
+	exercises (*study exercice*). Not for people.
 
 # ENVIRONMENT
 
@@ -137,6 +161,9 @@ list. */health* is the one address answered whatever the *Host*.
 
 *WHISPER_URL*
 	Default of *-whisper-url*.
+
+*MATH_PYTHON*
+	Default of *-python*. The dev shell and the Docker image set it.
 
 # FILES
 
@@ -155,6 +182,12 @@ _users/NAME/.account/_
 
 _building/_, _building-chats/_
 	What administrators are building, and the talks with Claude that wrote it.
+
+_verify/_
+	The program checking the mathematics, written at each start.
+
+_lean/_
+	Lean and Mathlib, after *lean install*.
 
 _VERSION_
 	Number of the format of the data.

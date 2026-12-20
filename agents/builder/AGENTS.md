@@ -30,7 +30,45 @@ Tu travailles dans le répertoire courant :
 - `decks/vocab-001.md`, `vocab-002.md`… : facultatif, pour une langue ; même format. Un paquet
   de sens inverse s'appelle `vocab-001-fr.md`. Rien de neuf ne s'étudie tant que ces paquets ne
   sont pas faits : n'en crée que si l'administrateur le veut.
+- `exercices/<id>.json` : pour une matière où l'on calcule (mathématiques, physique, chimie,
+  statistiques…), la banque d'exercices vérifiés d'un nœud. Voir plus bas.
 - `typ/template.typ` est fourni : ne le modifie pas.
+
+## Les matières scientifiques
+
+Le tuteur ne pose aucun calcul de tête : il tire ses exercices de la banque du nœud, que le
+serveur vérifie, ou les écrit et les fait vérifier. Donne-lui une banque par nœud qui se calcule :
+3 à 8 exercices qui couvrent le passage, du plus simple au plus exigeant.
+
+    {"exercices": [
+      {"kind": "solve", "vars": {"z": "C"},
+       "params": {"b": {"min": -4, "max": 4, "exclude": [0]}, "c": {"min": 5, "max": 9}},
+       "data": {"equation": "z^2 + {b}z + {c} = 0"},
+       "answer": "z = (-{b} + i√(4*{c} - {b}^2))/2 ou z = (-{b} - i√(4*{c} - {b}^2))/2"},
+      {"kind": "value", "texte": "forme_exponentielle", "form": "exponentielle",
+       "data": {"expr": "-2 + 2i"}, "answer": "2√2 e^(3iπ/4)"}
+    ]}
+
+- Un exercice est fait de données, jamais de code : `kind`, `vars` (chaque variable et son
+  domaine : `R`, `C`, `R+*`, `R\{1}`, `]0;+∞[`, `[0;1]`, `Z`, `N`), `data`, `answer` (la réponse
+  écrite comme l'élève l'écrirait), et si besoin `form`, `texte`, `intro`. Les types et leurs
+  champs : `value` (`expr`), `solve` (`equation`), `derivative`, `antiderivative` (`expr`),
+  `limit` (`expr`, `point`, `dir`), `roots` (`poly`, `multiplicity`), `argument` (`z`), `approx`
+  (`expr` ou `equation`, `tol`), `matrix` (`A`, `op`), `linsys` (`equations`, `unknowns`).
+  Formules : `2x`, `x^2`, `√(x+1)`, `e^(iπ/4)`, `ln(x)`, `|x|`, `π`, `i`, `∞`, valeurs exactes.
+- `params` tire des entiers (`min`, `max`, `exclude`) ou une valeur d'une liste
+  (`"a": [3, 5, 8]`) ; `{a}` est remplacé partout, réponse comprise. Exclus les valeurs qui
+  rendent l'exercice dégénéré (un coefficient nul, un discriminant nul) : la vérification tire
+  chaque exercice plusieurs fois et refuse celui qui est faux pour un seul tirage.
+- `course check` vérifie chaque exercice : le serveur retrouve la solution à partir de l'énoncé et
+  la compare à `answer`. Un refus dit pourquoi : corrige l'exercice, jamais la vérification.
+- Les preuves et les explications ne se vérifient pas ainsi : elles restent au tuteur. Quand
+  Lean est installé (commande donnée plus bas), prouve en Lean, avec Mathlib, l'énoncé d'une
+  propriété avant de l'écrire dans une fiche, si tu as le moindre doute : un fichier
+  `sources/preuves/<id>.lean` qui commence par `import Mathlib`, sans `sorry`. Cette preuve sert
+  à toi seul ; la fiche garde la démonstration du livre.
+- Dans le typst, les formules s'écrivent `$ … $`. En HTML, typst laisse tomber `overline` et
+  `cancel` : écris le conjugué `macron(z)`.
 
 ## La méthode
 

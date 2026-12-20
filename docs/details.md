@@ -110,6 +110,43 @@ be passed through (`--device /dev/dri`). For a bigger model, change
 Without `-whisper-url` (or `$WHISPER_URL`) there is no voice and no button. The first use asks the
 browser for the microphone, and it is let go after a minute without use.
 
+## Mathematics
+
+The tutor never says by itself that a calculation is right or wrong. An exercise whose answer can
+be computed is data, written by the tutor or drawn from the bank of the course: its kind
+(`value`, `solve`, `derivative`, `antiderivative`, `limit`, `roots`, `argument`, `approx`,
+`matrix`, `linsys`), its variables with their domains (ℝ, ℂ, intervals…), its formulas, the
+answer it claims, the form asked if any. A fixed program in Python (`verify/py`, sympy and mpmath)
+finds the solution again from the statement alone, refuses the exercise when the claimed answer
+does not agree, tries a few wrong answers to be sure it would refuse them, and renders the
+statement from the same data, so that what the student reads is what was checked.
+`study exercice add`, `tirer`, `check` and `list` are the commands of the tutor; on a node that
+has a bank, no level reaches 4 before one of its exercises is answered right in the form asked.
+
+The answers of the student are read as they are typed (`2x`, `x^2`, `√(x+1)`, `e^(iπ/4)`, `ln`,
+`|x|`, `]0;+∞[`, `{1 ; -1}`, `x = 3 ou x = -1`, `π/4 + kπ`, a decimal comma), by a parser of our
+own, never `eval`. Equality is only concluded by exact means (reductions to 0, minimal polynomials,
+exact arithmetic on sets of solutions, families modulo their period); numbers at two precisions
+may only refute. What cannot be decided, or can be read two ways (`1/2x`, `e^2x`, `sin 2x`,
+`{1,5}`), is « indéterminé », never « faux ». `verify/testdata/traps.json` lists the known traps,
+in both directions.
+
+A bank is `exercices/<node>.json` in the course: `{"exercices": [ … ]}`, each exercise with
+`params` (`{a}` in the texts, drawn from a range or a list). `course check` draws each one three
+times and verifies every draw. An exam marks its computable questions with
+`#metadata((question: n, exercice: (…))) <verif>`: a wrong correction refuses the subject, the
+grader gets the verified answers, and what it read is judged again by computation (a disagreement
+is written in the remarks, the marks stay its own).
+
+Formulas are written `$…$` and `$$…$$` and rendered to MathML by the server (goldmark-mathml),
+in the chat, the notes and the cards. Sheets keep the MathML of typst, which drops `overline` and
+`cancel`: write the conjugate `macron(z)`.
+
+Python comes with the flake (`MATH_PYTHON`), as does elan. `digital-aristotle lean install`
+fetches Lean and Mathlib for the builder, which may prove statements with
+`digital-aristotle lean check`. Lean is not used by the tutor: a proof with Mathlib takes too long
+for a conversation.
+
 ## Claude Code
 
 Each message runs `claude --print --output-format stream-json`, resumes the session and

@@ -23,7 +23,9 @@ are made on `/admin`.
 
 New courses are built on `/admin/courses`, in conversation with Claude. They live in `courses/`.
 
-It needs `claude`, `bwrap` and `typst`. Ollama (card grading) and whisper.cpp (dictation) are optional.
+It needs `claude`, `bwrap` and `typst`. Ollama (card grading), whisper.cpp (dictation), Python
+with sympy (checking the mathematics of the tutor) and Lean with Mathlib (proofs for the builder,
+`digital-aristotle lean install`) are optional; the flake gives Python and elan.
 
 For a server, see `just man` and [docs/details.md](docs/details.md).
 

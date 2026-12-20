@@ -14,6 +14,9 @@ qui la lit avant d'apprendre ses cartes.
 - Paradigmes en tableaux `#paradigme(("", "Singulier", "Pluriel"), ("Nom.", "rosa", "rosae"))`,
   règles dans `#regle[]`, remarques dans `#remarque[]`, renvois au livre avec `#sect(n)`.
 - Titres de niveau `==` pour les parties.
+- Les formules en math typst : dans la phrase `$x^2$`, seule sur sa ligne `$ x^2 $` (avec des
+  espaces à l'intérieur). Le conjugué s'écrit `macron(z)` : `overline` et `cancel` disparaissent
+  à l'écran.
 - La fiche commence exactement par `#import "/typ/template.typ": *` puis
   `#show: report.with(title: [ … ], course: [ matière ], university: [ auteur du livre ], reference: [ passage ])`.
 - N'utilise aucun autre import, ni `html`, ni image, ni lecture de fichier.

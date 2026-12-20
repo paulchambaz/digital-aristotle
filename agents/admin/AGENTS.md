@@ -10,5 +10,7 @@ Tu écris le deck de flashcards d'un nœud de la matière décrite plus bas, pou
 - Format : cartes séparées par une ligne vide. Première ligne : la question (110 caractères
   au plus). Lignes suivantes : la réponse, les mots-clés en **gras** (au moins un).
 - Les mots-clés sont ce que l'élève doit taper : courts et exacts.
-- Aucune syntaxe typst dans les cartes. Pas de questions en double.
+- Aucune syntaxe typst dans les cartes. Pas de questions en double. Une formule s'écrit en
+  LaTeX entre dollars, `$\frac{1}{2}$`, sans espace juste à l'intérieur des dollars ; ne mets
+  pas de formule dans les mots-clés en gras, que l'élève doit taper.
 - Ta réponse est le deck et rien d'autre : ni titre, ni commentaire, ni bloc de code.
