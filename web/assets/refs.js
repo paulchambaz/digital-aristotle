@@ -59,7 +59,7 @@
     if (!refs) return;
     const found = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (/§\s*\d/.test(n.nodeValue) && !n.parentElement.closest(".sect, a, code, pre") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+      acceptNode: (n) => (/§\s*\d/.test(n.nodeValue) && !n.parentElement.closest(".sect, a, code, pre, math") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) found.push(n);
     for (const node of found) {

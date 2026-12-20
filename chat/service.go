@@ -6,7 +6,6 @@
 package chat
 
 import (
-	"bytes"
 	"context"
 	"digital-aristotle/web"
 	"encoding/json"
@@ -24,8 +23,6 @@ import (
 	"sync/atomic"
 
 	"github.com/a-h/templ"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/extension"
 
 	"digital-aristotle/claude"
 )
@@ -175,8 +172,6 @@ type message struct {
 	Anim string `json:"anim,omitempty"` // the reaction it started with
 }
 
-var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM)) // raw HTML stays disabled
-
 const savedMark = "[état enregistré]"
 
 // skillMap matches the lines of the skill map the tutor prints (« Nœud : … total : ██░░ 40 % »):
@@ -233,9 +228,8 @@ func mapBlock(content []string, open bool) bool {
 
 func view(m message) message {
 	if m.Role == roleAssistant {
-		var buf bytes.Buffer
-		if markdown.Convert([]byte(withoutMarks(m.Text)), &buf) == nil {
-			m.HTML = buf.String()
+		if html, err := web.Markdown(withoutMarks(m.Text)); err == nil {
+			m.HTML = html
 		}
 	}
 	return m

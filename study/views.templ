@@ -1,13 +1,10 @@
 package study
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"slices"
 	"strconv"
-
-	"github.com/yuin/goldmark"
 
 	"github.com/paulchambaz/flash"
 
@@ -28,13 +25,13 @@ func mastered(views []View) (n int) {
 	return n
 }
 
-// markdown renders the notes of the tutor, raw HTML left out.
+// markdown renders the notes of the tutor, raw HTML left out, with their formulas.
 func markdown(text string) string {
-	var b bytes.Buffer
-	if goldmark.Convert([]byte(text), &b) != nil {
+	html, err := web.Markdown(text)
+	if err != nil {
 		return templ.EscapeString(text)
 	}
-	return b.String()
+	return html
 }
 
 func note(v View) string {

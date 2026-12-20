@@ -19,13 +19,13 @@ import (
 //go:embed assets
 var assets embed.FS
 
-// Assets returns the static files served under /assets/.
+// Assets returns the static files served under /assets/, with mathml/ for the formulas.
 func Assets() fs.FS {
 	sub, err := fs.Sub(assets, "assets")
 	if err != nil {
 		panic(err) // the directory is fixed at build time
 	}
-	return sub
+	return withMath{sub}
 }
 
 // heavy are the files that almost never change and that weigh the most: the browser keeps them

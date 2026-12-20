@@ -59,7 +59,7 @@ templ board(t tally) {
 			for _, c := range t.Board {
 				<button type="button" class="tcard" aria-pressed="false">
 					<span class="tcard-in">
-						<span class="flash face tcard-front whitespace-pre-wrap">{ c.Concept }</span>
+						<span class="flash face tcard-front whitespace-pre-wrap">@templ.Raw(web.MathText(c.Concept))</span>
 						<span class="flashback face tcard-back md !whitespace-normal">@templ.Raw(c.Reference)</span>
 					</span>
 					<span class="gomette" title={ stages[c.Stage] } style={ templ.SafeCSS("background:" + dots[c.Stage]) }></span>
@@ -323,7 +323,7 @@ templ questionPage(q question) {
 		<div class="stage"><div class="deck">
 			<div class="pcard" data-deal>
 				<div class="pcard-in">
-					<div class="flash face front whitespace-pre-wrap">{ q.Card.Concept }</div>
+					<div class="flash face front whitespace-pre-wrap">@templ.Raw(web.MathText(q.Card.Concept))</div>
 					<div class="face cardback" aria-hidden="true"></div>
 				</div>
 			</div>
@@ -379,14 +379,14 @@ templ resultPage(r result) {
 		<div class="stage"><div class="deck grows">
 			<div class="pcard" data-card data-ok={ fmt.Sprint(r.Correct) } data-phase={ r.Phase } data-days={ fmt.Sprint(r.Days) } data-session={ fmt.Sprint(r.Session) }>
 				<div class="pcard-in">
-					<div class="flash face front whitespace-pre-wrap">{ r.Concept }</div>
+					<div class="flash face front whitespace-pre-wrap">@templ.Raw(web.MathText(r.Concept))</div>
 					<div class="flashback face back">
 						if r.Correct {
 							<p class="verdict ok flex items-center gap-3 !py-2 !text-lg">@web.Icon("check") Juste <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
 						} else {
 							<p class="verdict no flex items-center gap-3 !py-2 !text-lg">✕ Raté <span class="ml-auto text-sm font-normal">{ r.Note }</span></p>
 						}
-						<p class="mt-4 text-center text-2xl leading-snug font-semibold">{ r.Concept }</p>
+						<p class="mt-4 text-center text-2xl leading-snug font-semibold">@templ.Raw(web.MathText(r.Concept))</p>
 						<p class="eyebrow mt-4 mb-1">Ta réponse</p>
 						<p class="whitespace-pre-wrap">{ r.Answer }</p>
 						<p class="eyebrow mt-4 mb-1">Référence</p>

@@ -30,12 +30,6 @@ github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsRe
 github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/ncruces/go-strftime v1.0.0 h1:HMFp8mLCTPp341M/ZnA4qaf7ZlsbTc+miZjCLOFAw7w=
 github.com/ncruces/go-strftime v1.0.0/go.mod h1:Fwc5htZGVVkseilnfgOVb9mKy6w1naJmn9CehxcKcls=
-github.com/paulchambaz/flash v0.1.0 h1:8Rvjq3BPtehU1r4dMmyMoCH56WB7nN6duqXt5SGXKL0=
-github.com/paulchambaz/flash v0.1.0/go.mod h1:A+nkPMg7RdHmMNuJHI5KxSQ5N6Vzc5xpUVdNqnodD6A=
-github.com/paulchambaz/flash v0.1.1 h1:/VPwnPAorINuek2QGy2y3QfwCyBEzRRRGMAqfWkjPwo=
-github.com/paulchambaz/flash v0.1.1/go.mod h1:A+nkPMg7RdHmMNuJHI5KxSQ5N6Vzc5xpUVdNqnodD6A=
-github.com/paulchambaz/flash v0.1.2-0.20261209181548-58d7e30e2b55 h1:8yANLy9+QbbTYic4FAxn+Qh+fkp7Q+UrLRv3wsLd8PY=
-github.com/paulchambaz/flash v0.1.2-0.20261209181548-58d7e30e2b55/go.mod h1:A+nkPMg7RdHmMNuJHI5KxSQ5N6Vzc5xpUVdNqnodD6A=
 github.com/paulchambaz/flash v0.1.2 h1:PnoBTIwMBKFNd/EyPhxN49eLOLHBWnoAxd5InpeuoVI=
 github.com/paulchambaz/flash v0.1.2/go.mod h1:A+nkPMg7RdHmMNuJHI5KxSQ5N6Vzc5xpUVdNqnodD6A=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=

@@ -311,6 +311,12 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .md .kw-ok { @apply text-success; }
   .md .kw-miss { @apply text-destructive; }
 
+  /* Formulas, written by the server in MathML. A wide one scrolls inside its message, and a
+     formula Temml could not read shows its source, discreetly. */
+  math { font-size: 1.08em; overflow-wrap: normal; }
+  math[display="block"] { @apply my-2 block max-w-full overflow-x-auto overflow-y-hidden py-1; }
+  .math-error { @apply rounded bg-surface-2 px-1 font-mono text-[0.9em] text-ink-2; }
+
   /* Small charts. */
   .chart .grid { stroke: var(--line); }
   .chart .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }

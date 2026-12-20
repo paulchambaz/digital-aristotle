@@ -11,7 +11,7 @@
 
 #sect(1) Tout nombre complexe $z$ s'écrit de façon unique $z = a + i b$ avec $a$ et $b$ réels et $i^2 = -1$. Le réel $a$ est la partie réelle de $z$, le réel $b$ sa partie imaginaire.
 
-#sect(2) On calcule avec $i$ comme avec une lettre, en remplaçant $i^2$ par $-1$. Pour écrire un quotient sous forme algébrique, on multiplie numérateur et dénominateur par le conjugué du dénominateur : $overline(a + i b) = a - i b$.
+#sect(2) On calcule avec $i$ comme avec une lettre, en remplaçant $i^2$ par $-1$. Pour écrire un quotient sous forme algébrique, on multiplie numérateur et dénominateur par le conjugué du dénominateur : $macron(a + i b) = a - i b$.
 
 == Module et argument
 

@@ -88,11 +88,25 @@ func (p *Progress) Run(ctx context.Context, source string, args ...string) (out 
 	return stdout.Bytes(), stderr.String(), nil
 }
 
-// body keeps what is inside <body>.
+// body keeps what is inside <body>, and the stylesheets of the head when there is mathematics:
+// typst writes the rules of its MathML there (alignments, cases, matrices).
 func body(html []byte) string {
-	_, rest, _ := strings.Cut(string(html), "<body>")
+	head, rest, _ := strings.Cut(string(html), "<body>")
 	inside, _, _ := strings.Cut(rest, "</body>")
-	return inside
+	if !strings.Contains(inside, "<math") {
+		return inside
+	}
+	var styles strings.Builder
+	for {
+		_, after, ok := strings.Cut(head, "<style>")
+		if !ok {
+			break
+		}
+		css, tail, _ := strings.Cut(after, "</style>")
+		styles.WriteString("<style>" + css + "</style>")
+		head = tail
+	}
+	return styles.String() + inside
 }
 
 // Sheet renders the sheet or passage of a node as HTML.
