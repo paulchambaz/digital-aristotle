@@ -23,6 +23,9 @@
 
         whisper = pkgs.whisper-cpp.override { vulkanSupport = true; };
 
+        # Checks the mathematics of the tutor: exercises and answers (see verify/).
+        mathPython = pkgs.python3.withPackages (ps: with ps; [ sympy mpmath z3-solver scipy numpy networkx pulp pint ]);
+
         entrypoint = pkgs.writeShellScriptBin "digital-aristotle-entrypoint" ''
           ${whisper}/bin/whisper-server -m ${whisperModel} --host 127.0.0.1 --port 8178 -l fr -t 4 >/dev/null 2>&1 &
           exec ${pkgs.lib.getExe app} "$@"
@@ -68,6 +71,8 @@
               pkgs.typst
               pkgs.poppler-utils
               pkgs.bubblewrap
+              mathPython
+              pkgs.elan
               pkgs.tzdata
               pkgs.dockerTools.fakeNss
             ];
@@ -90,13 +95,16 @@
                 "SHELL=/bin/bash"
                 "DISABLE_AUTOUPDATER=1"
                 "WHISPER_URL=http://127.0.0.1:8178"
+                "MATH_PYTHON=${mathPython}/bin/python3"
+                "ELAN_HOME=/data/lean/elan"
               ];
             };
           };
         };
 
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap scdoc git just air hivemind ] ++ [ whisper ];
+          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap scdoc git just air hivemind elan ] ++ [ whisper mathPython ];
+          MATH_PYTHON = "${mathPython}/bin/python3";
           WHISPER_MODEL_FILE = "${whisperModel}";
         };
       }
