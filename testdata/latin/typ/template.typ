@@ -99,13 +99,39 @@
 
 // ---- blocs de cours ---------------------------------------------------
 #let bloc(classe, etiquette, body) = html.elem("div", attrs: (class: classe, data-label: etiquette), body)
-#let regle(body) = if html-export { bloc("regle", "Règle", body) } else { block(width: 100%, inset: 8pt, stroke: .5pt + black, breakable: true)[
-  #text(weight: "bold")[Règle.] #body
-] }
-#let remarque(body) = if html-export { bloc("remarque", "Remarque", body) } else { block(width: 100%, inset: (left: 10pt, y: 3pt), stroke: (left: .5pt + black), breakable: true)[
-  #emph[Remarque.] #body
-] }
-#let notes(body) = if html-export { bloc("remarque", "Théorie", body) } else { block(width: 100%, inset: 1em, stroke: (dash: "dashed"), breakable: true)[#emph[Théorie.] #body] }
+
+// Un cadre : une étiquette libre, une couleur pour le site, un trait.
+//   #encadre("Lemme", couleur: "violet", trait: "plein")[ … ]
+// couleur : vert, or, bleu, violet, rouge, gris (sur le site ; le papier reste noir et blanc).
+// trait : plein (bordure et fond), pointille (bordure en pointillés), filet (un trait à gauche).
+#let couleurs = ("vert", "or", "bleu", "violet", "rouge", "gris")
+#let traits = ("plein", "pointille", "filet")
+#let encadre(etiquette, couleur: "vert", trait: "plein", body) = {
+  assert(couleur in couleurs, message: "encadre : couleur inconnue « " + couleur + " », au choix : " + couleurs.join(", "))
+  assert(trait in traits, message: "encadre : trait inconnu « " + trait + " », au choix : " + traits.join(", "))
+  if html-export {
+    html.elem("div", attrs: (class: "cadre", data-label: etiquette, data-couleur: couleur, data-trait: trait), body)
+  } else if trait == "filet" {
+    block(width: 100%, inset: (left: 10pt, y: 3pt), stroke: (left: .5pt + black), breakable: true)[#emph[#etiquette.] #body]
+  } else {
+    let stroke = if trait == "pointille" { (paint: black, thickness: .5pt, dash: "dashed") } else { .5pt + black }
+    block(width: 100%, inset: 8pt, stroke: stroke, breakable: true)[#text(weight: "bold")[#etiquette.] #body]
+  }
+}
+// L'étiquette, suivie d'un nom s'il y en a un : « Théorème (Bolzano) ».
+#let nomme(etiquette, nom) = if nom == none { etiquette } else { etiquette + " (" + nom + ")" }
+
+#let regle(body) = encadre("Règle", couleur: "vert", trait: "plein", body)
+#let remarque(body) = encadre("Remarque", couleur: "or", trait: "pointille", body)
+#let notes(body) = encadre("Théorie", couleur: "or", trait: "pointille", body)
+#let definition(nom: none, body) = encadre(nomme("Définition", nom), couleur: "bleu", trait: "plein", body)
+#let theoreme(nom: none, body) = encadre(nomme("Théorème", nom), couleur: "violet", trait: "plein", body)
+#let propriete(nom: none, body) = encadre(nomme("Propriété", nom), couleur: "vert", trait: "plein", body)
+#let demonstration(body) = encadre("Démonstration", couleur: "gris", trait: "filet", body)
+#let exemple(body) = encadre("Exemple", couleur: "or", trait: "filet", body)
+#let exercice(nom: none, body) = encadre(nomme("Exercice", nom), couleur: "bleu", trait: "pointille", body)
+#let methode(body) = encadre("Méthode", couleur: "vert", trait: "pointille", body)
+#let attention(body) = encadre("Attention", couleur: "rouge", trait: "plein", body)
 
 // ---- latin ----------------------------------------------------------
 #let lat(body) = emph(body)                       // un mot ou une phrase latine

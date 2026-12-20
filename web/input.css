@@ -619,6 +619,18 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .sheet [data-label]::before { content: attr(data-label); @apply mb-2 block w-fit rounded-full px-2.5 py-0.5 text-xs font-extrabold tracking-wide uppercase; background: var(--success); color: var(--surface); }
   .sheet .remarque::before { background: var(--gold); }
   .sheet .regle > * + *, .sheet .remarque > * + * { @apply mt-2; }
+  /* The frames of the template (#encadre): a colour of the theme, and a stroke. */
+  .sheet .cadre { --c: var(--success); @apply rounded-2xl px-4 py-3; }
+  .sheet .cadre[data-couleur="or"] { --c: var(--gold); }
+  .sheet .cadre[data-couleur="bleu"] { --c: var(--accent); }
+  .sheet .cadre[data-couleur="violet"] { --c: var(--lilac); }
+  .sheet .cadre[data-couleur="rouge"] { --c: var(--destructive); }
+  .sheet .cadre[data-couleur="gris"] { --c: var(--line-strong); }
+  .sheet .cadre[data-trait="plein"] { background: color-mix(in srgb, var(--c) 12%, var(--surface)); border: 2.5px solid color-mix(in srgb, var(--c) 40%, var(--surface)); }
+  .sheet .cadre[data-trait="pointille"] { background: color-mix(in srgb, var(--c) 8%, var(--surface)); border: 2.5px dashed color-mix(in srgb, var(--c) 50%, var(--surface)); }
+  .sheet .cadre[data-trait="filet"] { @apply rounded-none rounded-r-2xl; background: color-mix(in srgb, var(--c) 6%, transparent); border-left: 4px solid var(--c); }
+  .sheet .cadre::before { background: var(--c); }
+  .sheet .cadre > * + * { @apply mt-2; }
   .sheet .sect[data-ref] { @apply cursor-help; }
   .sheet .sect[data-ref]:hover, .sheet .sect[data-ref]:focus-visible { color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 22%, transparent); outline: none; }
   .reftip { @apply fixed z-50 overflow-auto rounded-2xl bg-surface p-4 text-base leading-relaxed; width: min(34rem, calc(100vw - 2rem)); max-height: 60vh; border: 2.5px solid var(--line); box-shadow: 0 4px 0 var(--line), 0 12px 30px rgb(0 0 0 / 0.12); }

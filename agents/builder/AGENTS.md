@@ -24,7 +24,8 @@ Tu travailles dans le répertoire courant :
   nœuds placés avant. `source` désigne le passage : `"01-titre:3-8"` (paragraphes `#sect` 3 à 8 ; un seul : `3-3`)
   ou `"01-titre#Titre d'une partie"`, plusieurs séparés par `;`.
 - `cours/<id>.typ` : la fiche d'un nœud, courte (1 à 2 pages), qui commence par
-  `#import "/typ/template.typ": *` puis `#show: report.with(title: [ … ])`.
+  `#import "/typ/template.typ": *` puis `#show: report.with(title: [ … ])`. Le contenu va dans
+  des cadres, voir plus bas.
 - `decks/<id>.md` : les cartes d'un nœud, séparées par une ligne vide ; première ligne la
   question (110 caractères au plus), puis la réponse avec les mots-clés en **gras**.
 - `decks/vocab-001.md`, `vocab-002.md`… : facultatif, pour une langue ; même format. Un paquet
@@ -33,6 +34,25 @@ Tu travailles dans le répertoire courant :
 - `exercices/<id>.json` : pour une matière où l'on calcule (mathématiques, physique, chimie,
   statistiques…), la banque d'exercices vérifiés d'un nœud. Voir plus bas.
 - `typ/template.typ` est fourni : ne le modifie pas.
+
+## Les cadres des fiches et du cours
+
+Le template donne des cadres tout faits : `#regle[…]`, `#remarque[…]`, `#definition[…]`,
+`#theoreme[…]`, `#propriete[…]`, `#demonstration[…]`, `#exemple[…]`, `#exercice[…]`,
+`#methode[…]`, `#attention[…]`. `definition`, `theoreme`, `propriete` et `exercice` prennent un
+nom : `#theoreme(nom: "Bolzano")[…]` s'affiche « Théorème (Bolzano) ».
+
+Pour autre chose, crée ton cadre avec `#encadre("Étiquette", couleur: "…", trait: "…")[…]`,
+ou nomme-le une fois en tête du fichier : `#let lemme(body) = encadre("Lemme", couleur: "violet", trait: "plein", body)`.
+
+- `couleur`, sur le site : `vert`, `or`, `bleu`, `violet`, `rouge`, `gris`. Le papier reste noir
+  et blanc.
+- `trait` : `plein` (bordure et fond, pour ce qu'il faut retenir), `pointille` (bordure en
+  pointillés, pour ce qui se fait ou se remarque), `filet` (un trait à gauche, pour ce qui
+  accompagne : exemple, démonstration).
+- Une couleur garde le même sens dans toute la matière : choisis-les une fois, dis-les dans
+  `consignes.md` sous **Fiches**, et tiens-t'y.
+- Une couleur ou un trait inconnu fait échouer la vérification.
 
 ## Les matières scientifiques
 

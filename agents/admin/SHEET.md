@@ -10,9 +10,15 @@ qui la lit avant d'apprendre ses cartes.
   latins et leur traduction. Rien ne doit manquer : un élève qui n'a lu que la fiche doit pouvoir
   répondre à toute question sur le passage. Reformule pour être clair, ne résume pas.
 - Une partie `==` par grand point du passage, avec en dessous les règles une à une ; mets le renvoi
-  `#sect(n)` à l'intérieur du bloc `#regle[]` ou `#remarque[]` qu'il concerne.
+  `#sect(n)` à l'intérieur du cadre qu'il concerne.
 - Paradigmes en tableaux `#paradigme(("", "Singulier", "Pluriel"), ("Nom.", "rosa", "rosae"))`,
-  règles dans `#regle[]`, remarques dans `#remarque[]`, renvois au livre avec `#sect(n)`.
+  renvois au livre avec `#sect(n)`.
+- Le contenu va dans des cadres : `#regle[]`, `#remarque[]`, `#definition[]`, `#theoreme[]`,
+  `#propriete[]`, `#demonstration[]`, `#exemple[]`, `#exercice[]`, `#methode[]`, `#attention[]`
+  (`definition`, `theoreme`, `propriete` et `exercice` acceptent `nom: "…"`). Un autre cadre s'écrit
+  `#encadre("Étiquette", couleur: "vert", trait: "plein")[…]`, couleur parmi `vert`, `or`, `bleu`,
+  `violet`, `rouge`, `gris`, trait parmi `plein`, `pointille`, `filet`. Suis les consignes de la
+  matière sur les cadres quand elles en parlent.
 - Titres de niveau `==` pour les parties.
 - Les formules en math typst : dans la phrase `$x^2$`, seule sur sa ligne `$ x^2 $` (avec des
   espaces à l'intérieur). Le conjugué s'écrit `macron(z)` : `overline` et `cancel` disparaissent
