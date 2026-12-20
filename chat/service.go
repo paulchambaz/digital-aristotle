@@ -64,6 +64,9 @@ func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+s.prefix+"/{agent}/{id}/ws", s.socket)
 	mux.Handle("POST "+s.prefix+"/{agent}/{id}/reset",
 		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.reset)))
+	mux.Handle("POST "+s.prefix+"/{agent}/{id}/image",
+		http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.upload)))
+	mux.HandleFunc("GET "+s.prefix+"/{agent}/{id}/image/{name}", s.image)
 }
 
 // Widget is the whole conversation id with an agent: history, input and reset.
@@ -78,7 +81,8 @@ func (s *Service) Widget(agent, id string) templ.Component {
 		if c.agent.Voice != "" {
 			voice = web.URL(ctx, c.agent.Voice+"?node="+url.QueryEscape(id))
 		}
-		return widget(web.URL(ctx, s.prefix+"/"+agent+"/"+id), c.dom, c.agent.speaker(), c.history(), c.busy(), c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick, c.agent.Aside, voice, c.agent.Title, c.agent.Intro).Render(ctx, w)
+		base := web.URL(ctx, s.prefix+"/"+agent+"/"+id)
+		return widget(base, c.dom, c.agent.speaker(), c.history(base), c.busy(), c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick, c.agent.Aside, voice, c.agent.Title, c.agent.Intro).Render(ctx, w)
 	})
 }
 
@@ -170,6 +174,9 @@ type message struct {
 	Text string `json:"text"`
 	HTML string `json:"-"`              // rendered markdown of an assistant message
 	Anim string `json:"anim,omitempty"` // the reaction it started with
+	// Images are the pictures pasted with a question, kept beside the conversation.
+	Images []string `json:"images,omitempty"`
+	Base   string   `json:"-"` // where the pictures are served, for the page
 }
 
 const savedMark = "[état enregistré]"
@@ -253,12 +260,13 @@ func (c *conversation) busy() bool {
 	return true
 }
 
-func (c *conversation) history() []message {
+func (c *conversation) history(base string) []message {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	views := make([]message, len(c.Messages))
 	for i, m := range c.Messages {
 		views[i] = view(m)
+		views[i].Base = base
 	}
 	return views
 }

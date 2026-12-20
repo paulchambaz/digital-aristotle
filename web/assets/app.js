@@ -222,6 +222,105 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Pictures: Ctrl+V, or a drop on the field, sends them to the server; they go with the next message.
+const attachLimit = 5;
+const attachBytes = 3_750_000; // as the server takes them
+const attachTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+// shrink makes a picture Claude can take: a known format, under the size limit.
+async function shrink(file) {
+  if (attachTypes.includes(file.type) && file.size <= attachBytes) return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height)); // Claude sees no more
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = (type, quality) => new Promise((done) => canvas.toBlob(done, type, quality));
+  const png = await blob("image/png");
+  return png.size <= attachBytes ? png : blob("image/jpeg", 0.9);
+}
+function attachments(form) {
+  const strip = form.querySelector("[data-attach]");
+  const names = [...strip.children].map((s) => s.dataset.name).filter(Boolean);
+  form.querySelector("[data-images]").value = names.join(",");
+  form.querySelector("textarea").required = strip.children.length === 0;
+  strip.hidden = strip.children.length === 0;
+}
+async function attach(form, files) {
+  const strip = form.querySelector("[data-attach]");
+  const base = form.closest("[ws-connect]").getAttribute("ws-connect").replace(/\/ws$/, "");
+  for (const file of files) {
+    if (strip.children.length >= attachLimit) {
+      toast(`${attachLimit} images au plus par message.`);
+      break;
+    }
+    const item = document.createElement("span");
+    item.setAttribute("aria-busy", "true");
+    const img = document.createElement("img");
+    img.alt = "Image jointe";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Retirer l'image");
+    remove.addEventListener("click", () => {
+      item.remove();
+      attachments(form);
+    });
+    item.append(img, remove);
+    strip.append(item);
+    attachments(form);
+    try {
+      const picture = await shrink(file);
+      img.src = URL.createObjectURL(picture);
+      const body = new FormData();
+      body.append("image", picture, "image");
+      const res = await fetch(base + "/image", { method: "POST", body });
+      if (!res.ok) throw new Error((await res.text()).trim() || "L'image n'a pas pu être envoyée.");
+      item.dataset.name = (await res.json()).name;
+      item.removeAttribute("aria-busy");
+    } catch (err) {
+      item.remove();
+      toast(err instanceof TypeError ? "L'image n'a pas pu être envoyée." : err.message);
+    }
+    attachments(form);
+  }
+}
+const attachForm = (target) => {
+  const form = target.closest?.("form[ws-send]");
+  return form?.querySelector("[data-attach]") ? form : null;
+};
+const pictures = (list) => [...(list || [])].filter((f) => f.type.startsWith("image/"));
+document.addEventListener("paste", (e) => {
+  const form = attachForm(e.target);
+  const files = pictures(e.clipboardData?.files);
+  if (!form || !files.length) return;
+  e.preventDefault();
+  attach(form, files);
+});
+document.addEventListener("dragover", (e) => attachForm(e.target) && e.dataTransfer.types.includes("Files") && e.preventDefault());
+document.addEventListener("drop", (e) => {
+  const form = attachForm(e.target);
+  const files = pictures(e.dataTransfer?.files);
+  if (!form || !files.length) return;
+  e.preventDefault();
+  attach(form, files);
+});
+// Nothing leaves while a picture is still on its way; once sent, the field is empty again.
+document.addEventListener("htmx:wsConfigSend", (e) => {
+  const strip = e.target.closest?.("form")?.querySelector("[data-attach]");
+  if (strip?.querySelector("[aria-busy]")) {
+    e.preventDefault();
+    toast("Attends que l'image soit envoyée.");
+  }
+});
+document.addEventListener("htmx:wsAfterSend", (e) => {
+  const form = e.target.closest("form");
+  const strip = form?.querySelector("[data-attach]");
+  if (!strip) return;
+  strip.replaceChildren();
+  attachments(form);
+});
+
 // A toast says a thing in passing, and goes.
 function toast(text) {
   let box = document.querySelector(".toasts");

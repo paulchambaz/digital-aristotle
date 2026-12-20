@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -57,10 +59,11 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		close(turns)
 		<-finished
 	}()
-	later := func(prompt string, hidden bool) {
+	base := web.URL(r.Context(), s.prefix+"/"+c.agent.Name+"/"+c.id)
+	later := func(prompt string, hidden bool, images []string) {
 		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-		send(turn(c.dom, message{Role: roleUser, Text: prompt}, id, c.agent.speaker(), hidden))
-		turns <- func() { s.ask(ctx, c, prompt, hidden, id, send) }
+		send(turn(c.dom, message{Role: roleUser, Text: prompt, Images: images, Base: base}, id, c.agent.speaker(), hidden))
+		turns <- func() { s.ask(ctx, c, prompt, images, hidden, id, send) }
 	}
 	compactLater := func() {
 		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -73,16 +76,17 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var form struct {
-			Prompt string `json:"prompt"`
+			Prompt  string `json:"prompt"`
 			Start   string `json:"start"`
 			Compact string `json:"compact"`
+			Images  string `json:"images"` // names of pasted pictures, separated by commas
 		}
 		if json.Unmarshal(data, &form) != nil {
 			continue
 		}
 		if form.Start != "" {
 			if c.agent.Start != "" && c.empty() {
-				later(c.agent.Start, true)
+				later(c.agent.Start, true, nil)
 			}
 			continue
 		}
@@ -90,17 +94,18 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 			compactLater()
 			continue
 		}
-		if strings.TrimSpace(form.Prompt) == "" {
+		images := c.attached(form.Images)
+		if strings.TrimSpace(form.Prompt) == "" && len(images) == 0 {
 			continue
 		}
-		later(strings.TrimSpace(form.Prompt), false)
+		later(strings.TrimSpace(form.Prompt), false, images)
 	}
 }
 
 const refresh = 60 * time.Millisecond // between two renderings of a streamed answer
 
 // ask runs one turn; a hidden prompt is sent to Claude but never shown nor kept.
-func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidden bool, id string, send func(templ.Component)) {
+func (s *Service) ask(ctx context.Context, c *conversation, prompt string, images []string, hidden bool, id string, send func(templ.Component)) {
 	c.turn.Lock()
 	defer c.turn.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
@@ -110,7 +115,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	session := c.SessionID
 	c.mu.Unlock()
 
-	question := message{Role: roleUser, Text: prompt}
+	question := message{Role: roleUser, Text: prompt, Images: images}
 	if !hidden {
 		// Saved at once: leaving the page must not lose it.
 		c.mu.Lock()
@@ -130,6 +135,11 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 		fail(err)
 		return
 	}
+	pictures, err := c.load(images)
+	if err != nil {
+		fail(err)
+		return
+	}
 	dir := c.agent.Dir
 	if c.agent.Workdir != nil {
 		if dir, err = c.agent.Workdir(c.id); err != nil {
@@ -141,7 +151,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, hidde
 	began := time.Now()
 	var reaction string // sent to the page as soon as the answer shows
 	tagged := len(c.agent.Anims) > 0
-	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: sent, SessionID: session, Dir: dir, System: system}, func(text string) {
+	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: sent, SessionID: session, Dir: dir, System: system, Images: pictures}, func(text string) {
 		if tagged {
 			name, rest, pending := splitAnim(text)
 			if pending {
@@ -266,7 +276,7 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.SessionID, c.Messages, c.Compacted = "", nil, 0
-	if err := c.save(); err != nil {
+	if err := errors.Join(c.save(), os.RemoveAll(c.images())); err != nil {
 		web.Fail(w, r, err)
 	}
 }

@@ -61,3 +61,21 @@ func TestModelArgument(t *testing.T) {
 		t.Fatal("model asked without a choice")
 	}
 }
+
+func TestImages(t *testing.T) {
+	req := Request{Prompt: "Que vois-tu ?", Images: []Image{{MediaType: "image/png", Data: []byte{1, 2, 3}}}}
+	if !slices.Contains((Client{}).args(req), "stream-json") || slices.Contains((Client{}).args(Request{}), "--input-format") {
+		t.Fatal("input format")
+	}
+	in, err := req.input()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"message":{"content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AQID"}},{"type":"text","text":"Que vois-tu ?"}],"role":"user"},"type":"user"}` + "\n"
+	if in != want {
+		t.Fatalf("got %s", in)
+	}
+	if plain, _ := (Request{Prompt: "ave"}).input(); plain != "ave" {
+		t.Fatal(plain)
+	}
+}

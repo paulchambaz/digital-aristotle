@@ -154,7 +154,10 @@ streams only the answer over a WebSocket. **Every student uses their own Claude 
 connected from the tour or from their account page (it runs `claude auth login`). The server pays
 for nobody: `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the environment of
 Claude, and each account has its own login and sessions in `data/users/<name>/.account`
-(`CLAUDE_CONFIG_DIR` and `HOME` point there). The model is a setting of the student.
+(`CLAUDE_CONFIG_DIR` and `HOME` point there). The model is a setting of the student. An image pasted (Ctrl+V) or dropped in the field of any
+conversation, the tutor's or the builder's, goes with the message: the page shrinks it if it is too
+big, the server keeps it beside the conversation (`<chats>/<agent>/<id>.images`, removed with
+« Nouvelle conversation ») and gives it to Claude as an image, with `--input-format stream-json`.
 
 The tutor needs a shell (the `study` command saves what was learned), so Claude runs with
 `--dangerously-skip-permissions`. **For a student it runs in bubblewrap** (`-sandbox`, on unless

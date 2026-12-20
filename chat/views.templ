@@ -9,7 +9,18 @@ import (
 templ bubble(m message) {
 	switch m.Role {
 		case roleUser:
-			<div class="say-me">{ m.Text }</div>
+			<div class="say-me">
+				if len(m.Images) > 0 {
+					<span class="chat-images">
+						for _, name := range m.Images {
+							<a href={ templ.SafeURL(m.Base + "/image/" + name) } target="_blank" rel="noopener">
+								<img src={ m.Base + "/image/" + name } alt="Image jointe" loading="lazy"/>
+							</a>
+						}
+					</span>
+				}
+				{ m.Text }
+			</div>
 		case roleAssistant:
 			<div class="say md">
 				@templ.Raw(m.HTML)
@@ -101,6 +112,8 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 					}
 				</div>
 			}
+			<input type="hidden" name="images" value="" data-images/>
+			<div class="chat-images chat-attach" data-attach hidden></div>
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false", "enterkeyhint": "send"}, Rows: 3})
 			<div class="flex items-center justify-between gap-2" data-bar>
 				<span class="flex items-center gap-2">

@@ -1,9 +1,12 @@
 package chat
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,6 +30,12 @@ func (f *fake) Ask(_ context.Context, req claude.Request, onText func(string)) (
 // talk sends a prompt on the socket and reads until the answer is complete.
 func talk(t *testing.T, s *Service, path, prompt string) string {
 	t.Helper()
+	return send(t, s, path, `{"prompt":"`+prompt+`","HEADERS":{}}`)
+}
+
+// send is talk with the whole message of the page, as JSON.
+func send(t *testing.T, s *Service, path, payload string) string {
+	t.Helper()
 	mux := http.NewServeMux()
 	s.Mount(mux)
 	server := httptest.NewServer(mux)
@@ -38,7 +47,7 @@ func talk(t *testing.T, s *Service, path, prompt string) string {
 		t.Fatal(err)
 	}
 	defer conn.CloseNow()
-	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"prompt":"`+prompt+`","HEADERS":{}}`)); err != nil {
+	if err := conn.Write(ctx, websocket.MessageText, []byte(payload)); err != nil {
 		t.Fatal(err)
 	}
 	var all strings.Builder
@@ -343,5 +352,65 @@ func TestAskedCompaction(t *testing.T) {
 	}
 	if n != 2 {
 		t.Errorf("%d compactions, want 2", n)
+	}
+}
+
+func TestPastedImage(t *testing.T) {
+	a := Agent{Name: "tutor", Instructions: "Be strict.", Dir: "tutor"}
+	dir, f := t.TempDir(), &fake{}
+	s, err := New(f, dir, "/chat", a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	s.Mount(mux)
+	upload := func(data []byte) (int, string) {
+		var body bytes.Buffer
+		form := multipart.NewWriter(&body)
+		w, _ := form.CreateFormFile("image", "image")
+		w.Write(data)
+		form.Close()
+		req := httptest.NewRequest(http.MethodPost, "/chat/tutor/one/image", &body)
+		req.Header.Set("Content-Type", form.FormDataContentType())
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		var got struct{ Name string }
+		_ = json.Unmarshal(rec.Body.Bytes(), &got)
+		return rec.Code, got.Name
+	}
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 64)...)
+	code, name := upload(png)
+	if code != http.StatusOK || !imageName.MatchString(name) || !strings.HasSuffix(name, ".png") {
+		t.Fatalf("upload: %d %q", code, name)
+	}
+	if code, _ := upload([]byte("#!/bin/sh\necho no")); code != http.StatusUnsupportedMediaType {
+		t.Fatalf("a script was taken as a picture: %d", code)
+	}
+
+	// Only the pictures of this conversation go; a forged name is dropped.
+	page := send(t, s, "/chat/tutor/one/ws", `{"prompt":"","images":"`+name+`,../../secret.png,`+strings.Repeat("0", 32)+`.png"}`)
+	if !strings.Contains(page, "/chat/tutor/one/image/"+name) {
+		t.Fatal("the picture is not in the question:", page)
+	}
+	req := f.requests[0]
+	if len(req.Images) != 1 || req.Images[0].MediaType != "image/png" || !bytes.Equal(req.Images[0].Data, png) {
+		t.Fatalf("Claude did not get the picture: %+v", req.Images)
+	}
+	if html := render(t, s, "tutor", "one"); !strings.Contains(html, "/chat/tutor/one/image/"+name) {
+		t.Fatal("the picture is not kept in the history")
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/chat/tutor/one/image/"+name, nil))
+	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), png) {
+		t.Fatalf("served: %d", rec.Code)
+	}
+
+	// A new conversation forgets the pictures.
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/chat/tutor/one/reset", nil))
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/chat/tutor/one/image/"+name, nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("picture kept after a reset: %d", rec.Code)
 	}
 }

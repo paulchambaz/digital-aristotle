@@ -47,9 +47,44 @@ type Request struct {
 	SessionID string // empty to start a conversation
 	Dir       string // working directory: sessions are resumed from the same one
 	System    string // added to Claude Code's system prompt, recorded when the session starts
+	// Images go with the prompt, as Claude sees a picture pasted in its own interface.
+	Images []Image
 	// Confined keeps Claude to Dir: only the tools that read and write files, and no access to
 	// anything outside Dir. It is for work that a student asks for, whose result is checked afterwards.
 	Confined bool
+}
+
+// Image is a picture sent with a prompt: image/png, image/jpeg, image/gif or image/webp.
+type Image struct {
+	MediaType string
+	Data      []byte
+}
+
+// input is what goes on the standard input of the CLI: the prompt as it is, or, with images, one
+// user message of stream-json.
+func (req Request) input() (string, error) {
+	if len(req.Images) == 0 {
+		return req.Prompt, nil
+	}
+	type source struct {
+		Type      string `json:"type"`
+		MediaType string `json:"media_type"`
+		Data      []byte `json:"data"` // base64, as JSON writes bytes
+	}
+	type block struct {
+		Type   string  `json:"type"`
+		Text   string  `json:"text,omitempty"`
+		Source *source `json:"source,omitempty"`
+	}
+	var content []block
+	for _, img := range req.Images {
+		content = append(content, block{Type: "image", Source: &source{"base64", img.MediaType, img.Data}})
+	}
+	if strings.TrimSpace(req.Prompt) != "" {
+		content = append(content, block{Type: "text", Text: req.Prompt})
+	}
+	line, err := json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": content}})
+	return string(line) + "\n", err
 }
 
 // Reply is the final answer of one turn.
@@ -82,6 +117,9 @@ func (c Client) args(req Request) []string {
 	if req.SessionID != "" {
 		args = append(args, "--resume", req.SessionID)
 	}
+	if len(req.Images) > 0 {
+		args = append(args, "--input-format", "stream-json")
+	}
 	return args
 }
 
@@ -107,7 +145,11 @@ func (c Client) ask(ctx context.Context, req Request, onText func(string)) (Repl
 	if err != nil {
 		return Reply{}, err
 	}
-	cmd.Stdin = strings.NewReader(req.Prompt)
+	input, err := req.input()
+	if err != nil {
+		return Reply{}, err
+	}
+	cmd.Stdin = strings.NewReader(input)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.StdoutPipe()
