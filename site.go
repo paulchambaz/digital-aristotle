@@ -37,6 +37,8 @@ type config struct {
 	data, courses, exe       string
 	typst, scanimage, notify string
 	whisper                  string        // address of whisper-server, empty without voice
+	python                   string        // python with sympy checking the mathematics, empty without
+	lean                     string        // the Lean project with Mathlib, see leanCommand
 	ollama                   string        // address of the card grader
 	claude                   claude.Client // the settings shared by every account, see claudeFor
 	sandbox                  bool          // the Claude of a student sees only their folder
@@ -295,7 +297,7 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 		return p
 	}
 	review.Tuning = func() cards.Tuning { return tuning(prefs()) }
-	command, err := tutor.WriteCommand(s.exe, data, course)
+	command, err := tutor.WriteCommand(s.exe, data, course, s.python)
 	if err != nil {
 		return nil, err
 	}

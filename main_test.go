@@ -20,7 +20,7 @@ func TestHome(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer closeAll()
-	command, err := tutor.WriteCommand("/bin/true", data, "testdata/latin")
+	command, err := tutor.WriteCommand("/bin/true", data, "testdata/latin", "")
 	if err != nil {
 		t.Fatal(err)
 	}

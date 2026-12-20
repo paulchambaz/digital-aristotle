@@ -1,0 +1,42 @@
+{
+ "exercices": [
+  {
+   "kind": "value",
+   "texte": "module",
+   "params": {
+    "a": [
+     3,
+     5,
+     6,
+     8
+    ],
+    "b": [
+     4,
+     12,
+     8,
+     15
+    ]
+   },
+   "data": {
+    "expr": "{a} + {b}i"
+   },
+   "answer": "√({a}^2 + {b}^2)"
+  },
+  {
+   "kind": "argument",
+   "data": {
+    "z": "1 + i√3"
+   },
+   "answer": "π/3"
+  },
+  {
+   "kind": "value",
+   "texte": "forme_exponentielle",
+   "form": "exponentielle",
+   "data": {
+    "expr": "-2 + 2i"
+   },
+   "answer": "2√2 e^(3iπ/4)"
+  }
+ ]
+}

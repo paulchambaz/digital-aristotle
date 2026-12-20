@@ -154,18 +154,18 @@ def near_miss(stu, ref):
 # value: compute, simplify, write in a form.
 
 TEXTS = {
-    'calculer': "Calculer $E$.",
-    'simplifier': "Simplifier $E$.",
-    'developper': "Développer $E$.",
-    'factoriser': "Factoriser $E$.",
-    'forme_algebrique': "Écrire $E$ sous forme algébrique.",
-    'forme_exponentielle': "Écrire $E$ sous forme exponentielle.",
-    'forme_trigonometrique': "Écrire $E$ sous forme trigonométrique.",
-    'module': "Calculer le module de $z = E$.",
-    'conjugue': "Donner le conjugué de $z = E$.",
-    'partie_reelle': "Donner la partie réelle de $z = E$.",
-    'partie_imaginaire': "Donner la partie imaginaire de $z = E$.",
-    'probabilite': "Calculer la probabilité $E$.",
+    'calculer': "Calculer ${E}$.",
+    'simplifier': "Simplifier ${E}$.",
+    'developper': "Développer ${E}$.",
+    'factoriser': "Factoriser ${E}$.",
+    'forme_algebrique': "Écrire ${E}$ sous forme algébrique.",
+    'forme_exponentielle': "Écrire ${E}$ sous forme exponentielle.",
+    'forme_trigonometrique': "Écrire ${E}$ sous forme trigonométrique.",
+    'module': "Calculer le module de $z = {E}$.",
+    'conjugue': "Donner le conjugué de $z = {E}$.",
+    'partie_reelle': "Donner la partie réelle de $z = {E}$.",
+    'partie_imaginaire': "Donner la partie imaginaire de $z = {E}$.",
+    'probabilite': "Calculer la probabilité ${E}$.",
 }
 TRANSFORMS = {'module': sp.Abs, 'conjugue': sp.conjugate, 'partie_reelle': sp.re, 'partie_imaginaire': sp.im}
 
@@ -190,7 +190,7 @@ class Value(Kind):
 
     def statement(self):
         t = self.ex.get('texte') or 'calculer'
-        text = TEXTS[t].replace('$E$', '$' + tex(self.node) + '$')
+        text = TEXTS[t].replace('{E}', tex(self.node))
         doms = [f'${n} \\in {statement_domain(self.env, n)}$' for n in self.env.symbols]
         if doms:
             text = text[:-1] + ', pour ' + ' et '.join(doms) + '.'
@@ -1190,7 +1190,9 @@ def register(ex):
     if v['verdict'] != 'juste':
         raise Refused(f"la réponse donnée ne correspond pas à la solution que je trouve ({v['verdict']}"
                       + (f" : {v['raison']}" if v.get('raison') else '') + ")")
-    if v.get('forme_ok') is False:
+    # The answer of a drawn exercise is a formula of its parameters, not worked out: its form is not
+    # the student's to match.
+    if v.get('forme_ok') is False and 'params_values' not in ex:
         raise Refused(f"la réponse donnée n'est pas écrite sous la {forms.FORMS[k.form]}")
     k.extra_checks(ref)
     node = k.parse_answer(ex['answer'])

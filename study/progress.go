@@ -160,8 +160,12 @@ func (p *Progress) Save(id string, u Update) (View, error) {
 	if !ok {
 		return View{}, refuse("%q is not a node of the graph", id)
 	}
-	// Outside the transaction: they read another database.
+	// Outside the transaction: they read another database, or files.
 	deck, deckErr := p.deck(id)
+	bank, err := Bank(p.Course, id)
+	if err != nil {
+		return View{}, err
+	}
 	closed := false
 	if p.Closed != nil {
 		var err error
@@ -202,6 +206,16 @@ func (p *Progress) Save(id string, u Update) (View, error) {
 		return View{}, err
 	}
 	next.Skills = skills
+	// A node with verified exercises: no level of 4 or more without one of them answered right.
+	if len(bank) > 0 && rises(before.State.Skills, skills) {
+		ok, err := p.verified(tx, id)
+		if err != nil {
+			return View{}, err
+		}
+		if !ok {
+			return View{}, refuse("node %q has verified exercises: a level of %d or more needs one of them answered right first (study exercice tirer, then study exercice check)", id, target)
+		}
+	}
 	weak := slices.ContainsFunc(skills, func(k Skill) bool { return k.Level < target })
 
 	switch {
@@ -234,6 +248,20 @@ func (p *Progress) Save(id string, u Update) (View, error) {
 	}
 	all[id] = next
 	return p.view(n, all), nil
+}
+
+// rises says whether a subskill reaches the target level it did not have.
+func rises(before, after []Skill) bool {
+	old := map[string]int{}
+	for _, k := range before {
+		old[k.Name] = k.Level
+	}
+	for _, k := range after {
+		if k.Level >= target && old[k.Name] < target {
+			return true
+		}
+	}
+	return false
 }
 
 // merge checks the subskills of an update against the saved ones. None may

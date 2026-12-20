@@ -1,0 +1,27 @@
+{
+ "exercices": [
+  {
+   "kind": "solve",
+   "vars": {
+    "z": "C"
+   },
+   "params": {
+    "b": {
+     "min": -4,
+     "max": 4,
+     "exclude": [
+      0
+     ]
+    },
+    "c": {
+     "min": 5,
+     "max": 9
+    }
+   },
+   "data": {
+    "equation": "z^2 + {b}z + {c} = 0"
+   },
+   "answer": "z = (-{b} + i√(4*{c} - {b}^2))/2 ou z = (-{b} - i√(4*{c} - {b}^2))/2"
+  }
+ ]
+}

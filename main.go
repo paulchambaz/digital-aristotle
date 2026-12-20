@@ -30,6 +30,7 @@ import (
 	"digital-aristotle/home"
 	"digital-aristotle/study"
 	"digital-aristotle/tutor"
+	"digital-aristotle/verify"
 	"digital-aristotle/web"
 )
 
@@ -250,6 +251,7 @@ func main() {
 	flag.StringVar(&c.scanimage, "scanimage", "scanimage", "scanimage executable, scanning exam copies")
 	flag.StringVar(&c.whisper, "whisper-url", os.Getenv("WHISPER_URL"), "whisper-server address, writing down what the student says (default: $WHISPER_URL, empty: no voice)")
 	flag.StringVar(&c.notify, "notify", "", "command run with the warnings of the exam clock as argument")
+	python := flag.String("python", cmp.Or(os.Getenv("MATH_PYTHON"), "python3"), "python with sympy, checking the mathematics of the tutor (default: $MATH_PYTHON)")
 	ollama := flag.String("ollama-url", cmp.Or(os.Getenv("OLLAMA_URL"), "http://127.0.0.1:11434/v1/systemone"), "Ollama decision endpoint (d3) grading the cards (default: $OLLAMA_URL)")
 	ollamaModel := flag.String("ollama-model", "d3:4b", "Ollama model grading the cards")
 	flag.Parse()
@@ -268,6 +270,8 @@ func main() {
 	if c.exe, err = os.Executable(); err != nil {
 		log.Fatal(err)
 	}
+	// Found here, outside the sandbox of the students, which sees /nix but not the profiles.
+	c.python = verify.Find(*python)
 	// The credentials stay out of the command line.
 	c.ollama = *ollama
 	c.grader = flash.NewEvaluator(flash.EvalConfig{OllamaURL: *ollama, Model: *ollamaModel, Threshold: threshold,

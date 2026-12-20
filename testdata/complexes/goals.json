@@ -1,0 +1,74 @@
+{
+ "goals": [
+  {
+   "title": "Premier pas dans ℂ",
+   "detail": "Maîtriser ta première leçon",
+   "theme": "Calcul",
+   "measure": "lessons",
+   "target": 1
+  },
+  {
+   "title": "Le carré de i",
+   "detail": "Maîtriser deux leçons",
+   "theme": "Calcul",
+   "measure": "lessons",
+   "target": 2
+  },
+  {
+   "title": "Tout le plan complexe",
+   "detail": "Maîtriser tout le cours",
+   "theme": "Calcul",
+   "measure": "lessons_percent",
+   "target": 100
+  },
+  {
+   "title": "À mi-chemin",
+   "detail": "Maîtriser la moitié du cours",
+   "theme": "Calcul",
+   "measure": "lessons_percent",
+   "target": 50
+  },
+  {
+   "title": "Un jour, un calcul",
+   "detail": "Travailler 3 jours de suite",
+   "theme": "Régularité",
+   "measure": "streak",
+   "target": 3
+  },
+  {
+   "title": "La semaine des racines",
+   "detail": "Travailler 7 jours de suite",
+   "theme": "Régularité",
+   "measure": "streak",
+   "target": 7
+  },
+  {
+   "title": "Dix séances",
+   "detail": "Travailler 10 jours",
+   "theme": "Régularité",
+   "measure": "days",
+   "target": 10
+  },
+  {
+   "title": "Copie rendue",
+   "detail": "Faire corriger un examen",
+   "theme": "Examens",
+   "measure": "exams",
+   "target": 1
+  },
+  {
+   "title": "Trois copies",
+   "detail": "Faire corriger trois examens",
+   "theme": "Examens",
+   "measure": "exams",
+   "target": 3
+  },
+  {
+   "title": "Chapitre bouclé",
+   "detail": "Maîtriser tout un chapitre",
+   "theme": "Examens",
+   "measure": "chapters",
+   "target": 1
+  }
+ ]
+}

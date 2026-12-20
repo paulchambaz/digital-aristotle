@@ -21,6 +21,7 @@ import (
 	"digital-aristotle/cards"
 	"digital-aristotle/chat"
 	"digital-aristotle/study"
+	"digital-aristotle/verify"
 	"digital-aristotle/voice"
 )
 
@@ -43,8 +44,9 @@ type Tutor struct {
 	Style func() (length, address string)
 }
 
-// WriteCommand writes <data>/bin/study, which runs exe on this data and course.
-func WriteCommand(exe, data, course string) (string, error) {
+// WriteCommand writes <data>/bin/study, which runs exe on this data and course, and the program
+// that checks the mathematics next to it (python, when not empty, is the interpreter it runs with).
+func WriteCommand(exe, data, course, python string) (string, error) {
 	data, err := filepath.Abs(data)
 	if err != nil {
 		return "", err
@@ -57,7 +59,14 @@ func WriteCommand(exe, data, course string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return "", err
 	}
-	script := fmt.Sprintf("#!/bin/sh\nexec %s study -data %s -course %s \"$@\"\n", quote(exe), quote(data), quote(course))
+	flags := ""
+	if python != "" {
+		flags = " -python " + quote(python)
+	}
+	if err := verify.Install(filepath.Join(data, "bin", "verify")); err != nil {
+		return "", err
+	}
+	script := fmt.Sprintf("#!/bin/sh\nexec %s study -data %s -course %s%s \"$@\"\n", quote(exe), quote(data), quote(course), flags)
 	return file, os.WriteFile(file, []byte(script), 0o700)
 }
 

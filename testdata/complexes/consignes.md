@@ -1,0 +1,4 @@
+- **Public** : un élève de terminale ou de première année d'université.
+- **Tuteur** : fais calculer, résoudre, et justifier. Toute question à réponse calculable passe par un exercice vérifié.
+- **Fiches** : les définitions, une méthode, deux exemples rédigés.
+- **Examens** : des calculs et des équations, chaque question calculable avec sa vérification.

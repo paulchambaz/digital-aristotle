@@ -38,17 +38,18 @@ def real_constant(node, env):
     return v.is_real is True
 
 
-def terms(node, sign=1):
-    """The terms of a sum, with their sign."""
-    node = unparen(node) if node[0] == 'paren' and unparen(node)[0] in ('add', 'sub') else node
+def terms(node, sign=1, top=True):
+    """The terms of a sum as written, with their sign (a sum in parentheses is one term)."""
+    if top:
+        node = unparen(node)
     if node[0] == 'add':
-        return terms(node[1], sign) + terms(node[2], sign)
+        return terms(node[1], sign, False) + terms(node[2], sign, False)
     if node[0] == 'sub':
-        return terms(node[1], sign) + terms(node[2], -sign)
+        return terms(node[1], sign, False) + terms(node[2], -sign, False)
     if node[0] == 'neg':
-        return terms(node[1], -sign)
+        return terms(node[1], -sign, False)
     if node[0] == 'pos':
-        return terms(node[1], sign)
+        return terms(node[1], sign, False)
     return [(sign, node)]
 
 
@@ -78,7 +79,7 @@ def algebraic(node, env):
     ts = terms(node)
     reals = [t for _, t in ts if not has_i(t)]
     imags = [t for _, t in ts if has_i(t)]
-    return len(imags) <= 1 and all(real_constant(t, env) for t in reals) and all(imaginary_term(t, env) for t in imags)
+    return len(reals) <= 1 and len(imags) <= 1 and all(real_constant(t, env) for t in reals) and all(imaginary_term(t, env) for t in imags)
 
 
 def exp_of_i(node, env):

@@ -1,0 +1,8 @@
+{
+ "nodes": [
+  {"id": "forme-algebrique", "title": "Forme algébrique et calcul", "source": "01-complexes:1-2", "requires": []},
+  {"id": "module-argument", "title": "Module, argument et forme exponentielle", "source": "01-complexes:3-4", "requires": ["forme-algebrique"]},
+  {"id": "second-degre", "title": "Équations du second degré dans ℂ", "source": "01-complexes:5-6", "requires": ["module-argument"]}
+ ],
+ "exam_threshold": 70
+}

@@ -70,7 +70,7 @@ func openStore(file string) (store, error) {
 	if err != nil {
 		return store{}, err
 	}
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(schema + exerciseSchema); err != nil {
 		return store{}, errors.Join(err, db.Close())
 	}
 	// A table made before the tutor was told of the reading has no such column.

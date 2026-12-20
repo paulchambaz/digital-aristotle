@@ -1,0 +1,53 @@
+{
+ "exercices": [
+  {
+   "kind": "value",
+   "texte": "forme_algebrique",
+   "form": "algebrique",
+   "params": {
+    "a": {
+     "min": -5,
+     "max": 5
+    },
+    "b": {
+     "min": 1,
+     "max": 5
+    },
+    "c": {
+     "min": 1,
+     "max": 4
+    },
+    "d": {
+     "min": -4,
+     "max": 4,
+     "exclude": [
+      0
+     ]
+    }
+   },
+   "data": {
+    "expr": "({a} + {b}i)({c} + {d}i)"
+   },
+   "answer": "({a}*{c} - {b}*{d}) + ({a}*{d} + {b}*{c})i"
+  },
+  {
+   "kind": "value",
+   "texte": "forme_algebrique",
+   "form": "algebrique",
+   "params": {
+    "a": {
+     "min": 1,
+     "max": 4
+    },
+    "b": {
+     "min": 1,
+     "max": 4
+    }
+   },
+   "data": {
+    "expr": "1/({a} + {b}i)"
+   },
+   "answer": "{a}/({a}^2+{b}^2) - {b}/({a}^2+{b}^2) i"
+  }
+ ]
+}
