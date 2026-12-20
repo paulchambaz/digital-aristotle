@@ -37,6 +37,8 @@ type Tutor struct {
 	Review   *cards.Service
 	Progress *study.Progress
 	Command  string // the study command given to Claude, see WriteCommand
+	// Math says whether the mathematics can be verified here (a python with sympy).
+	Math bool
 	// Voice, if set, lets the student dictate: it is the Whisper server that writes down what is said.
 	Voice *voice.Client
 	// Style, if set, is how the student wants the answers: their length (short, normal or long) and
@@ -138,7 +140,55 @@ func (t Tutor) system(node string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("# Le nœud de cette conversation\n\n%s (`%s`)\n\nPassage du livre, en typst :\n\n<passage>\n%s\n</passage>", n.Title, n.ID, source), nil
+	info, err := study.LoadInfo(t.Progress.Course)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s\n\n# Le nœud de cette conversation\n\n%s (`%s`)\n\nPassage du livre, en typst :\n\n<passage>\n%s\n</passage>", info.About(), n.Title, n.ID, source), nil
+}
+
+// exercises is the line of the context on the verified exercises of a node.
+func (t Tutor) exercises(node string) (string, error) {
+	bank, err := study.Bank(t.Progress.Course, node)
+	if err != nil {
+		return "", err
+	}
+	asked, err := t.Progress.Exercises(node)
+	if err != nil {
+		return "", err
+	}
+	attempts, err := t.Progress.Attempts(node)
+	if err != nil {
+		return "", err
+	}
+	if !t.Math {
+		if len(bank) == 0 && len(asked) == 0 {
+			return "", nil
+		}
+		return "Exercices vérifiés : vérificateur indisponible sur ce serveur, juge les calculs toi-même avec prudence et dis-le.", nil
+	}
+	right := 0
+	answered := map[int64]bool{}
+	for _, a := range attempts {
+		answered[a.Exercise] = true
+		if a.Counts {
+			right++
+		}
+	}
+	line := "Exercices vérifiés : "
+	if len(bank) > 0 {
+		line += fmt.Sprintf("banque de %d exercices (STUDY exercice tirer %s) ; ", len(bank), node)
+	} else {
+		line += "pas de banque, écris-les avec STUDY exercice add ; "
+	}
+	line += fmt.Sprintf("%d posés, %d réponses justes", len(asked), right)
+	for i := len(asked) - 1; i >= 0; i-- {
+		if !answered[asked[i].ID] {
+			line += fmt.Sprintf(" ; le n° %d attend sa réponse", asked[i].ID)
+			break
+		}
+	}
+	return line + ".", nil
 }
 
 // context is where things stand now; the first message of a session also
@@ -187,6 +237,11 @@ func (t Tutor) context(node string, first bool) (string, error) {
 	fmt.Fprintf(&b, "\nCartes : %s\nÉtat : %s\nRésumé du cours : %s", cardsState, state, summary)
 	if len(written) > 0 {
 		b.WriteString("\nExamens écrits sur ce nœud :\n" + strings.Join(written, "\n"))
+	}
+	if line, err := t.exercises(node); err != nil {
+		return "", err
+	} else if line != "" {
+		b.WriteString("\n" + line)
 	}
 	// What the student has read of the sheet: the site tells it here, once, and the student does not see it.
 	news, reading, err := t.Progress.ReadingNews(node)

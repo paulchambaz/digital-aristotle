@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -130,5 +132,40 @@ func TestLocalOnly(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("%s: %d", host, rec.Code)
 		}
+	}
+}
+
+// TestTutorMath: the tutor of a scientific course is told of the course and of its verified exercises.
+func TestTutorMath(t *testing.T) {
+	data := t.TempDir()
+	review, progress, closeAll, err := openState(data, "testdata/complexes", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeAll()
+	command, err := tutor.WriteCommand("/bin/true", data, "testdata/complexes", "/usr/bin/python3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := os.ReadFile(command)
+	if err != nil || !strings.Contains(string(script), "-python '/usr/bin/python3'") {
+		t.Fatalf("%s %v", script, err)
+	}
+	if _, err := os.Stat(filepath.Join(data, "bin", "verify", "main.py")); err != nil {
+		t.Fatal("the verifier is not next to the command:", err)
+	}
+	tut := tutor.Tutor{Review: review, Progress: progress, Command: command, Math: true}
+	agent := tut.Chat(chat.Agent{})
+	system, err := agent.System("forme-algebrique")
+	if err != nil || !strings.Contains(system, "# La matière") || !strings.Contains(system, "Toute question à réponse calculable") {
+		t.Fatalf("system without the course: %v\n%s", err, system)
+	}
+	context, err := agent.Context("forme-algebrique", true)
+	if err != nil || !strings.Contains(context, "banque de 2 exercices (STUDY exercice tirer forme-algebrique) ; 0 posés") {
+		t.Fatalf("context: %v\n%s", err, context)
+	}
+	tut.Math = false
+	if context, _ := tut.Chat(chat.Agent{}).Context("forme-algebrique", false); !strings.Contains(context, "vérificateur indisponible") {
+		t.Fatal(context)
 	}
 }

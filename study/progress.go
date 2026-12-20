@@ -53,6 +53,8 @@ type Progress struct {
 	store  store
 	deck   func(node string) (Deck, error)
 	now    func() time.Time
+	// Unverified says that there is no verifier here: the levels then do not wait for verified exercises.
+	Unverified bool
 	// Closed, if set, tells whether the gate is closed: no node is started then.
 	Closed func() (bool, error)
 	// Exams, if set, lists what the written exams say of a node.
@@ -207,7 +209,7 @@ func (p *Progress) Save(id string, u Update) (View, error) {
 	}
 	next.Skills = skills
 	// A node with verified exercises: no level of 4 or more without one of them answered right.
-	if len(bank) > 0 && rises(before.State.Skills, skills) {
+	if len(bank) > 0 && !p.Unverified && rises(before.State.Skills, skills) {
 		ok, err := p.verified(tx, id)
 		if err != nil {
 			return View{}, err

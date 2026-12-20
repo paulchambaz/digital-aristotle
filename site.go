@@ -301,7 +301,8 @@ func (s *site) open(user, data, course string) (_ *space, err error) {
 	if err != nil {
 		return nil, err
 	}
-	t := tutor.Tutor{Review: review, Progress: progress, Command: command,
+	progress.Unverified = s.python == ""
+	t := tutor.Tutor{Review: review, Progress: progress, Command: command, Math: s.python != "",
 		Style: func() (string, string) { p := prefs(); return p.Length, p.Address }}
 	if s.whisper != "" {
 		t.Voice = &voice.Client{URL: s.whisper}

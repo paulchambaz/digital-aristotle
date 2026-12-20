@@ -60,6 +60,7 @@ func studyCommand(args []string, in io.Reader, out io.Writer) error {
 		return err
 	}
 	defer closeAll()
+	progress.Unverified = checker.Python == ""
 
 	switch cmd {
 	case "gate":
