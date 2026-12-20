@@ -145,6 +145,11 @@ type conversation struct {
 	Messages  []message `json:"messages"`
 	// Compacted is how many messages there were when Claude last summarised the session.
 	Compacted int `json:"compacted"`
+	// Restarted says the messages start after a summary of the session: the first question cannot
+	// be gone back to, as a new session would lose what came before.
+	Restarted bool `json:"restarted,omitempty"`
+	// Resume, after going back, is the answer the session of Claude resumes at with the next turn.
+	Resume string `json:"resume,omitempty"`
 
 	compacting atomic.Bool // a summary is being made, which is not a question waiting for its answer
 }
@@ -176,7 +181,14 @@ type message struct {
 	Anim string `json:"anim,omitempty"` // the reaction it started with
 	// Images are the pictures pasted with a question, kept beside the conversation.
 	Images []string `json:"images,omitempty"`
-	Base   string   `json:"-"` // where the pictures are served, for the page
+	// ID names a question, for the page to go back to it.
+	ID string `json:"id,omitempty"`
+	// Mark and Session are where the session of Claude stood after an answer (claude.Reply.Last).
+	Mark    string `json:"mark,omitempty"`
+	Session string `json:"session,omitempty"`
+
+	Base     string `json:"-"` // where the pictures are served, for the page
+	Editable bool   `json:"-"` // a question the page may go back to
 }
 
 const savedMark = "[état enregistré]"
@@ -263,12 +275,7 @@ func (c *conversation) busy() bool {
 func (c *conversation) history(base string) []message {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	views := make([]message, len(c.Messages))
-	for i, m := range c.Messages {
-		views[i] = view(m)
-		views[i].Base = base
-	}
-	return views
+	return c.views(c.Messages, base)
 }
 
 // Idle is the widget without a conversation, to show greyed out when none may start.

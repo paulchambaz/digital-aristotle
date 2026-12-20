@@ -60,10 +60,34 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		<-finished
 	}()
 	base := web.URL(r.Context(), s.prefix+"/"+c.agent.Name+"/"+c.id)
-	later := func(prompt string, hidden bool, images []string) {
+	later := func(prompt string, hidden bool, images []string, rewind string) {
 		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-		send(turn(c.dom, message{Role: roleUser, Text: prompt, Images: images, Base: base}, id, c.agent.speaker(), hidden))
-		turns <- func() { s.ask(ctx, c, prompt, images, hidden, id, send) }
+		question := message{Role: roleUser, Text: prompt, Images: images, ID: newID()}
+		c.mu.Lock()
+		at := len(c.Messages)
+		if rewind != "" {
+			at = c.find(rewind)
+			if _, ok := c.rewindable(at); !ok {
+				at = -1
+			}
+		}
+		var kept []message
+		if at >= 0 {
+			kept = c.views(c.Messages[:at], base)
+			_, question.Editable = c.resumeBefore(at)
+		}
+		c.mu.Unlock()
+		if at < 0 {
+			send(notice(c.dom, cannotRewind))
+			return
+		}
+		if rewind != "" {
+			send(rewound(c.dom, kept))
+		}
+		shown := question
+		shown.Base = base
+		send(turn(c.dom, shown, id, c.agent.speaker(), hidden))
+		turns <- func() { s.ask(ctx, c, question, hidden, rewind, id, send) }
 	}
 	compactLater := func() {
 		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -80,13 +104,14 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 			Start   string `json:"start"`
 			Compact string `json:"compact"`
 			Images  string `json:"images"` // names of pasted pictures, separated by commas
+			Rewind  string `json:"rewind"` // the question this one replaces, and what came after it
 		}
 		if json.Unmarshal(data, &form) != nil {
 			continue
 		}
 		if form.Start != "" {
 			if c.agent.Start != "" && c.empty() {
-				later(c.agent.Start, true, nil)
+				later(c.agent.Start, true, nil, "")
 			}
 			continue
 		}
@@ -98,24 +123,39 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		if strings.TrimSpace(form.Prompt) == "" && len(images) == 0 {
 			continue
 		}
-		later(strings.TrimSpace(form.Prompt), false, images)
+		later(strings.TrimSpace(form.Prompt), false, images, form.Rewind)
 	}
 }
 
 const refresh = 60 * time.Millisecond // between two renderings of a streamed answer
 
-// ask runs one turn; a hidden prompt is sent to Claude but never shown nor kept.
-func (s *Service) ask(ctx context.Context, c *conversation, prompt string, images []string, hidden bool, id string, send func(templ.Component)) {
+const cannotRewind = "Ce message ne peut plus être modifié : commence une nouvelle conversation."
+
+// ask runs one turn; a hidden prompt is sent to Claude but never shown nor kept. With rewind, the
+// question of that id and what came after it are forgotten first.
+func (s *Service) ask(ctx context.Context, c *conversation, question message, hidden bool, rewind, id string, send func(templ.Component)) {
 	c.turn.Lock()
 	defer c.turn.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
+	prompt := question.Text
 
 	c.mu.Lock()
-	session := c.SessionID
+	if rewind != "" {
+		i := c.find(rewind)
+		back, ok := c.rewindable(i)
+		if !ok {
+			c.mu.Unlock()
+			send(update(id, message{Role: roleError, Text: cannotRewind}, false))
+			return
+		}
+		c.Messages = c.Messages[:i]
+		c.Compacted = min(c.Compacted, i)
+		c.SessionID, c.Resume = back.session, back.at
+	}
+	session, resumeAt := c.SessionID, c.Resume
 	c.mu.Unlock()
 
-	question := message{Role: roleUser, Text: prompt, Images: images}
 	if !hidden {
 		// Saved at once: leaving the page must not lose it.
 		c.mu.Lock()
@@ -135,7 +175,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, image
 		fail(err)
 		return
 	}
-	pictures, err := c.load(images)
+	pictures, err := c.load(question.Images)
 	if err != nil {
 		fail(err)
 		return
@@ -151,7 +191,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, image
 	began := time.Now()
 	var reaction string // sent to the page as soon as the answer shows
 	tagged := len(c.agent.Anims) > 0
-	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: sent, SessionID: session, Dir: dir, System: system, Images: pictures}, func(text string) {
+	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: sent, SessionID: session, ResumeAt: resumeAt, Dir: dir, System: system, Images: pictures}, func(text string) {
 		if tagged {
 			name, rest, pending := splitAnim(text)
 			if pending {
@@ -174,7 +214,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, image
 		fail(err)
 		return
 	}
-	answer := message{Role: roleAssistant, Text: reply.Text}
+	answer := message{Role: roleAssistant, Text: reply.Text, Mark: reply.Last, Session: reply.SessionID}
 	if tagged {
 		name, rest, _ := splitAnim(reply.Text)
 		answer.Text, answer.Anim = rest, c.agent.known(name)
@@ -189,7 +229,7 @@ func (s *Service) ask(ctx context.Context, c *conversation, prompt string, image
 	send(update(id, view(answer), false))
 
 	c.mu.Lock()
-	c.SessionID = reply.SessionID
+	c.SessionID, c.Resume = reply.SessionID, ""
 	c.Messages = append(c.Messages, answer)
 	if err := c.save(); err != nil {
 		slog.Warn("failure", "err", err)
@@ -227,7 +267,7 @@ func (s *Service) compactTurn(ctx context.Context, c *conversation, id string, s
 // page. Claude keeps what mattered in its summary. The caller holds c.turn.
 func (s *Service) restart(c *conversation, send func(templ.Component)) {
 	c.mu.Lock()
-	c.Messages, c.Compacted = nil, 0
+	c.Messages, c.Compacted, c.Restarted = nil, 0, true
 	if err := c.save(); err != nil {
 		slog.Warn("failure", "err", err)
 	}
@@ -275,7 +315,7 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 	defer c.turn.Unlock()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.SessionID, c.Messages, c.Compacted = "", nil, 0
+	c.SessionID, c.Messages, c.Compacted, c.Restarted, c.Resume = "", nil, 0, false, ""
 	if err := errors.Join(c.save(), os.RemoveAll(c.images())); err != nil {
 		web.Fail(w, r, err)
 	}
@@ -303,7 +343,7 @@ func (c *conversation) compactionDue() bool {
 // caller holds c.turn, so that no turn goes on a session being rewritten.
 func (s *Service) compact(ctx context.Context, c *conversation) bool {
 	c.mu.Lock()
-	session, dir := c.SessionID, c.agent.Dir
+	session, resumeAt, dir := c.SessionID, c.Resume, c.agent.Dir
 	// Whatever happens, the next try is a whole span of exchanges away.
 	c.Compacted = len(c.Messages)
 	c.mu.Unlock()
@@ -326,7 +366,7 @@ func (s *Service) compact(ctx context.Context, c *conversation) bool {
 		slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
 		return false
 	}
-	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: "/compact", SessionID: session, Dir: dir, System: system}, func(string) {})
+	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: "/compact", SessionID: session, ResumeAt: resumeAt, Dir: dir, System: system}, func(string) {})
 	if err != nil {
 		slog.Warn(fmt.Sprintf("chat %s: compaction: %v", c.id, err))
 		return false
@@ -336,6 +376,7 @@ func (s *Service) compact(ctx context.Context, c *conversation) bool {
 	if reply.SessionID != "" {
 		c.SessionID = reply.SessionID
 	}
+	c.Resume = ""
 	if err := c.save(); err != nil {
 		slog.Warn("failure", "err", err)
 	}

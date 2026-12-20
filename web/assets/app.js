@@ -246,28 +246,34 @@ function attachments(form) {
   form.querySelector("textarea").required = strip.children.length === 0;
   strip.hidden = strip.children.length === 0;
 }
+const chatBase = (el) => el.closest("[ws-connect]").getAttribute("ws-connect").replace(/\/ws$/, "");
+// thumbnail adds a picture above the field, with its cross to take it away.
+function thumbnail(form) {
+  const item = document.createElement("span");
+  const img = document.createElement("img");
+  img.alt = "Image jointe";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.textContent = "×";
+  remove.setAttribute("aria-label", "Retirer l'image");
+  remove.addEventListener("click", () => {
+    item.remove();
+    attachments(form);
+  });
+  item.append(img, remove);
+  form.querySelector("[data-attach]").append(item);
+  return { item, img };
+}
 async function attach(form, files) {
   const strip = form.querySelector("[data-attach]");
-  const base = form.closest("[ws-connect]").getAttribute("ws-connect").replace(/\/ws$/, "");
+  const base = chatBase(form);
   for (const file of files) {
     if (strip.children.length >= attachLimit) {
       toast(`${attachLimit} images au plus par message.`);
       break;
     }
-    const item = document.createElement("span");
+    const { item, img } = thumbnail(form);
     item.setAttribute("aria-busy", "true");
-    const img = document.createElement("img");
-    img.alt = "Image jointe";
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", "Retirer l'image");
-    remove.addEventListener("click", () => {
-      item.remove();
-      attachments(form);
-    });
-    item.append(img, remove);
-    strip.append(item);
     attachments(form);
     try {
       const picture = await shrink(file);
@@ -319,6 +325,59 @@ document.addEventListener("htmx:wsAfterSend", (e) => {
   if (!strip) return;
   strip.replaceChildren();
   attachments(form);
+  editing(form, null);
+});
+
+// A click on a question already sent puts it back in the field: sending it again forgets it and what
+// came after, and asks the new version.
+function editing(form, bubble) {
+  const log = form.closest("[ws-connect]").querySelector("[role=log]");
+  log.querySelectorAll(".rewound, .editing").forEach((el) => el.classList.remove("rewound", "editing"));
+  form.querySelector("[data-rewind]").value = bubble?.dataset.id || "";
+  form.querySelector("[data-editing]").hidden = !bubble;
+  if (!bubble) return;
+  bubble.classList.add("editing");
+  for (let el = bubble.nextElementSibling; el; el = el.nextElementSibling) el.classList.add("rewound");
+}
+function edit(bubble) {
+  const form = bubble.closest("[ws-connect]")?.querySelector("form.chatform");
+  if (!form || form.querySelector("[type=submit][disabled]")) return; // not while an answer comes
+  const field = form.querySelector("textarea");
+  const strip = form.querySelector("[data-attach]");
+  strip.replaceChildren();
+  for (const name of (bubble.dataset.images || "").split(",").filter(Boolean)) {
+    const { item, img } = thumbnail(form);
+    item.dataset.name = name;
+    img.src = chatBase(form) + "/image/" + name;
+  }
+  attachments(form);
+  editing(form, bubble);
+  field.value = bubble.dataset.text;
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+}
+const cancelEdit = (form) => {
+  form.querySelector("textarea").value = "";
+  form.querySelector("[data-attach]").replaceChildren();
+  attachments(form);
+  editing(form, null);
+};
+document.addEventListener("click", (e) => {
+  const cancel = e.target.closest("[data-edit-cancel]");
+  if (cancel) return cancelEdit(cancel.closest("form"));
+  const bubble = e.target.closest(".say-me[data-id]");
+  // A link (a picture) opens, and a selection is for copying.
+  if (!bubble || e.target.closest("a") || getSelection().toString()) return;
+  edit(bubble);
+});
+document.addEventListener("keydown", (e) => {
+  const bubble = e.target.closest?.(".say-me[data-id]");
+  if (bubble && e.key === "Enter") {
+    e.preventDefault();
+    return edit(bubble);
+  }
+  const form = e.target.closest?.("form.chatform");
+  if (form && e.key === "Escape" && form.querySelector("[data-rewind]").value) cancelEdit(form);
 });
 
 // A toast says a thing in passing, and goes.

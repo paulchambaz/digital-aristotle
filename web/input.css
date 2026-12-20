@@ -532,6 +532,12 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .chat-attach > span { @apply relative; }
   .chat-attach img { @apply max-h-24; }
   .chat-attach [aria-busy="true"] img { opacity: .5; }
+  /* A question already sent can be changed: a click puts it back in the field. */
+  .say-me[data-id] { cursor: pointer; transition: border-color .15s; }
+  .say-me[data-id]:hover, .say-me[data-id]:focus-visible { border-color: var(--gold); }
+  .say-me.editing { outline: 3px solid var(--gold); outline-offset: 2px; }
+  [role=log] .rewound { opacity: .35; }
+  .chat-editing { @apply flex items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-semibold; background: color-mix(in srgb, var(--gold) 16%, transparent); }
   .chat-attach button { @apply absolute -top-2 -right-2 grid size-7 place-items-center rounded-full text-sm font-bold; background: var(--surface); border: 2px solid var(--line-strong); }
   .say strong { @apply font-extrabold; }
   .say ol li::marker, .say ul li::marker { color: var(--gold-ink); font-weight: 800; }

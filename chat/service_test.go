@@ -414,3 +414,84 @@ func TestPastedImage(t *testing.T) {
 		t.Fatalf("picture kept after a reset: %d", rec.Code)
 	}
 }
+
+// marking answers like Claude: each with the id of its last message, and fails on "panne".
+type marking struct {
+	requests []claude.Request
+}
+
+func (f *marking) Ask(_ context.Context, req claude.Request, onText func(string)) (claude.Reply, error) {
+	f.requests = append(f.requests, req)
+	if strings.Contains(req.Prompt, "panne") {
+		return claude.Reply{}, errors.New("down")
+	}
+	n := fmt.Sprint(len(f.requests))
+	return claude.Reply{Text: "r" + n, SessionID: "s", Last: "m" + n}, nil
+}
+
+func TestRewind(t *testing.T) {
+	f := &marking{}
+	s, err := New(f, t.TempDir(), "/chat", Agent{Name: "tutor", Instructions: "x", Dir: "d"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "/chat/tutor/one/ws"
+	for _, p := range []string{"un", "deux", "trois"} {
+		talk(t, s, path, p)
+	}
+	c, _ := s.conversation("tutor", "one")
+	texts := func() string {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		var out []string
+		for _, m := range c.Messages {
+			out = append(out, m.Text)
+		}
+		return strings.Join(out, " ")
+	}
+	id := func(i int) string {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return c.Messages[i].ID
+	}
+	last := func() claude.Request { return f.requests[len(f.requests)-1] }
+
+	// Back to "deux": Claude resumes after the answer to "un".
+	page := send(t, s, path, `{"prompt":"deux bis","rewind":"`+id(2)+`"}`)
+	if got := last(); got.SessionID != "s" || got.ResumeAt != "m1" {
+		t.Fatalf("resumed at %+v", got)
+	}
+	if texts() != "un r1 deux bis r4" {
+		t.Fatal(texts())
+	}
+	if strings.Contains(page, "trois") || !strings.Contains(page, `data-id="`+id(0)+`"`) {
+		t.Fatal("the page still shows what was forgotten:", page)
+	}
+
+	// Back to the first question: a new session.
+	send(t, s, path, `{"prompt":"un bis","rewind":"`+id(0)+`"}`)
+	if got := last(); got.SessionID != "" || got.ResumeAt != "" {
+		t.Fatalf("not a new session: %+v", got)
+	}
+	if texts() != "un bis r5" {
+		t.Fatal(texts())
+	}
+
+	// A question that does not exist is refused, and nothing is asked.
+	asked := len(f.requests)
+	if page := send(t, s, path, `{"prompt":"x","rewind":"nope"}`); !strings.Contains(page, cannotRewind) || len(f.requests) != asked {
+		t.Fatal("rewound to nothing:", page)
+	}
+
+	// A failed answer after going back keeps the point to resume at for the next turn.
+	talk(t, s, path, "deux")
+	send(t, s, path, `{"prompt":"panne","rewind":"`+id(2)+`"}`)
+	talk(t, s, path, "encore")
+	if got := last(); got.ResumeAt != "m5" {
+		t.Fatalf("the session went on from the forgotten answer: %+v", got)
+	}
+	talk(t, s, path, "puis")
+	if got := last(); got.ResumeAt != "" {
+		t.Fatalf("still going back: %+v", got)
+	}
+}

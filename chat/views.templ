@@ -1,6 +1,8 @@
 package chat
 
 import (
+	"strings"
+
 	"digital-aristotle/voice"
 	"digital-aristotle/web"
 	"digital-aristotle/web/components/textarea"
@@ -9,7 +11,7 @@ import (
 templ bubble(m message) {
 	switch m.Role {
 		case roleUser:
-			<div class="say-me">
+			<div class="say-me" { editable(m)... }>
 				if len(m.Images) > 0 {
 					<span class="chat-images">
 						for _, name := range m.Images {
@@ -28,6 +30,31 @@ templ bubble(m message) {
 		default:
 			<div class="verdict no whitespace-pre-wrap" role="alert">{ m.Text }</div>
 	}
+}
+
+// editable makes a question the page can go back to: a click puts it back in the field.
+func editable(m message) templ.Attributes {
+	if !m.Editable || m.ID == "" {
+		return nil
+	}
+	return templ.Attributes{"data-id": m.ID, "data-text": m.Text, "data-images": strings.Join(m.Images, ","),
+		"tabindex": "0", "title": "Clique pour modifier ce message"}
+}
+
+// rewound shows the conversation as it is again before a question asked anew.
+templ rewound(dom string, messages []message) {
+	<div id={ dom + "-messages" } hx-swap-oob="innerHTML">
+		for _, m := range messages {
+			@bubble(m)
+		}
+	</div>
+}
+
+// notice says, in the conversation, why a message was not sent.
+templ notice(dom, text string) {
+	<div id={ dom + "-messages" } hx-swap-oob="beforeend">
+		<div class="verdict no" role="alert" data-done>{ text }</div>
+	</div>
 }
 
 // turn appends a question and the empty answer that Update will fill.
@@ -113,6 +140,11 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 				</div>
 			}
 			<input type="hidden" name="images" value="" data-images/>
+			<input type="hidden" name="rewind" value="" data-rewind/>
+			<div class="chat-editing" data-editing hidden>
+				<span>Tu modifies un message : la suite de la conversation sera effacée.</span>
+				<button type="button" class="ghost !px-3 !py-1" data-edit-cancel>Annuler</button>
+			</div>
 			<div class="chat-images chat-attach" data-attach hidden></div>
 			@textarea.Textarea(textarea.Props{ID: dom + "-prompt", Name: "prompt", Placeholder: "Écris ton message", Class: "input min-h-20 max-h-48 resize-none !text-base [field-sizing:content]", Attributes: templ.Attributes{"required": true, "aria-label": "Message", "spellcheck": "false", "enterkeyhint": "send"}, Rows: 3})
 			<div class="flex items-center justify-between gap-2" data-bar>

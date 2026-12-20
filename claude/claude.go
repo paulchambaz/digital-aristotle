@@ -45,8 +45,11 @@ func ModelIDs() []string {
 type Request struct {
 	Prompt    string
 	SessionID string // empty to start a conversation
-	Dir       string // working directory: sessions are resumed from the same one
-	System    string // added to Claude Code's system prompt, recorded when the session starts
+	// ResumeAt, with SessionID, takes the session back to the answer of this id (Reply.Last): what
+	// came after is forgotten, and the session goes on from there.
+	ResumeAt string
+	Dir      string // working directory: sessions are resumed from the same one
+	System   string // added to Claude Code's system prompt, recorded when the session starts
 	// Images go with the prompt, as Claude sees a picture pasted in its own interface.
 	Images []Image
 	// Confined keeps Claude to Dir: only the tools that read and write files, and no access to
@@ -91,6 +94,7 @@ func (req Request) input() (string, error) {
 type Reply struct {
 	Text      string
 	SessionID string
+	Last      string // id of the last message of the answer in the session, for Request.ResumeAt
 }
 
 // The interface only shows answers, so there is nothing to narrate.
@@ -116,6 +120,9 @@ func (c Client) args(req Request) []string {
 	}
 	if req.SessionID != "" {
 		args = append(args, "--resume", req.SessionID)
+		if req.ResumeAt != "" {
+			args = append(args, "--resume-session-at", req.ResumeAt)
+		}
 	}
 	if len(req.Images) > 0 {
 		args = append(args, "--input-format", "stream-json")
@@ -130,7 +137,7 @@ func (c Client) Ask(ctx context.Context, req Request, onText func(string)) (Repl
 	reply, err := c.ask(ctx, req, onText)
 	if err != nil && req.SessionID != "" && noSession.MatchString(err.Error()) {
 		// The conversation was kept by another account: start again, the page keeps what it showed.
-		req.SessionID = ""
+		req.SessionID, req.ResumeAt = "", ""
 		return c.ask(ctx, req, onText)
 	}
 	return reply, err
@@ -194,6 +201,7 @@ type event struct {
 	Subtype   string   `json:"subtype"`
 	Errors    []string `json:"errors"` // what Claude Code says when the run itself failed
 	SessionID string   `json:"session_id"`
+	UUID      string   `json:"uuid"`
 	Parent    string   `json:"parent_tool_use_id"`
 	Event     struct {
 		Type         string `json:"type"`
@@ -213,6 +221,7 @@ type event struct {
 func parse(r io.Reader, onText func(string)) (Reply, error) {
 	br := bufio.NewReader(r)
 	var text strings.Builder
+	last := "" // the last message of Claude in the session
 	clear := func() {
 		if text.Len() > 0 {
 			text.Reset()
@@ -224,6 +233,8 @@ func parse(r io.Reader, onText func(string)) (Reply, error) {
 		var e event
 		if json.Unmarshal(line, &e) == nil {
 			switch {
+			case e.Type == "assistant" && e.Parent == "" && e.UUID != "":
+				last = e.UUID
 			case e.Type == "stream_event" && e.Parent == "":
 				switch {
 				case e.Event.Type == "message_start":
@@ -242,7 +253,7 @@ func parse(r io.Reader, onText func(string)) (Reply, error) {
 					}
 					return Reply{}, failure(msg)
 				}
-				return Reply{Text: e.Result, SessionID: e.SessionID}, nil
+				return Reply{Text: e.Result, SessionID: e.SessionID, Last: last}, nil
 			}
 		}
 		if err != nil {

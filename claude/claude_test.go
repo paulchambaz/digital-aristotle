@@ -13,12 +13,14 @@ func TestParse(t *testing.T) {
 	ok := `{"type":"system","subtype":"init"}
 ` + delta("thinking_delta", "hmm") + delta("text_delta", "je cherche") +
 		`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use"}}}
-` + delta("input_json_delta", "ls") + delta("text_delta", "sal") + delta("text_delta", "ve") + `{"type":"assistant","message":{}}
+` + delta("input_json_delta", "ls") + delta("text_delta", "sal") + delta("text_delta", "ve") + `{"type":"assistant","uuid":"u1","message":{}}
+{"type":"assistant","uuid":"sub","parent_tool_use_id":"t1","message":{}}
+{"type":"assistant","uuid":"u2","message":{}}
 {"type":"result","subtype":"success","result":"salve","session_id":"abc"}
 `
 	var seen []string
 	got, err := parse(strings.NewReader(ok), func(s string) { seen = append(seen, s) })
-	if err != nil || got != (Reply{Text: "salve", SessionID: "abc"}) {
+	if err != nil || got != (Reply{Text: "salve", SessionID: "abc", Last: "u2"}) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	if want := []string{"je cherche", "", "sal", "salve"}; !slices.Equal(seen, want) {
@@ -77,5 +79,15 @@ func TestImages(t *testing.T) {
 	}
 	if plain, _ := (Request{Prompt: "ave"}).input(); plain != "ave" {
 		t.Fatal(plain)
+	}
+}
+
+func TestResumeAt(t *testing.T) {
+	args := strings.Join((Client{}).args(Request{SessionID: "s", ResumeAt: "u"}), " ")
+	if !strings.Contains(args, "--resume s --resume-session-at u") {
+		t.Fatal(args)
+	}
+	if strings.Contains(strings.Join((Client{}).args(Request{ResumeAt: "u"}), " "), "resume") {
+		t.Fatal("a point to go back to without a session")
 	}
 }

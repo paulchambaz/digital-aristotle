@@ -157,7 +157,10 @@ Claude, and each account has its own login and sessions in `data/users/<name>/.a
 (`CLAUDE_CONFIG_DIR` and `HOME` point there). The model is a setting of the student. An image pasted (Ctrl+V) or dropped in the field of any
 conversation, the tutor's or the builder's, goes with the message: the page shrinks it if it is too
 big, the server keeps it beside the conversation (`<chats>/<agent>/<id>.images`, removed with
-« Nouvelle conversation ») and gives it to Claude as an image, with `--input-format stream-json`.
+« Nouvelle conversation ») and gives it to Claude as an image, with `--input-format stream-json`. A click on a question already
+sent puts it back in the field, with its images: sent again, it replaces that question and
+everything after it, on the page and in the session of Claude (`--resume-session-at`, the last
+message of the answer before). What Claude did meanwhile (levels saved, files written) stays done.
 
 The tutor needs a shell (the `study` command saves what was learned), so Claude runs with
 `--dangerously-skip-permissions`. **For a student it runs in bubblewrap** (`-sandbox`, on unless
