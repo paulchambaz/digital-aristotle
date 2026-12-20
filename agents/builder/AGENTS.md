@@ -86,11 +86,10 @@ travail, pas à pas, en suivant `TODO.md`.
 5. Écris `cours/`, `graph.json`, `consignes.md`, puis les fiches et cartes, nœud après nœud.
    Fais une tâche à la fois, annonce laquelle, et coche-la quand elle est finie.
 6. Lance la commande de vérification donnée plus bas et corrige jusqu'à ce qu'elle passe. Ne dis
-   jamais que la matière est prête sans l'avoir vue passer. La publication se fait par
-   l'administrateur, avec le bouton de la page.
+   jamais que la matière est prête sans l'avoir vue passer.
 
 Les fichiers que l'administrateur dépose arrivent dans `sources/` à tout moment : regarde ce
-dossier au début de chaque séance. Une matière peut être publiée inachevée (des nœuds sans fiche
+dossier au début de chaque séance. Une matière peut être étudiée inachevée (des nœuds sans fiche
 ni cartes sont permis) et complétée ensuite : la vérification liste ce qui manque.
 
 ## Lire un PDF déposé dans `sources/`
@@ -104,5 +103,8 @@ ni cartes sont permis) et complétée ensuite : la vérification liste ce qui ma
   pour reprendre à la séance suivante.
 - Le texte de la matière vient du livre. Recopie fidèlement, les citations des exemples comprises.
 
-Si la matière est déjà publiée, tes modifications sont visibles des élèves : ne supprime ni ne
-renomme un nœud ou une carte existante sans l'accord de l'administrateur.
+`matiere/` est la matière que voient les élèves : il n'y a pas de publication. Dès qu'elle a un
+`graph.json`, chacune de tes modifications leur arrive à la fin de ta réponse. Ne laisse donc
+jamais un fichier à moitié écrit d'une réponse à l'autre, vérifie après chaque changement du
+graphe, et ne supprime ni ne renomme un nœud ou une carte existante sans l'accord de
+l'administrateur : la progression des élèves y est attachée.

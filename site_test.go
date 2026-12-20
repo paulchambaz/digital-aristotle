@@ -195,19 +195,19 @@ func TestBuilder(t *testing.T) {
 		t.Fatal(err)
 	}
 	admin.do("POST", "/signup", signup("paul", code), 200)
-	if err := s.builder.Create("grec", "Grec ancien"); err != nil {
+	if err := s.builder.Create("grec", "Grec ancien", false); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.builder.Create("latin", "Latin"); err == nil {
+	if err := s.builder.Create("latin", "Latin", false); err == nil {
 		t.Fatal("replaces a course")
 	}
-	admin.do("GET", "/admin/courses", nil, 200, "en préparation")
-	admin.do("GET", "/admin/courses/grec", nil, 200, `ws-connect="/admin/chat/builder/grec/ws"`)
-	admin.do("GET", "/admin/courses/grec?check", nil, 200, "graph.json")
-	admin.do("POST", "/admin/courses/grec/publish", url.Values{}, 200, "graph.json")
+	admin.do("GET", "/admin/courses", nil, 200, "pas encore de leçons")
+	admin.do("GET", "/admin/courses/grec", nil, 200, `ws-connect="/admin/chat/builder/grec/ws"`, "Vérification")
+	// The check is there from the start; a course without a graph is not seen.
+	admin.do("GET", "/admin/courses/grec/check", nil, 200, "graph.json")
 	admin.do("GET", "/c/grec/", nil, 404)
 
-	// What Claude would write.
+	// What Claude would write: it is the course itself, with no publication.
 	matiere := filepath.Join(data, "building", "grec", "matiere")
 	for file, text := range map[string]string{
 		"goals.json":        `{"goals":[{"title":"G0","detail":"d","theme":"T0","measure":"lessons","target":1},{"title":"G1","detail":"d","theme":"T1","measure":"lessons","target":2},{"title":"G2","detail":"d","theme":"T2","measure":"lessons","target":3},{"title":"G3","detail":"d","theme":"T0","measure":"lessons","target":4},{"title":"G4","detail":"d","theme":"T1","measure":"lessons","target":5},{"title":"G5","detail":"d","theme":"T2","measure":"lessons","target":6},{"title":"G6","detail":"d","theme":"T0","measure":"lessons","target":7},{"title":"G7","detail":"d","theme":"T1","measure":"lessons","target":8},{"title":"G8","detail":"d","theme":"T2","measure":"lessons","target":9},{"title":"G9","detail":"d","theme":"T0","measure":"lessons","target":10}]}`,
@@ -219,15 +219,18 @@ func TestBuilder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	admin.do("GET", "/admin/courses/grec?check", nil, 200, "La vérification passe")
-	admin.do("POST", "/admin/courses/grec/publish", url.Values{}, 200, `href="/c/grec/"`)
+	admin.do("GET", "/admin/courses/grec/check", nil, 200, "Tout est bon")
+	admin.do("GET", "/admin/courses/grec", nil, 200, `href="/c/grec/"`)
 	admin.do("GET", "/", nil, 200, "Grec ancien", "Latin")
 	admin.do("GET", "/c/grec/progress/alphabet", nil, 200, "L&#39;alphabet")
 	admin.do("GET", "/c/grec/progress/alphabet/sheet", nil, 200, "Alpha")
-	// The link leads to the published course: a second publication reads it again.
-	if err := s.builder.Publish(t.Context(), "grec"); err != nil {
+	// Claude changes the course: once it has answered, the site reads it again.
+	graph := `{"nodes":[{"id":"alphabet","title":"Les lettres","source":"01#Alphabet"}]}`
+	if err := os.WriteFile(filepath.Join(matiere, "graph.json"), []byte(graph), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	s.forget("grec")
+	admin.do("GET", "/c/grec/progress/alphabet", nil, 200, "Les lettres")
 	// An existing course gets a place to be completed.
 	admin.do("GET", "/admin/courses/latin", nil, 200, "builder/latin/ws")
 }

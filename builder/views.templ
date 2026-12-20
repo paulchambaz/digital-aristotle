@@ -26,10 +26,10 @@ templ listPage(courses []entry, reason string) {
 					<a class="row" href={ templ.SafeURL("/admin/courses/" + c.Name) }>
 						<span>{ c.Name }</span>
 						<span class="text-ink-3">
-							if c.Published {
-								publiée
+							if c.Visible {
+								visible des élèves
 							} else {
-								en préparation
+								pas encore de leçons
 							}
 						</span>
 					</a>
@@ -49,6 +49,10 @@ templ listPage(courses []entry, reason string) {
 				<span class="text-sm text-ink-2">Titre</span>
 				<input class="input" name="title" required/>
 			</label>
+			<label class="check">
+				<input type="checkbox" name="open" value="1" checked/>
+				Ouvrir à tous les comptes
+			</label>
 			@button.Button(button.Props{Type: button.TypeSubmit, Class: "self-start"}) {
 				Créer
 			}
@@ -56,7 +60,7 @@ templ listPage(courses []entry, reason string) {
 	}
 }
 
-templ coursePage(name string, published bool, report *Report, todo []Item, files []file, chat templ.Component) {
+templ coursePage(name string, visible bool, todo []Item, files []file, chat templ.Component) {
 	@web.Layout(name) {
 		@web.TopNav()
 		<main id="contenu" class="page wide">
@@ -65,84 +69,81 @@ templ coursePage(name string, published bool, report *Report, todo []Item, files
 				Toutes les matières
 			</a>
 			<header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-3">
+				<div class="flex flex-col gap-1">
 					<h1 class="title">{ name }</h1>
-					if published {
-						<span class="chip ok">publiée</span>
-					} else {
-						<span class="chip gold">en préparation</span>
-					}
+					<p class="text-sm text-ink-2">
+						if visible {
+							Les élèves voient chaque modification dès que Claude a fini de répondre.
+						} else {
+							Les élèves la verront dès que Claude aura écrit ses leçons (graph.json).
+						}
+					</p>
 				</div>
-				<nav class="flex flex-wrap items-center gap-2" aria-label="Actions de la matière">
-					<a class="ghost" href={ templ.SafeURL("/admin/courses/" + name + "?check#rapport") } title="Contrôle le graphe, les fiches et les paquets de cartes">Vérifier la matière</a>
-					if published {
-						<a class="ghost" href={ templ.SafeURL("/c/" + name + "/") }>Ouvrir côté élève</a>
-						<a class="ghost" href="/admin">Donner l'accès</a>
-					}
-				</nav>
+				if visible {
+					<a class="ghost" href={ templ.SafeURL("/c/" + name + "/") }>Voir la matière</a>
+				}
 			</header>
-			if published {
-				<p class="mb-6 rounded-2xl px-4 py-3 text-sm font-semibold" style="background:color-mix(in srgb, var(--gold) 16%, transparent)" role="note">Les élèves voient tout de suite ce que Claude modifie ici.</p>
-			}
-			if report != nil {
-				@reportCard(name, published, report)
-			}
 			<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 				<div class="min-w-0">
 					@chat
 				</div>
-				@side(name, todo, files, "", "")
+				<div class="flex flex-col gap-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+					@checkCard(name, nil)
+					@side(name, todo, files, "", "")
+				</div>
 			</div>
 		</main>
 	}
 }
 
-templ reportCard(name string, published bool, report *Report) {
-	<section id="rapport" class="card mb-6 flex flex-col gap-3" tabindex="-1">
-		if len(report.Problems) > 0 {
-			<div class="flex flex-wrap items-center gap-3">
-				<span class="chip no">
+// checkCard says what the course holds and what is wrong in it; nil before the first check.
+templ checkCard(name string, report *Report) {
+	{{ action := "/admin/courses/" + name + "/check" }}
+	<section id="verification" class="card flex flex-col gap-3">
+		<div class="flex items-center justify-between gap-3">
+			<h2 class="text-lg font-extrabold">Vérification</h2>
+			<a class="ghost !px-3 !py-1.5" href={ templ.SafeURL(action) } hx-get={ action } hx-target="#verification" hx-swap="outerHTML" hx-indicator="#verification" title="Contrôle le graphe, les fiches, les paquets de cartes et les exercices">
+				if report == nil {
+					Vérifier
+				} else {
+					Revérifier
+				}
+			</a>
+		</div>
+		if report == nil {
+			<p class="text-sm text-ink-2">Contrôle tout ce que contient la matière, à tout moment.</p>
+		} else {
+			<p class="text-sm text-ink-2">
+				{ strconv.Itoa(report.Nodes) } leçons, { strconv.Itoa(report.Sheets) } fiches, { strconv.Itoa(report.Decks) } paquets de cartes
+				if report.Exercises > 0 {
+					, { strconv.Itoa(report.Exercises) } exercices
+				}
+			</p>
+			if len(report.Problems) == 0 {
+				<span class="chip ok self-start">Tout est bon</span>
+			} else {
+				<span class="chip no self-start">
 					{ strconv.Itoa(len(report.Problems)) }
 					if len(report.Problems) > 1 {
-						problèmes à corriger
+						problèmes
 					} else {
-						problème à corriger
+						problème
 					}
 				</span>
-				<span class="text-sm text-ink-2">{ report.Title }, { strconv.Itoa(report.Nodes) } leçons</span>
-			</div>
-			<ul class="list-disc pl-6 whitespace-pre-wrap text-destructive" role="alert">
-				for _, p := range report.Problems {
-					<li>{ p }</li>
-				}
-			</ul>
-		} else {
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-col gap-1.5">
-					<span class="chip ok self-start">Vérification réussie</span>
-					<p class="text-sm text-ink-2">{ report.Title }, { strconv.Itoa(report.Nodes) } leçons, { strconv.Itoa(report.Sheets) } fiches, { strconv.Itoa(report.Decks) } paquets de cartes</p>
-				</div>
-				<form class="flex flex-col items-end gap-2" method="post" action={ templ.SafeURL("/admin/courses/" + name + "/publish") }>
-					if !published {
-						<label class="check">
-							<input type="checkbox" name="open" value="1" checked/>
-							Ouvrir à tous les comptes
-						</label>
+				<ul class="flex max-h-72 list-disc flex-col gap-1 overflow-y-auto pl-5 text-sm whitespace-pre-wrap text-destructive" role="alert">
+					for _, p := range report.Problems {
+						<li>{ p }</li>
 					}
-					<button type="submit" class="cta !px-6 !py-3 !text-sm border-[2.5px] border-transparent">
-						if published {
-							Mettre à jour pour les élèves
-						} else {
-							Publier
-						}
-					</button>
-				</form>
-			</div>
+				</ul>
+			}
+			if report.Unverified {
+				<p class="text-sm text-ink-2">Exercices non vérifiés : pas de Python avec sympy sur ce serveur.</p>
+			}
 			if len(report.NoSheet) > 0 {
-				<p class="text-sm text-ink-2">Pas de fiche pour { strings.Join(report.NoSheet, ", ") }</p>
+				<p class="text-sm text-ink-2">Sans fiche : { strings.Join(report.NoSheet, ", ") }</p>
 			}
 			if len(report.NoDeck) > 0 {
-				<p class="text-sm text-ink-2">Pas de paquet de cartes pour { strings.Join(report.NoDeck, ", ") }</p>
+				<p class="text-sm text-ink-2">Sans cartes : { strings.Join(report.NoDeck, ", ") }</p>
 			}
 		}
 	</section>
@@ -151,7 +152,7 @@ templ reportCard(name string, published bool, report *Report) {
 // side is what stands beside the conversation. It refreshes itself when Claude has answered,
 // since Claude keeps the list and reads the files.
 templ side(name string, items []Item, files []file, todoErr, filesErr string) {
-	<div id="side" class="flex flex-col gap-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto" hx-get={ "/admin/courses/" + name + "/side" } hx-trigger="chat-done from:body" hx-swap="outerHTML">
+	<div id="side" class="flex flex-col gap-6" hx-get={ "/admin/courses/" + name + "/side" } hx-trigger="chat-done from:body" hx-swap="outerHTML">
 		@todoList(name, items, todoErr)
 		@sourcesBox(name, files, filesErr)
 	</div>

@@ -105,7 +105,7 @@ func newSite(c config) (*site, error) {
 	}
 	s.builder, err = builder.New(builder.Config{Claude: signedIn{s}, Courses: c.courses,
 		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
-		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Published: s.forget,
+		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Changed: s.forget,
 		Verify: s.verifier, Lean: c.lean, Data: c.data,
 		OpenToAll: s.accounts.Store.OpenToAll})
 	return s, err
@@ -267,14 +267,19 @@ func (s *site) forgetUser(user, course string) {
 	delete(s.spaces, user+"/"+course)
 }
 
-// forget drops the spaces of a course that changed, to read it again. They are
-// not closed: requests and Claude may still be using them.
+// retire is how long a space that was replaced stays open: requests and Claude, whose turn lasts
+// ten minutes at most, may still be using it.
+const retire = 15 * time.Minute
+
+// forget drops the spaces of a course that changed, to read it again, and closes them once
+// nothing can be using them any more. The builder calls it each time Claude changed the course.
 func (s *site) forget(course string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for key := range s.spaces {
+	for key, sp := range s.spaces {
 		if strings.HasSuffix(key, "/"+course) {
 			delete(s.spaces, key)
+			time.AfterFunc(retire, sp.close)
 		}
 	}
 }
@@ -540,7 +545,7 @@ func inviteCommand(args []string, out io.Writer) error {
 	return errors.Join(err, store.Close())
 }
 
-// courseCommand checks a course, as the builder does before publishing it.
+// courseCommand checks a course, as the builder page does.
 func courseCommand(args []string, out io.Writer) error {
 	const usage = "usage: digital-aristotle course check [-typst typst] [-python python] <dir>"
 	flags := flag.NewFlagSet("course check", flag.ContinueOnError)

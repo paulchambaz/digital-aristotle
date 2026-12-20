@@ -1,9 +1,11 @@
-// Package builder is where an admin makes a course with Claude: a conversation
-// that writes it, a check, and its publication.
+// Package builder is where an admin makes a course with Claude: a conversation that writes it
+// straight into the courses, where the students see it, and a check of what it holds.
 package builder
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,6 +20,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/a-h/templ"
 
@@ -34,8 +37,8 @@ const maxUpload = 100 << 20
 // Config is what a Service needs.
 type Config struct {
 	Claude       chat.Asker
-	Courses      string // directory of the published courses
-	Dir          string // one working directory per course: TODO.md, sources/, matiere/
+	Courses      string // directory of the courses, where Claude writes
+	Dir          string // one working directory per course: TODO.md, sources/, matiere (a link to the course)
 	Chats        string // conversations
 	Instructions string
 	Template     []byte // typ/template.typ of a new course
@@ -45,8 +48,8 @@ type Config struct {
 	// Lean, if set, is the Lean project with Mathlib, shared by every course, in the data of the
 	// site (Data): the builder installs it there once, then proves statements with it.
 	Lean, Data string
-	// Published, if set, is called when a course appears or changes.
-	Published func(course string)
+	// Changed, if set, is called when the files of a course changed, for the site to read it again.
+	Changed func(course string)
 	// OpenToAll, if set, gives every student access to a course.
 	OpenToAll func(course string) error
 }
@@ -55,6 +58,9 @@ type Config struct {
 type Service struct {
 	Config
 	chats *chat.Service
+
+	mu    sync.Mutex
+	marks map[string]string // course: what its files looked like when last read, see fingerprint
 }
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -68,7 +74,10 @@ func New(c Config) (*Service, error) {
 	if err := os.MkdirAll(c.Dir, 0o700); err != nil {
 		return nil, err
 	}
-	s := &Service{Config: c}
+	s := &Service{Config: c, marks: map[string]string{}}
+	if err := s.migrate(); err != nil {
+		return nil, err
+	}
 	s.chats, err = chat.New(c.Claude, c.Chats, "/admin/chat", chat.Agent{
 		Name:  agentName,
 		Title: "Claude",
@@ -85,19 +94,29 @@ func New(c Config) (*Service, error) {
 		},
 		Workdir: s.workdir,
 		System:  s.system,
+		// What Claude wrote reaches the students as soon as it has answered.
+		After: func(_ context.Context, name string) (templ.Component, error) {
+			s.touched(name)
+			return nil, nil
+		},
 	})
 	return s, err
 }
 
 func valid(name string) bool { return len(name) <= 32 && validName.MatchString(name) }
 
-func (s *Service) published(name string) bool {
-	_, err := os.Stat(filepath.Join(s.Courses, name))
+func (s *Service) exists(name string) bool {
+	st, err := os.Stat(filepath.Join(s.Courses, name))
+	return err == nil && st.IsDir()
+}
+
+// visible tells whether the students can see the course: it has a graph.
+func (s *Service) visible(name string) bool {
+	_, err := os.Stat(filepath.Join(s.Courses, name, "graph.json"))
 	return err == nil
 }
 
-// workdir is where Claude works on a course. Its path never changes, so that the
-// conversation can be resumed: once published, matiere is a link to the course.
+// workdir is where Claude works on a course; matiere in it is a link to the course itself.
 func (s *Service) workdir(name string) (string, error) {
 	if !valid(name) {
 		return "", fmt.Errorf("builder: bad course name %q", name)
@@ -107,7 +126,7 @@ func (s *Service) workdir(name string) (string, error) {
 	if _, err := os.Lstat(matiere); err == nil {
 		return dir, nil
 	}
-	if !s.published(name) {
+	if !s.exists(name) {
 		return "", fmt.Errorf("builder: unknown course %q", name)
 	}
 	// A course made outside the site.
@@ -121,10 +140,80 @@ func (s *Service) workdir(name string) (string, error) {
 	return dir, os.Symlink(target, matiere)
 }
 
+// migrate moves into the courses the ones that were written apart until published, as was done
+// before: matiere becomes a link to the course. Their access is left as it was.
+func (s *Service) migrate() error {
+	entries, err := os.ReadDir(s.Dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		name := e.Name()
+		matiere := filepath.Join(s.Dir, name, "matiere")
+		st, err := os.Lstat(matiere)
+		if !valid(name) || err != nil || !st.IsDir() {
+			continue
+		}
+		if s.exists(name) {
+			slog.Warn(fmt.Sprintf("builder: %s is both written apart and a course: %s left as it is", name, matiere))
+			continue
+		}
+		if err := os.MkdirAll(s.Courses, 0o755); err != nil {
+			return err
+		}
+		target, err := filepath.Abs(filepath.Join(s.Courses, name))
+		if err != nil {
+			return err
+		}
+		if err := os.Rename(matiere, target); err != nil {
+			// Another file system: copied beside, then renamed, so that the course is never half there.
+			tmp := target + ".copie"
+			if err := errors.Join(os.RemoveAll(tmp), os.CopyFS(tmp, os.DirFS(matiere)), os.Rename(tmp, target)); err != nil {
+				return errors.Join(fmt.Errorf("builder: moving %s: %w", name, err), os.RemoveAll(tmp))
+			}
+			if err := os.RemoveAll(matiere); err != nil {
+				return err
+			}
+		}
+		if err := os.Symlink(target, matiere); err != nil {
+			return err
+		}
+		slog.Info(fmt.Sprintf("builder: %s moved to %s", name, target))
+	}
+	return nil
+}
+
+// fingerprint sums up the files of a course: their names, sizes and times.
+func (s *Service) fingerprint(name string) string {
+	h := sha256.New()
+	_ = filepath.WalkDir(filepath.Join(s.Courses, name), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			fmt.Fprintf(h, "%s %d %d\n", path, info.Size(), info.ModTime().UnixNano())
+		}
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// touched tells the site to read a course again, when its files changed since it last did.
+func (s *Service) touched(name string) {
+	mark := s.fingerprint(name)
+	s.mu.Lock()
+	changed := s.marks[name] != mark
+	s.marks[name] = mark
+	s.mu.Unlock()
+	if changed && s.Changed != nil {
+		s.Changed(name)
+	}
+}
+
 func (s *Service) system(name string) (string, error) {
-	state := "pas encore publiée"
-	if s.published(name) {
-		state = "déjà publiée : les élèves la voient"
+	state := "les élèves la verront dès qu'elle aura un graph.json, et chacune de tes modifications ensuite, à la fin de ta réponse"
+	if s.visible(name) {
+		state = "les élèves la voient déjà : chacune de tes modifications leur arrive à la fin de ta réponse"
 	}
 	python := ""
 	if s.Verify.Python != "" {
@@ -147,22 +236,27 @@ func (s *Service) system(name string) (string, error) {
 	return text, nil
 }
 
-// Create starts a course that is not published yet.
-func (s *Service) Create(name, title string) error {
+// Create starts a course, in the courses at once: the students see it once it has a graph. With
+// open, every student may open it.
+func (s *Service) Create(name, title string, open bool) error {
 	switch {
 	case !valid(name):
 		return refuse("le nom : minuscules sans accent, chiffres et tirets, 32 au plus")
 	case strings.TrimSpace(title) == "":
 		return refuse("il faut un titre")
-	case s.published(name):
+	case s.exists(name):
 		return refuse("la matière %s existe déjà", name)
 	}
 	dir := filepath.Join(s.Dir, name)
 	if _, err := os.Lstat(dir); !errors.Is(err, fs.ErrNotExist) {
-		return errors.Join(refuse("la matière %s est déjà en préparation", name), err)
+		return errors.Join(refuse("la matière %s existe déjà", name), err)
 	}
-	for _, d := range []string{"sources", "matiere/typ", "matiere/cours", "matiere/decks"} {
-		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
+	course, err := filepath.Abs(filepath.Join(s.Courses, name))
+	if err != nil {
+		return err
+	}
+	for _, d := range []string{filepath.Join(dir, "sources"), filepath.Join(course, "typ"), filepath.Join(course, "cours"), filepath.Join(course, "decks")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err
 		}
 	}
@@ -172,18 +266,24 @@ func (s *Service) Create(name, title string) error {
 	}
 	info := fmt.Sprintf("{\n \"title\": %s\n}\n", quoted)
 	for file, content := range map[string][]byte{
-		"TODO.md":                  []byte(defaultTodo),
-		"matiere/course.json":      []byte(info),
-		"matiere/typ/template.typ": s.Template,
+		filepath.Join(dir, "TODO.md"):             []byte(defaultTodo),
+		filepath.Join(course, "course.json"):      []byte(info),
+		filepath.Join(course, "typ/template.typ"): s.Template,
 	} {
-		if err := os.WriteFile(filepath.Join(dir, file), content, 0o600); err != nil {
+		if err := os.WriteFile(file, content, 0o644); err != nil {
 			return err
 		}
+	}
+	if err := os.Symlink(course, filepath.Join(dir, "matiere")); err != nil {
+		return err
+	}
+	if open && s.OpenToAll != nil {
+		return s.OpenToAll(name)
 	}
 	return nil
 }
 
-// AddSources stores uploaded files in the sources of a course, published or not.
+// AddSources stores uploaded files in the sources of a course.
 func (s *Service) AddSources(name string, files []*multipart.FileHeader) error {
 	dir, err := s.workdir(name)
 	if err != nil {
@@ -238,55 +338,6 @@ func (s *Service) Check(ctx context.Context, name string) (Report, error) {
 	return CheckWith(ctx, matiere, s.Typst, s.Verify), ctx.Err()
 }
 
-// Publish makes a checked course available. A course already published is only
-// read again; none is ever replaced.
-func (s *Service) Publish(ctx context.Context, name string) error {
-	report, err := s.Check(ctx, name)
-	if err != nil {
-		return err
-	}
-	if len(report.Problems) > 0 {
-		return refuse("la vérification ne passe pas")
-	}
-	matiere := filepath.Join(s.Dir, name, "matiere")
-	st, err := os.Lstat(matiere)
-	if err != nil {
-		return err
-	}
-	if st.Mode()&fs.ModeSymlink == 0 {
-		if s.published(name) {
-			return refuse("la matière %s existe déjà", name)
-		}
-		target, err := filepath.Abs(filepath.Join(s.Courses, name))
-		if err != nil {
-			return err
-		}
-		// Copied beside, then renamed: the course is never half there. CopyFS refuses symbolic
-		// links out of the tree and never overwrites.
-		tmp := target + ".publication"
-		if err := os.RemoveAll(tmp); err != nil {
-			return err
-		}
-		if err := os.CopyFS(tmp, os.DirFS(matiere)); err != nil {
-			return errors.Join(err, os.RemoveAll(tmp))
-		}
-		if err := os.Rename(tmp, target); err != nil {
-			return errors.Join(err, os.RemoveAll(tmp))
-		}
-		undo := func(err error) error { return errors.Join(err, os.RemoveAll(target)) }
-		if err := os.Rename(matiere, matiere+".avant-publication"); err != nil {
-			return undo(err)
-		}
-		if err := os.Symlink(target, matiere); err != nil {
-			return undo(errors.Join(err, os.Rename(matiere+".avant-publication", matiere)))
-		}
-	}
-	if s.Published != nil {
-		s.Published(name)
-	}
-	return nil
-}
-
 // file is one source kept for Claude to read.
 type file struct {
 	Name string
@@ -325,26 +376,23 @@ func (s *Service) sources(name string) []file {
 }
 
 type entry struct {
-	Name      string
-	Published bool
+	Name    string
+	Visible bool
 }
 
-// list is every course, published or being written.
+// list is every course.
 func (s *Service) list() ([]entry, error) {
+	files, err := os.ReadDir(s.Courses)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil // nothing there yet
+	}
+	if err != nil {
+		return nil, err
+	}
 	var out []entry
-	for _, dir := range []string{s.Courses, s.Dir} {
-		files, err := os.ReadDir(dir)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue // nothing there yet
-		}
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			name := f.Name()
-			if f.IsDir() && valid(name) && !slices.ContainsFunc(out, func(e entry) bool { return e.Name == name }) {
-				out = append(out, entry{name, s.published(name)})
-			}
+	for _, f := range files {
+		if name := f.Name(); f.IsDir() && valid(name) {
+			out = append(out, entry{name, s.visible(name)})
 		}
 	}
 	slices.SortFunc(out, func(a, b entry) int { return strings.Compare(a.Name, b.Name) })
@@ -383,7 +431,7 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 	}))
 	mux.HandleFunc("POST /admin/courses", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
 		name := r.PostFormValue("name")
-		err := s.Create(name, r.PostFormValue("title"))
+		err := s.Create(name, r.PostFormValue("title"), r.PostFormValue("open") != "")
 		switch {
 		case errors.Is(err, ErrRefused):
 			listing(w, r, strings.TrimPrefix(err.Error(), "refused: "))
@@ -399,21 +447,26 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 			http.NotFound(w, r)
 			return
 		}
-		var report *Report
-		if r.URL.Query().Has("check") {
-			got, err := s.Check(r.Context(), name)
-			if err != nil {
-				fail(w, r, err)
-				return
-			}
-			report = &got
-		}
 		todo, err := s.Todo(name)
 		if err != nil {
 			fail(w, r, err)
 			return
 		}
-		render(w, r, http.StatusOK, coursePage(name, s.published(name), report, todo, s.sources(name), s.chats.Widget(agentName, name)))
+		render(w, r, http.StatusOK, coursePage(name, s.visible(name), todo, s.sources(name), s.chats.Widget(agentName, name)))
+	}))
+	// The check, at any time: it says what the course holds and what is wrong in it.
+	mux.HandleFunc("GET /admin/courses/{name}/check", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
+		name := r.PathValue("name")
+		if _, err := s.workdir(name); err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		report, err := s.Check(r.Context(), name)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		render(w, r, http.StatusOK, checkCard(name, &report))
 	}))
 	// The side column is drawn again whole: by the page after Claude answered, and with a reason
 	// when the admin was refused.
@@ -487,22 +540,6 @@ func (s *Service) Mount(mux *http.ServeMux, accounts *account.Web) {
 			problem = reason(err)
 		}
 		render(w, r, http.StatusOK, todoList(name, todo, problem))
-	}))
-	mux.HandleFunc("POST /admin/courses/{name}/publish", accounts.Admin(func(w http.ResponseWriter, r *http.Request, _ account.User) {
-		name := r.PathValue("name")
-		first := !s.published(name)
-		err := s.Publish(r.Context(), name)
-		if err == nil && first && r.PostFormValue("open") != "" && s.OpenToAll != nil {
-			err = s.OpenToAll(name)
-		}
-		switch {
-		case errors.Is(err, ErrRefused):
-			http.Redirect(w, r, "/admin/courses/"+name+"?check", http.StatusSeeOther)
-		case err != nil:
-			fail(w, r, err)
-		default:
-			http.Redirect(w, r, "/admin/courses/"+name, http.StatusSeeOther)
-		}
 	}))
 }
 

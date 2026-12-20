@@ -63,7 +63,7 @@ list. */health* is the one address answered whatever the *Host*.
 	Directory of the accounts and of what they did. Default _data_.
 
 *-courses* _dir_
-	Directory of the courses. Default _courses_. The builder publishes into it.
+	Directory of the courses. Default _courses_. The builder writes into it: what Claude changes there is what the students see.
 
 *-hosts* _names_
 	Accepted *Host* names, comma separated. Default _localhost,127.0.0.1,::1_.
@@ -126,7 +126,7 @@ list. */health* is the one address answered whatever the *Host*.
 	first. Nothing is left half written if the archive is bad.
 
 *course check* [-python _exe_] _dir_
-	Check a course as the builder does before publishing it: the graph, the sources, the cards,
+	Check a course as the builder page does: the graph, the sources, the cards,
 	that every sheet compiles, and the banks of exercises: each one is drawn with several sets of
 	parameters and every draw verified. What passed is kept in _exercices/.verifie_ and not
 	verified again. Exit status 1 lists the problems.
@@ -181,7 +181,7 @@ _users/NAME/.account/_
 	subscription: keep it out of the reach of others, and encrypt your backups.
 
 _building/_, _building-chats/_
-	What administrators are building, and the talks with Claude that wrote it.
+	The to-do lists and sources of the courses built on the site, and the talks with Claude that wrote them.
 
 _verify/_
 	The program checking the mathematics, written at each start.

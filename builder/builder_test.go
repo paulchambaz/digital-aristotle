@@ -34,14 +34,14 @@ func stubTypst(t *testing.T) string {
 func newService(t *testing.T) (*Service, *[]string) {
 	t.Helper()
 	root := t.TempDir()
-	var published []string
+	var changed []string
 	s, err := New(Config{Claude: nobody{}, Courses: filepath.Join(root, "courses"), Dir: filepath.Join(root, "building"),
 		Chats: filepath.Join(root, "chats"), Instructions: "x", Template: []byte("// template\n"),
-		Exe: "/bin/true", Typst: stubTypst(t), Published: func(c string) { published = append(published, c) }})
+		Exe: "/bin/true", Typst: stubTypst(t), Changed: func(c string) { changed = append(changed, c) }})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, &published
+	return s, &changed
 }
 
 // write is what Claude would do in matiere: a graph, a book chapter, a deck.
@@ -71,14 +71,14 @@ func write(t *testing.T, s *Service, name string) {
 func TestCreate(t *testing.T) {
 	s, _ := newService(t)
 	for _, bad := range []string{"", "Italien", "ita lien", "../x", strings.Repeat("a", 33)} {
-		if err := s.Create(bad, "T"); !errors.Is(err, ErrRefused) {
+		if err := s.Create(bad, "T", false); !errors.Is(err, ErrRefused) {
 			t.Errorf("name %q accepted: %v", bad, err)
 		}
 	}
-	if err := s.Create("italien", " "); !errors.Is(err, ErrRefused) {
+	if err := s.Create("italien", " ", false); !errors.Is(err, ErrRefused) {
 		t.Error("no title accepted")
 	}
-	if err := s.Create("italien", "Italien"); err != nil {
+	if err := s.Create("italien", "Italien", false); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"TODO.md", "matiere/course.json", "matiere/typ/template.typ", "sources", "matiere/cours", "matiere/decks"} {
@@ -86,12 +86,15 @@ func TestCreate(t *testing.T) {
 			t.Error("missing", f)
 		}
 	}
-	if err := s.Create("italien", "Italien"); !errors.Is(err, ErrRefused) {
+	// Written in the courses at once, but not seen by the students before it has a graph.
+	if _, err := os.Stat(filepath.Join(s.Courses, "italien", "course.json")); err != nil {
+		t.Error("not in the courses:", err)
+	}
+	if err := s.Create("italien", "Italien", false); !errors.Is(err, ErrRefused) {
 		t.Error("created twice:", err)
 	}
-	// Listed before the courses directory even exists.
 	got, err := s.list()
-	if err != nil || len(got) != 1 || got[0].Name != "italien" || got[0].Published {
+	if err != nil || len(got) != 1 || got[0].Name != "italien" || got[0].Visible {
 		t.Fatal(got, err)
 	}
 }
@@ -118,7 +121,7 @@ func upload(t *testing.T, names ...string) []*multipart.FileHeader {
 
 func TestSources(t *testing.T) {
 	s, _ := newService(t)
-	if err := s.Create("italien", "Italien"); err != nil {
+	if err := s.Create("italien", "Italien", false); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.AddSources("italien", nil); !errors.Is(err, ErrRefused) {
@@ -151,16 +154,21 @@ func TestSources(t *testing.T) {
 	}
 }
 
-func TestCheckAndPublish(t *testing.T) {
-	s, published := newService(t)
-	if err := s.Create("italien", "Italien"); err != nil {
-		t.Fatal(err)
+func TestCheckAndChanges(t *testing.T) {
+	s, changed := newService(t)
+	opened := ""
+	s.OpenToAll = func(c string) error { opened = c; return nil }
+	if err := s.Create("italien", "Italien", true); err != nil || opened != "italien" {
+		t.Fatal("not opened to all:", err, opened)
 	}
-	// Nothing written yet: the graph is missing, nothing is published.
-	if err := s.Publish(t.Context(), "italien"); !errors.Is(err, ErrRefused) {
-		t.Fatal("published an empty course:", err)
+	// Nothing written yet: the graph is missing.
+	if report, _ := s.Check(t.Context(), "italien"); len(report.Problems) == 0 {
+		t.Fatal("an empty course passes")
 	}
 	write(t, s, "italien")
+	if got, _ := s.list(); len(got) != 1 || !got[0].Visible {
+		t.Error("a course with a graph is not seen:", got)
+	}
 	report, err := s.Check(t.Context(), "italien")
 	if err != nil || len(report.Problems) > 0 || report.Nodes != 1 || report.Decks != 1 {
 		t.Fatalf("%+v %v", report, err)
@@ -174,34 +182,44 @@ func TestCheckAndPublish(t *testing.T) {
 	if report, _ := s.Check(t.Context(), "italien"); len(report.Problems) == 0 {
 		t.Fatal("a broken source passes")
 	}
-	if err := s.Publish(t.Context(), "italien"); !errors.Is(err, ErrRefused) || s.published("italien") {
-		t.Fatal("published a broken course:", err)
+	// After each answer of Claude, the course is read again if, and only if, its files changed.
+	s.touched("italien")
+	s.touched("italien")
+	if len(*changed) != 1 || (*changed)[0] != "italien" {
+		t.Fatal("read again:", *changed)
 	}
-	write(t, s, "italien")
-	if err := s.Publish(t.Context(), "italien"); err != nil {
-		t.Fatal(err)
-	}
-	if !s.published("italien") || len(*published) != 1 || (*published)[0] != "italien" {
-		t.Fatal("not published:", *published)
-	}
-	if _, err := os.Stat(filepath.Join(s.Courses, "italien.publication")); err == nil {
-		t.Error("left a half copy beside")
-	}
-	// The draft is now the course itself: a change made by Claude is seen, and read again.
-	if st, err := os.Lstat(filepath.Join(dir, "matiere")); err != nil || st.Mode()&os.ModeSymlink == 0 {
-		t.Error("matiere is not a link to the course:", err)
-	}
-	if err := s.Publish(t.Context(), "italien"); err != nil || len(*published) != 2 {
-		t.Fatal("reading again:", err, *published)
-	}
-	if got, _ := s.list(); len(got) != 1 || !got[0].Published {
-		t.Error(got)
+	os.WriteFile(filepath.Join(dir, "matiere", "decks", "salut.md"), []byte("Bonsoir ?\nBuona**sera**\n"), 0o644)
+	s.touched("italien")
+	if len(*changed) != 2 {
+		t.Fatal("a change is not seen:", *changed)
 	}
 	// A cancelled check says so, and does not pass.
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	if report, _ := s.Check(ctx, "italien"); len(report.Problems) == 0 {
 		t.Error("an interrupted check passed")
+	}
+}
+
+// A course written apart, as before, moves into the courses when the builder starts.
+func TestMigrate(t *testing.T) {
+	root := t.TempDir()
+	old := filepath.Join(root, "building", "italien", "matiere")
+	os.MkdirAll(filepath.Join(old, "cours"), 0o755)
+	os.WriteFile(filepath.Join(old, "course.json"), []byte(`{"title":"Italien"}`), 0o644)
+	s, err := New(Config{Claude: nobody{}, Courses: filepath.Join(root, "courses"), Dir: filepath.Join(root, "building"),
+		Chats: filepath.Join(root, "chats"), Instructions: "x", Exe: "/bin/true", Typst: stubTypst(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Courses, "italien", "course.json")); err != nil {
+		t.Fatal("not moved:", err)
+	}
+	if st, err := os.Lstat(old); err != nil || st.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("matiere is not a link to the course:", err)
+	}
+	if _, err := os.Stat(filepath.Join(old, "course.json")); err != nil {
+		t.Fatal("the link leads nowhere:", err)
 	}
 }
 

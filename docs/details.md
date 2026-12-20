@@ -36,10 +36,14 @@ Claude say for this course), `graph.json`, `cours/`, `decks/`, `typ/`. Its stude
 What one of them does stays in `data/users/<name>/<course>`, written `<data>` below, and its
 pages are under `/c/<course>/`. Only an admin has Claude write decks and sheets.
 
-`/admin/courses` makes a new one: what you want to learn, source files, then a conversation
-with Claude (`agents/builder`) that writes it in `data/building/<name>`. It can be published
-once the check passes (`digital-aristotle course check <dir>`). The conversation can then go
-on to complete it: its edits reach the students at once, press « Mettre à jour » to reload.
+`/admin/courses` makes a new one: a name, a title, whether every account may open it, then a
+conversation with Claude (`agents/builder`) that writes it straight into `<courses>/<name>`
+(`data/building/<name>` keeps its to-do list and sources, and `matiere`, a link to the course).
+There is no publication: the students see the course as soon as it has a `graph.json`, and after
+each answer of Claude that changed its files the site reads it again. The check
+(`digital-aristotle course check <dir>`) can be run from the page at any time; it says what is
+wrong and what is missing, and keeps nothing from being studied. A course written apart before
+this, in `data/building/<name>/matiere`, is moved into the courses at start, its access unchanged.
 
 ## Cards
 

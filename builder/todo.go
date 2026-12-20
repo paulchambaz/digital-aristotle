@@ -9,9 +9,9 @@ import (
 )
 
 // The to-do list of a course is <workdir>/TODO.md, outside matiere so that it is
-// never published. Claude edits it as a file; the admin edits it on the page.
+// never seen by the students. Claude edits it as a file; the admin edits it on the page.
 
-// maintenanceTodo is the list of a course that was already published when it was first opened here.
+// maintenanceTodo is the list of a course that had a graph already when it was first opened here.
 const maintenanceTodo = `# À faire
 
 - [ ] Relire le cours et la vérification, noter ici ce qui manque ou est faux
@@ -36,7 +36,6 @@ const defaultTodo = `# À faire
 - [ ] Langues seulement : le vocabulaire, paquets vocab-NNN et leur sens inverse vocab-NNN-fr
 - [ ] La vérification passe
 - [ ] Essayer un nœud comme un élève : fiche, cartes, tuteur, examen
-- [ ] Publier, puis ouvrir la matière aux comptes qui doivent la voir
 `
 
 // Item is one line of the list.
@@ -62,7 +61,7 @@ func (s *Service) Todo(name string) ([]Item, error) {
 	text, err := os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		text = []byte(defaultTodo)
-		if s.published(name) {
+		if s.visible(name) {
 			text = []byte(maintenanceTodo)
 		}
 		err = os.WriteFile(file, text, 0o600)
