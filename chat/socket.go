@@ -36,16 +36,18 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 	conn.SetReadLimit(1 << 20)
 	// A turn outlives its connection: closing the tab must not lose the answer.
 	ctx := context.WithoutCancel(r.Context())
-	send := func(fragment templ.Component) {
+	// What a turn shows goes to every page open on the conversation.
+	send := func(fragment templ.Component) { c.pages.send(ctx, fragment) }
+	if now := c.current(true); now != nil {
+		// Opened while Claude works: the turn as it stands, before what follows.
 		var buf bytes.Buffer
-		if err := fragment.Render(ctx, &buf); err != nil {
-			slog.Warn("failure", "err", err)
-			return
+		if err := now.Render(ctx, &buf); err == nil {
+			write, cancel := context.WithTimeout(ctx, 10*time.Second)
+			_ = conn.Write(write, websocket.MessageText, buf.Bytes())
+			cancel()
 		}
-		write, cancel := context.WithTimeout(ctx, 10*time.Second)
-		defer cancel()
-		_ = conn.Write(write, websocket.MessageText, buf.Bytes()) // the client may be gone
 	}
+	c.pages.add(conn)
 	// The page shows each question as soon as it arrives; the turns are taken one after the other.
 	turns := make(chan func(), 32)
 	finished := make(chan struct{})
@@ -59,6 +61,7 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		close(turns)
 		<-finished
 	}()
+	defer c.pages.remove(conn)
 	base := web.URL(r.Context(), s.prefix+"/"+c.agent.Name+"/"+c.id)
 	later := func(prompt string, hidden bool, images []string, rewind string) {
 		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -86,13 +89,21 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 		}
 		shown := question
 		shown.Base = base
+		shown.Queued = c.pending.Add(1) > 1 && c.agent.Trace
 		send(turn(c.dom, shown, id, c.agent.speaker(), hidden))
-		turns <- func() { s.ask(ctx, c, question, hidden, rewind, id, send) }
+		turns <- func() {
+			defer c.pending.Add(-1)
+			s.ask(ctx, c, question, hidden, rewind, id, send)
+		}
 	}
 	compactLater := func() {
 		id := c.dom + "-answer-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+		c.pending.Add(1)
 		send(turn(c.dom, message{}, id, c.agent.speaker(), true))
-		turns <- func() { s.compactTurn(ctx, c, id, send) }
+		turns <- func() {
+			defer c.pending.Add(-1)
+			s.compactTurn(ctx, c, id, send)
+		}
 	}
 	for {
 		_, data, err := conn.Read(r.Context())
@@ -105,8 +116,13 @@ func (s *Service) socket(w http.ResponseWriter, r *http.Request) {
 			Compact string `json:"compact"`
 			Images  string `json:"images"` // names of pasted pictures, separated by commas
 			Rewind  string `json:"rewind"` // the question this one replaces, and what came after it
+			Stop    string `json:"stop"`   // stop the turn going on
 		}
 		if json.Unmarshal(data, &form) != nil {
+			continue
+		}
+		if form.Stop != "" {
+			c.stop()
 			continue
 		}
 		if form.Start != "" {
@@ -136,7 +152,11 @@ const cannotRewind = "Ce message ne peut plus être modifié : commence une nouv
 func (s *Service) ask(ctx context.Context, c *conversation, question message, hidden bool, rewind, id string, send func(templ.Component)) {
 	c.turn.Lock()
 	defer c.turn.Unlock()
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	timeout := c.agent.Timeout
+	if timeout == 0 {
+		timeout = 10 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	prompt := question.Text
 
@@ -191,7 +211,46 @@ func (s *Service) ask(ctx context.Context, c *conversation, question message, hi
 	began := time.Now()
 	var reaction string // sent to the page as soon as the answer shows
 	tagged := len(c.agent.Anims) > 0
-	reply, err := s.claude.Ask(ctx, claude.Request{Prompt: sent, SessionID: session, ResumeAt: resumeAt, Dir: dir, System: system, Images: pictures}, func(text string) {
+	req := claude.Request{Prompt: sent, SessionID: session, ResumeAt: resumeAt, Dir: dir, System: system, Images: pictures}
+	var l *live // what Claude does, shown as it does it
+	if c.agent.Trace {
+		l = &live{answer: id, dir: dir, calls: map[string]*node{}, cancel: cancel}
+		c.mu.Lock()
+		c.live = l
+		c.mu.Unlock()
+		defer func() {
+			c.mu.Lock()
+			c.live = nil
+			c.mu.Unlock()
+			send(stopSlot(c.dom, c.pending.Load() > 1, true))
+		}()
+		if !hidden {
+			send(dequeued(c.dom, question.ID))
+		}
+		send(stopSlot(c.dom, true, true))
+		send(liveAnswer(id, dir, c.agent.speaker(), nil, "", true))
+		req.Visible = true
+		req.Trace = func(step claude.Step) {
+			c.mu.Lock()
+			fragment := l.add(step)
+			c.mu.Unlock()
+			if fragment != nil {
+				send(fragment)
+			}
+		}
+	}
+	reply, err := s.claude.Ask(ctx, req, func(text string) {
+		if l != nil {
+			c.mu.Lock()
+			l.text = text
+			c.mu.Unlock()
+			if text != "" && time.Since(last) < refresh {
+				return
+			}
+			last = time.Now()
+			send(liveText(id, text))
+			return
+		}
 		if tagged {
 			name, rest, pending := splitAnim(text)
 			if pending {
@@ -210,11 +269,23 @@ func (s *Service) ask(ctx context.Context, c *conversation, question message, hi
 		last = time.Now()
 		send(update(id, view(message{Role: roleAssistant, Text: text}), true))
 	})
-	if err != nil {
+	var steps []claude.Step
+	stopped := false
+	if l != nil {
+		c.mu.Lock()
+		steps, stopped = l.steps, l.stopped
+		c.mu.Unlock()
+	}
+	if err != nil && len(steps) == 0 && !stopped {
 		fail(err)
 		return
 	}
+	// A traced turn cut short keeps what it did: it is in the session of Claude too.
 	answer := message{Role: roleAssistant, Text: reply.Text, Mark: reply.Last, Session: reply.SessionID}
+	if l != nil {
+		answer.Steps, answer.Stopped, answer.Dir = steps, stopped, dir
+		answer.Stats = &stats{Seconds: time.Since(began).Seconds(), Cost: reply.Cost, Turns: reply.Turns, Tokens: reply.Tokens}
+	}
 	if tagged {
 		name, rest, _ := splitAnim(reply.Text)
 		answer.Text, answer.Anim = rest, c.agent.known(name)
@@ -227,9 +298,15 @@ func (s *Service) ask(ctx context.Context, c *conversation, question message, hi
 		}
 	}
 	send(update(id, view(answer), false))
+	if err != nil && !stopped {
+		slog.Warn("failure", "err", err)
+		send(notice(c.dom, claude.Text(err, c.agent.speaker()+" s'est arrêté en route. Dis-lui de reprendre.")))
+	}
 
 	c.mu.Lock()
-	c.SessionID, c.Resume = reply.SessionID, ""
+	if reply.SessionID != "" || err == nil {
+		c.SessionID, c.Resume = reply.SessionID, ""
+	}
 	c.Messages = append(c.Messages, answer)
 	if err := c.save(); err != nil {
 		slog.Warn("failure", "err", err)

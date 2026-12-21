@@ -10,6 +10,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // Client runs one `claude --print` process per message.
@@ -52,6 +54,11 @@ type Request struct {
 	System   string // added to Claude Code's system prompt, recorded when the session starts
 	// Images go with the prompt, as Claude sees a picture pasted in its own interface.
 	Images []Image
+	// Trace, if set, receives each step of the turn as it happens: what Claude wrote, the tools it
+	// called and what they answered, the work of its sub-agents.
+	Trace func(Step)
+	// Visible tells Claude that its tool calls are shown, so it may speak of what it does.
+	Visible bool
 	// Confined keeps Claude to Dir: only the tools that read and write files, and no access to
 	// anything outside Dir. It is for work that a student asks for, whose result is checked afterwards.
 	Confined bool
@@ -95,6 +102,11 @@ type Reply struct {
 	Text      string
 	SessionID string
 	Last      string // id of the last message of the answer in the session, for Request.ResumeAt
+	// What the turn took. A turn whose sub-agents work in the background answers several times:
+	// Text joins the answers, the counts add them up.
+	Cost   float64 // dollars, as the API would bill them
+	Turns  int
+	Tokens int // written by Claude
 }
 
 // The interface only shows answers, so there is nothing to narrate.
@@ -114,7 +126,11 @@ func (c Client) args(req Request) []string {
 	} else {
 		args = append(args, "--dangerously-skip-permissions")
 	}
-	args = append(args, "--append-system-prompt", strings.TrimSpace(systemPrompt+"\n\n"+req.System))
+	system := systemPrompt
+	if req.Visible {
+		system = ""
+	}
+	args = append(args, "--append-system-prompt", strings.TrimSpace(system+"\n\n"+req.System))
 	if c.Model != "" {
 		args = append(args, "--model", c.Model)
 	}
@@ -156,6 +172,11 @@ func (c Client) ask(ctx context.Context, req Request, onText func(string)) (Repl
 	if err != nil {
 		return Reply{}, err
 	}
+	// Stopping a turn stops what it started too: the commands Claude left running in the
+	// background would otherwise go on, and may keep the output open.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return kill(cmd.Process.Pid) }
+	cmd.WaitDelay = 5 * time.Second
 	cmd.Stdin = strings.NewReader(input)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
@@ -166,15 +187,16 @@ func (c Client) ask(ctx context.Context, req Request, onText func(string)) (Repl
 	if err := cmd.Start(); err != nil {
 		return Reply{}, err
 	}
-	reply, parseErr := parse(out, onText)
+	reply, parseErr := parse(out, onText, req.Trace)
 	_, _ = io.Copy(io.Discard, out)
 	waitErr := cmd.Wait()
+	if ctx.Err() != nil {
+		// Stopped or out of time: what was done so far, and the session to go on with.
+		return reply, &Failure{Kind: ErrTimeout, Text: ctx.Err().Error()}
+	}
 	if errors.Is(parseErr, errNoResult) {
 		// The process died before answering: stderr says why.
 		text := strings.TrimSpace(stderr.String())
-		if ctx.Err() != nil {
-			return reply, errors.Join(&Failure{Kind: ErrTimeout, Text: ctx.Err().Error()}, parseErr)
-		}
 		if kind := classify(text); kind != nil {
 			return reply, errors.Join(&Failure{Kind: kind, Text: text}, parseErr)
 		}
@@ -203,7 +225,20 @@ type event struct {
 	SessionID string   `json:"session_id"`
 	UUID      string   `json:"uuid"`
 	Parent    string   `json:"parent_tool_use_id"`
-	Event     struct {
+	Cost      float64  `json:"total_cost_usd"` // since the process started
+	NumTurns  int      `json:"num_turns"`
+	Usage     struct {
+		Output int `json:"output_tokens"`
+	} `json:"usage"`
+	Message struct {
+		Content json.RawMessage `json:"content"`
+	} `json:"message"`
+	// Of a sub-agent (system events task_progress and task_notification).
+	ToolUseID   string `json:"tool_use_id"`
+	Description string `json:"description"`
+	Summary     string `json:"summary"`
+	Status      string `json:"status"`
+	Event       struct {
 		Type         string `json:"type"`
 		ContentBlock struct {
 			Type string `json:"type"`
@@ -215,13 +250,18 @@ type event struct {
 	} `json:"event"`
 }
 
-// parse reads the JSONL events, streams the text blocks and returns the final
-// "result". Thinking and tool events are ignored; the text of a message that
-// calls a tool is withdrawn.
-func parse(r io.Reader, onText func(string)) (Reply, error) {
+// parse reads the JSONL events until the process ends, streams the text blocks and returns the
+// "result". A turn whose sub-agents work in the background has several: Claude answers once they
+// are launched, then again as each one ends. Without trace, thinking and tool events are ignored
+// and the text of a message that calls a tool is withdrawn; with it, every step goes to trace and
+// the text of a step, once whole, leaves the stream.
+func parse(r io.Reader, onText func(string), trace func(Step)) (Reply, error) {
 	br := bufio.NewReader(r)
 	var text strings.Builder
-	last := "" // the last message of Claude in the session
+	var reply Reply
+	var answers []string
+	var failed error
+	seen := false
 	clear := func() {
 		if text.Len() > 0 {
 			text.Reset()
@@ -232,9 +272,26 @@ func parse(r io.Reader, onText func(string)) (Reply, error) {
 		line, err := br.ReadBytes('\n')
 		var e event
 		if json.Unmarshal(line, &e) == nil {
+			if e.SessionID != "" && reply.SessionID == "" {
+				reply.SessionID = e.SessionID // known from the start, to go on with a turn cut short
+			}
 			switch {
-			case e.Type == "assistant" && e.Parent == "" && e.UUID != "":
-				last = e.UUID
+			case e.Type == "assistant" || e.Type == "user":
+				if e.Type == "assistant" && e.Parent == "" && e.UUID != "" {
+					reply.Last = e.UUID
+				}
+				if trace != nil {
+					for _, s := range e.steps() {
+						if s.Kind == StepText && s.Parent == "" {
+							clear()
+						}
+						trace(s)
+					}
+				}
+			case e.Type == "system" && trace != nil:
+				if s, ok := e.task(); ok {
+					trace(s)
+				}
 			case e.Type == "stream_event" && e.Parent == "":
 				switch {
 				case e.Event.Type == "message_start":
@@ -246,18 +303,36 @@ func parse(r io.Reader, onText func(string)) (Reply, error) {
 					onText(text.String())
 				}
 			case e.Type == "result":
+				seen = true
+				reply.Cost = max(reply.Cost, e.Cost)
+				reply.Turns += e.NumTurns
+				reply.Tokens += e.Usage.Output
+				if e.SessionID != "" {
+					reply.SessionID = e.SessionID
+				}
 				if e.IsError || e.Subtype != "success" {
 					msg := strings.TrimSpace(e.Result + "\n" + strings.Join(e.Errors, "\n"))
 					if msg == "" {
 						msg = e.Subtype
 					}
-					return Reply{}, failure(msg)
+					failed = failure(msg)
+					break
 				}
-				return Reply{Text: e.Result, SessionID: e.SessionID, Last: last}, nil
+				failed = nil
+				if t := strings.TrimSpace(e.Result); t != "" {
+					answers = append(answers, t)
+				}
+				reply.Text = strings.Join(answers, "\n\n")
 			}
 		}
 		if err != nil {
-			return Reply{}, fmt.Errorf("%w: %w", errNoResult, err)
+			switch {
+			case failed != nil:
+				return reply, failed
+			case !seen:
+				return reply, fmt.Errorf("%w: %w", errNoResult, err)
+			}
+			return reply, nil
 		}
 	}
 }

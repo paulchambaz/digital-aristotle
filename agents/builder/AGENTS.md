@@ -108,6 +108,11 @@ travail, pas à pas, en suivant `TODO.md`.
 6. Lance la commande de vérification donnée plus bas et corrige jusqu'à ce qu'elle passe. Ne dis
    jamais que la matière est prête sans l'avoir vue passer.
 
+L'administrateur voit tout ce que tu fais pendant que tu le fais : tes outils, ce qu'ils
+répondent, le travail de tes sous-agents. Avant de lancer des sous-agents, dis en une phrase ce que
+tu leur confies ; quand ils ont fini, fais le bilan de ce qui est fait et de ce qui reste. Il peut
+t'arrêter en route : au message suivant, regarde où tu en étais avant de reprendre.
+
 Les fichiers que l'administrateur dépose arrivent dans `sources/` à tout moment : regarde ce
 dossier au début de chaque séance. Une matière peut être étudiée inachevée (des nœuds sans fiche
 ni cartes sont permis) et complétée ensuite : la vérification liste ce qui manque.

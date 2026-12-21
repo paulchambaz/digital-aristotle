@@ -82,7 +82,13 @@ func (s *Service) Widget(agent, id string) templ.Component {
 			voice = web.URL(ctx, c.agent.Voice+"?node="+url.QueryEscape(id))
 		}
 		base := web.URL(ctx, s.prefix+"/"+agent+"/"+id)
-		return widget(base, c.dom, c.agent.speaker(), c.history(base), c.busy(), c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick, c.agent.Aside, voice, c.agent.Title, c.agent.Intro).Render(ctx, w)
+		busy := c.busy()
+		var going templ.Component
+		if c.agent.Trace {
+			going = c.current(false)
+			busy = busy || c.pending.Load() > 0
+		}
+		return widget(base, c.dom, c.agent.speaker(), c.history(base), busy, going, c.agent.Trace, c.agent.Start != "" && c.empty() && !c.busy(), c.agent.Quick, c.agent.Aside, voice, c.agent.Title, c.agent.Intro).Render(ctx, w)
 	})
 }
 
@@ -152,6 +158,10 @@ type conversation struct {
 	Resume string `json:"resume,omitempty"`
 
 	compacting atomic.Bool // a summary is being made, which is not a question waiting for its answer
+
+	pages   pages        // the pages open on the conversation, which see every turn
+	live    *live        // the turn going on, guarded by mu
+	pending atomic.Int32 // turns asked for and not over, the one going on included
 }
 
 func (c *conversation) save() error {
@@ -187,8 +197,15 @@ type message struct {
 	Mark    string `json:"mark,omitempty"`
 	Session string `json:"session,omitempty"`
 
+	// With Agent.Trace, what Claude did during the turn, what it took, and whether it was stopped.
+	Steps   []claude.Step `json:"steps,omitempty"`
+	Stats   *stats        `json:"stats,omitempty"`
+	Stopped bool          `json:"stopped,omitempty"`
+
 	Base     string `json:"-"` // where the pictures are served, for the page
 	Editable bool   `json:"-"` // a question the page may go back to
+	Dir      string `json:"-"` // the working directory, that paths are shown from
+	Queued   bool   `json:"-"` // a question waiting for the turn before it
 }
 
 const savedMark = "[état enregistré]"

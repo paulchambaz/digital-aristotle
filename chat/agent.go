@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 )
@@ -49,6 +50,24 @@ type Agent struct {
 	Quick []Quick
 	// Title, if set, heads the conversation, with Intro under it.
 	Title, Intro string
+	// Trace shows everything Claude does, as the terminal of Claude Code would: what it writes, the
+	// tools it calls and what they answer, the work of its sub-agents. Claude is told that it is
+	// seen. A question sent during a turn shows as waiting, and the turn can be stopped.
+	Trace bool
+	// Timeout is how long a turn may last; ten minutes when zero.
+	Timeout time.Duration
+}
+
+// workdir is the working directory of a conversation, "" if it cannot be had.
+func (c *conversation) workdir() string {
+	if c.agent.Workdir == nil {
+		return c.agent.Dir
+	}
+	dir, err := c.agent.Workdir(c.id)
+	if err != nil {
+		return ""
+	}
+	return dir
 }
 
 // Quick is a button under the field of the conversation: one click sends Say, or puts Draft in

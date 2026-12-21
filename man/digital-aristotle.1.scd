@@ -63,7 +63,7 @@ list. */health* is the one address answered whatever the *Host*.
 	Directory of the accounts and of what they did. Default _data_.
 
 *-courses* _dir_
-	Directory of the courses. Default _courses_. The builder writes into it: what Claude changes there is what the students see.
+	Directory of the courses. Default _courses_. The builder writes into it: what Claude changes there is what the students see. The conversation of the builder shows every step of Claude, its sub-agents included, and has a Stop button.
 
 *-hosts* _names_
 	Accepted *Host* names, comma separated. Default _localhost,127.0.0.1,::1_.

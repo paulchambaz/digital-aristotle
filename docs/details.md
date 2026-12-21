@@ -45,6 +45,19 @@ each answer of Claude that changed its files the site reads it again. The check
 wrong and what is missing, and keeps nothing from being studied. A course written apart before
 this, in `data/building/<name>/matiere`, is moved into the courses at start, its access unchanged.
 
+The builder's conversation shows everything Claude does, as its terminal would (`chat.Agent.Trace`):
+what it writes, each tool call with its parameters (an edit as a diff, a file written folded) and
+what the tool answered, its thinking folded, and each sub-agent in a frame with its own steps, where
+it stands and its report. A turn ends with its duration, cost, tokens and number of exchanges. The
+steps come from the `stream-json` events of Claude Code (`claude.Request.Trace`), are kept with the
+answer, and go to every page open on the conversation: a page opened during a turn shows it as it
+stands. Claude Code answers more than once when sub-agents work in the background (once they are
+launched, then as each ends) and ends only with the last; every answer is kept. A question sent
+during a turn shows as waiting and goes next. **Stop** kills the process and what it started (its
+process group); what was done stays shown, marked « Interrompu », and the next question resumes the
+same session. A builder turn may last twelve hours; a student's, ten minutes. The tutor's
+conversations are unchanged: answers only.
+
 ## Cards
 
 `/cards` reviews the decks of `<course>/decks` with the [flash](https://github.com/paulchambaz/flash)

@@ -189,7 +189,13 @@ addEventListener("pageshow", () => document.querySelectorAll("form[data-sent]").
 
 // A conversation opens on its last message, says when it lost the server, and
 // sends one question at a time.
-const sending = (el, busy) => el.closest("[ws-connect]")?.querySelectorAll("form [type=submit]").forEach((b) => (b.disabled = busy));
+// A conversation that shows what Claude does ([data-trace]) takes questions during a turn: they wait
+// their turn, and Stop stays at hand.
+const sending = (el, busy) => {
+  const chat = el.closest("[ws-connect]");
+  if (!chat || (busy && chat.matches("[data-trace]"))) return;
+  chat.querySelectorAll("form [type=submit]:not([data-stop])").forEach((b) => (b.disabled = busy));
+};
 document.addEventListener("DOMContentLoaded", () => document.querySelector("[ws-connect] [role=log] > *") && bottom());
 document.addEventListener("htmx:wsClose", (e) => {
   e.target.closest("[ws-connect]")?.setAttribute("data-offline", "");

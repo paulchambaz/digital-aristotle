@@ -24,9 +24,13 @@ templ bubble(m message) {
 				{ m.Text }
 			</div>
 		case roleAssistant:
-			<div class="say md">
-				@templ.Raw(m.HTML)
-			</div>
+			if len(m.Steps) > 0 || m.Stopped {
+				@traceAnswer(m)
+			} else {
+				<div class="say md">
+					@templ.Raw(m.HTML)
+				</div>
+			}
 		default:
 			<div class="verdict no whitespace-pre-wrap" role="alert">{ m.Text }</div>
 	}
@@ -62,6 +66,9 @@ templ turn(dom string, question message, answerID, who string, hidden bool) {
 	<div id={ dom + "-messages" } hx-swap-oob="beforeend">
 		if !hidden {
 			@bubble(question)
+			if question.Queued {
+				@queuedMark(dom, question.ID)
+			}
 		}
 		<div id={ answerID }>
 			<div class="wait text-ink-3 px-2 font-semibold">{ who } répond…</div>
@@ -72,7 +79,7 @@ templ turn(dom string, question message, answerID, who string, hidden bool) {
 // update replaces the answer; data-done marks its last version.
 templ update(answerID string, answer message, streaming bool) {
 	<div id={ answerID } hx-swap-oob="true" data-done?={ !streaming }>
-		if answer.Text == "" {
+		if answer.Text == "" && len(answer.Steps) == 0 && !answer.Stopped {
 			<span class="text-ink-3">…</span>
 		} else {
 			@bubble(answer)
@@ -100,8 +107,8 @@ templ animSlot(dom, name string) {
 	<div id={ dom + "-anim" } hx-swap-oob="true" data-anim-slot data-anim={ name } hidden></div>
 }
 
-templ widget(url, dom, who string, messages []message, busy, start bool, quick []Quick, aside string, voiceURL string, title, intro string) {
-	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" }>
+templ widget(url, dom, who string, messages []message, busy bool, going templ.Component, trace, start bool, quick []Quick, aside string, voiceURL string, title, intro string) {
+	<section id={ dom } class="flex flex-col" hx-ext="ws" ws-connect={ url + "/ws" } data-trace?={ trace }>
 		<div class="mb-3 flex items-center justify-between gap-3">
 			<div class="flex items-center gap-3">
 				<button type="button" class="ghost shrink-0 !p-2.5" data-scroll="bottom" title="Aller en bas de la page" aria-label="Aller en bas de la page">
@@ -120,7 +127,9 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			for _, m := range messages {
 				@bubble(m)
 			}
-			if busy {
+			if going != nil {
+				@going
+			} else if busy {
 				<p class="wait text-ink-3">{ who } répond encore. Recharge la page dans un instant.</p>
 			}
 		</div>
@@ -130,6 +139,9 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 			}
 		</div>
 		<form id={ dom + "-compact" } ws-send hidden><input type="hidden" name="compact" value="1"/></form>
+		if trace {
+			<form id={ dom + "-stopform" } ws-send hidden><input type="hidden" name="stop" value="1"/></form>
+		}
 		<p class="offline verdict no" role="status">Connexion perdue, nouvelle tentative…</p>
 		<form class="chatform flex flex-col gap-2 bg-background pt-2 pb-2" ws-send data-voice?={ voiceURL != "" } data-voice-url={ voiceURL }>
 			if len(quick) > 0 {
@@ -167,6 +179,9 @@ templ widget(url, dom, who string, messages []message, busy, start bool, quick [
 								}
 							</select>
 						</span>
+					}
+					if trace {
+						@stopSlot(dom, busy, false)
 					}
 					if aside != "" {
 						<button type="button" class="ghost h-12 !px-4 !py-0" data-pane-toggle="fiche" aria-pressed="false" aria-controls="fiche">{ aside }</button>

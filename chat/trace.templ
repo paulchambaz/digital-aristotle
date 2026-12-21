@@ -1,0 +1,234 @@
+package chat
+
+import (
+	"strconv"
+
+	"digital-aristotle/claude"
+)
+
+// traceNodes are steps of a turn, in order.
+templ traceNodes(answer, dir string, nodes []*node) {
+	for _, n := range nodes {
+		@traceNode(answer, dir, n)
+	}
+}
+
+templ traceNode(answer, dir string, n *node) {
+	switch n.Kind {
+		case claude.StepText:
+			<div class="say md">
+				@templ.Raw(md(n.Text))
+			</div>
+		case claude.StepThinking:
+			<details class="trace-think">
+				<summary>Réflexion</summary>
+				<div class="trace-code">{ n.Text }</div>
+			</details>
+		case claude.StepTool:
+			if agentTool(n.Tool) {
+				@traceAgent(answer, dir, n)
+			} else {
+				@traceTool(answer, dir, n)
+			}
+	}
+}
+
+// traceDot is the mark of a call: it turns while the call runs.
+templ traceDot(answer string, n *node, oob bool) {
+	<span
+		id={ callID(answer, n.ID) + "-dot" }
+		class="trace-dot"
+		data-state={ n.state() }
+		if oob {
+			hx-swap-oob="true"
+		}
+	></span>
+}
+
+templ traceTool(answer, dir string, n *node) {
+	<div class="trace-tool">
+		<div class="trace-head">
+			@traceDot(answer, n, false)
+			<span class="trace-name">{ n.Tool }</span>
+			<span class="trace-arg">{ summary(n.Tool, n.Input, dir) }</span>
+		</div>
+		if d := detail(n.Tool, n.Input); d != "" {
+			<div class="trace-note">{ d }</div>
+		}
+		if e := edits(n.Tool, n.Input); len(e) > 0 {
+			<details class="trace-fold" open?={ len(e) <= 16 }>
+				<summary>{ strconv.Itoa(len(e)) } lignes changées</summary>
+				<div class="trace-code trace-diff">
+					for _, l := range e {
+						<div data-op={ l.Op }>{ l.Text }</div>
+					}
+				</div>
+			</details>
+		}
+		if w := written(n.Tool, n.Input); w != "" {
+			<details class="trace-fold">
+				<summary>{ strconv.Itoa(lines(w)) } lignes écrites</summary>
+				<div class="trace-code">{ w }</div>
+			</details>
+		}
+		if t := todos(n.Tool, n.Input); len(t) > 0 {
+			<ul class="trace-todos">
+				for _, item := range t {
+					<li data-status={ item.Status }>{ todoMark(item.Status) } { item.Content }</li>
+				}
+			</ul>
+		}
+		<div id={ callID(answer, n.ID) + "-out" }>
+			@traceResult(n.Result)
+		</div>
+	</div>
+}
+
+// traceResult is what a tool answered, folded but for an error.
+templ traceResult(r *claude.Step) {
+	if r != nil && r.Text != "" && !launched(r) {
+		<details class="trace-out" data-error?={ r.Error } open?={ r.Error }>
+			<summary>{ outline(r.Text) }</summary>
+			<div class="trace-code">{ r.Text }</div>
+		</details>
+	}
+}
+
+// traceAgent is a sub-agent: its line, then its own steps, then its report.
+templ traceAgent(answer, dir string, n *node) {
+	<div class="trace-agent">
+		<div class="trace-head">
+			@traceDot(answer, n, false)
+			<span class="trace-name">{ n.Tool }</span>
+			<span class="trace-arg">{ summary(n.Tool, n.Input, dir) }</span>
+			if d := detail(n.Tool, n.Input); d != "" {
+				<span class="trace-kind">{ d }</span>
+			}
+			<span id={ callID(answer, n.ID) + "-status" } class="trace-note">{ agentStatus(n) }</span>
+		</div>
+		<details class="trace-sub" open?={ n.state() == "running" }>
+			<summary>Son travail</summary>
+			<div id={ callID(answer, n.ID) + "-sub" } class="trace">
+				@traceNodes(answer, dir, n.Children)
+			</div>
+		</details>
+		<div id={ callID(answer, n.ID) + "-out" }>
+			@traceReport(n)
+		</div>
+	</div>
+}
+
+// traceReport is what a sub-agent answered when it ended.
+templ traceReport(n *node) {
+	if r := report(n); r != "" {
+		<details class="trace-out" open>
+			<summary>Rapport</summary>
+			<div class="md">
+				@templ.Raw(md(r))
+			</div>
+		</details>
+	}
+}
+
+// traceAnswer is a whole turn, once it is over.
+templ traceAnswer(m message) {
+	<div class="trace-turn">
+		<div class="trace">
+			@traceNodes("done", m.Dir, tree(m.Steps))
+		</div>
+		if m.Stats != nil || m.Stopped {
+			<div class="trace-foot">
+				if m.Stats != nil {
+					{ m.Stats.String() }
+				}
+				if m.Stopped {
+					<span class="trace-stopped">Interrompu</span>
+				}
+			</div>
+		}
+	</div>
+}
+
+// liveAnswer is a turn going on: what it did so far, and the text Claude is writing.
+templ liveAnswer(answer, dir, who string, steps []claude.Step, text string, oob bool) {
+	<div
+		id={ answer }
+		class="trace-turn"
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		<div id={ answer + "-steps" } class="trace">
+			@traceNodes(answer, dir, tree(steps))
+		</div>
+		<div id={ answer + "-live" }>
+			if text != "" {
+				<div class="say md">
+					@templ.Raw(md(text))
+				</div>
+			}
+		</div>
+		<div class="trace-foot wait">{ who } travaille…</div>
+	</div>
+}
+
+// stepAdded puts a new step of a turn on the page, under its sub-agent if it has one.
+templ stepAdded(answer, dir string, s claude.Step) {
+	<div id={ stepTarget(answer, s) } hx-swap-oob="beforeend">
+		@traceNode(answer, dir, &node{Step: s})
+	</div>
+}
+
+// callChanged shows a call that answered, or a sub-agent that moved on or ended.
+templ callChanged(answer string, n *node) {
+	@traceDot(answer, n, true)
+	if agentTool(n.Tool) {
+		<span id={ callID(answer, n.ID) + "-status" } hx-swap-oob="innerHTML">{ agentStatus(n) }</span>
+		<div id={ callID(answer, n.ID) + "-out" } hx-swap-oob="innerHTML">
+			@traceReport(n)
+		</div>
+	} else {
+		<div id={ callID(answer, n.ID) + "-out" } hx-swap-oob="innerHTML">
+			@traceResult(n.Result)
+		</div>
+	}
+}
+
+// liveText is the text Claude is writing.
+templ liveText(answer, text string) {
+	<div id={ answer + "-live" } hx-swap-oob="innerHTML">
+		if text != "" {
+			<div class="say md">
+				@templ.Raw(md(text))
+			</div>
+		}
+	</div>
+}
+
+// stopSlot holds the button that stops the turn, while there is one.
+templ stopSlot(dom string, busy bool, oob bool) {
+	<span
+		id={ dom + "-stop" }
+		class="contents"
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		if busy {
+			<button type="submit" form={ dom + "-stopform" } class="ghost h-12 !px-4 !py-0" data-stop title="Arrête Claude ; la conversation reprend où il en était">Stop</button>
+		}
+	</span>
+}
+
+// queuedMark says that a question waits for the turn before it.
+templ queuedMark(dom, id string) {
+	<div id={ dom + "-q-" + id } class="chat-queued">
+		En attente de la fin du tour en cours ·
+		<button type="submit" form={ dom + "-stopform" } data-stop>Envoyer maintenant</button>
+	</div>
+}
+
+// dequeued takes the mark away once the question is being answered.
+templ dequeued(dom, id string) {
+	<div id={ dom + "-q-" + id } hx-swap-oob="true" hidden></div>
+}

@@ -59,9 +59,13 @@ func (c *conversation) find(id string) int {
 // The caller holds c.mu.
 func (c *conversation) views(messages []message, base string) []message {
 	out := make([]message, len(messages))
+	dir := ""
+	if c.agent.Trace {
+		dir = c.workdir()
+	}
 	for i, m := range messages {
 		out[i] = view(m)
-		out[i].Base = base
+		out[i].Base, out[i].Dir = base, dir
 		if m.Role == roleUser {
 			_, out[i].Editable = c.rewindable(i)
 		}

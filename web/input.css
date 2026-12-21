@@ -542,6 +542,45 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .say strong { @apply font-extrabold; }
   .say ol li::marker, .say ul li::marker { color: var(--gold-ink); font-weight: 800; }
   .wait { opacity: .6; }
+
+  /* What Claude does, as the terminal of Claude Code shows it (chat with Agent.Trace). */
+  .trace-turn { @apply flex flex-col gap-3; }
+  .trace { @apply flex flex-col gap-2; }
+  .trace-tool, .trace-agent { @apply min-w-0 text-sm; }
+  .trace-head { @apply flex min-w-0 items-baseline gap-2 font-mono; }
+  .trace-name { @apply shrink-0 font-bold; }
+  .trace-arg { @apply min-w-0 truncate text-ink-2; }
+  .trace-kind { @apply shrink-0 rounded-full bg-surface-2 px-2 font-sans text-xs text-ink-3; }
+  .trace-note { @apply ml-5 text-xs text-ink-3; }
+  .trace-head .trace-note { @apply ml-auto shrink-0 font-sans; }
+  .trace-dot { @apply inline-block size-2.5 shrink-0 translate-y-[-1px] rounded-full; background: var(--line-strong); }
+  .trace-dot[data-state="running"] { background: var(--gold); animation: trace-pulse 1s ease-in-out infinite; }
+  .trace-dot[data-state="ok"] { background: var(--success); }
+  .trace-dot[data-state="error"] { background: var(--destructive); }
+  @keyframes trace-pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .trace-dot[data-state="running"] { animation: none; } }
+  .trace-tool > details, .trace-tool > div > details, .trace-tool > ul, .trace-agent > details, .trace-agent > div > details { @apply mt-1 ml-5; }
+  .trace details > summary { @apply cursor-pointer text-xs text-ink-3; }
+  .trace-out > summary { @apply truncate font-mono; }
+  .trace-out[data-error] > summary { color: var(--destructive); }
+  .trace-code { @apply mt-1 max-h-80 overflow-auto rounded-xl bg-surface-2 px-3 py-2 font-mono text-xs whitespace-pre-wrap; overflow-wrap: anywhere; }
+  .trace-out[data-error] .trace-code { color: var(--destructive); }
+  .trace-diff > div { @apply pl-4 -indent-4; }
+  .trace-diff > [data-op="-"] { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 10%, transparent); }
+  .trace-diff > [data-op="+"] { color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
+  .trace-diff > [data-op]::before { content: attr(data-op) " "; }
+  .trace-todos { @apply font-mono text-xs; }
+  .trace-todos [data-status="completed"] { @apply text-ink-3 line-through; }
+  .trace-todos [data-status="in_progress"] { @apply font-bold; }
+  .trace-agent { @apply rounded-2xl px-3 py-2; border: 2px dashed var(--line-strong); }
+  .trace-sub > .trace { @apply mt-2 border-l-2 pl-3; border-color: var(--line); }
+  .trace .trace .say { @apply px-3 py-2 text-sm; }
+  .trace-agent .trace-out .md { @apply mt-1 text-sm; }
+  .trace-think > .trace-code { @apply font-sans italic; }
+  .trace-foot { @apply text-xs text-ink-3; }
+  .trace-stopped { @apply ml-2 rounded-full px-2 py-0.5 font-bold; color: var(--destructive); background: color-mix(in srgb, var(--destructive) 12%, transparent); }
+  .chat-queued { @apply -mt-2 self-end text-xs text-ink-3; }
+  .chat-queued button { @apply font-bold underline; color: var(--gold-ink); }
   .offline { display: none; }
   [data-offline] .offline { display: block; }
   input[type="file"]::file-selector-button { @apply mr-3 cursor-pointer rounded-full border bg-surface px-4 py-2 text-foreground; }

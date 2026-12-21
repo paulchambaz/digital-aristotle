@@ -21,6 +21,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/a-h/templ"
 
@@ -82,6 +83,9 @@ func New(c Config) (*Service, error) {
 		Name:  agentName,
 		Title: "Claude",
 		Intro: "Dis-lui ce que tu veux construire ou changer.",
+		// Everything Claude does shows, and a long piece of work is stopped by hand, not by a clock.
+		Trace:   true,
+		Timeout: 12 * time.Hour,
 		Quick: []chat.Quick{
 			{Label: "Prépare un plan de cours", Draft: "Prépare un plan de cours pour cette matière : "},
 			{Label: "Écris la prochaine leçon", Draft: "Écris la prochaine leçon de la liste, avec sa fiche et ses cartes."},
