@@ -29,9 +29,12 @@ type Client struct {
 var Models = []struct{ ID, Label, Note string }{
 	{"", "Celui de Claude Code", "le choix par défaut du programme"},
 	{"claude-fable-5-2", "Fable 5.2", "le plus capable, le plus lent"},
-	{"claude-opus-5-5", "Opus 5.5", "très capable"},
-	{"claude-sonnet-5-5", "Sonnet 5.5", "bon équilibre entre qualité et vitesse"},
-	{"claude-haiku-5-5", "Haiku 5.5", "le plus rapide, le moins précis"},
+	{"claude-opus-5-6", "Opus 5.6", "très capable"},
+	{"claude-opus-5-5", "Opus 5.5", "la version précédente d'Opus"},
+	{"claude-sonnet-5-6", "Sonnet 5.6", "bon équilibre entre qualité et vitesse"},
+	{"claude-sonnet-5-5", "Sonnet 5.5", "la version précédente de Sonnet"},
+	{"claude-haiku-5-6", "Haiku 5.6", "le plus rapide, le moins précis"},
+	{"claude-haiku-5-5", "Haiku 5.5", "la version précédente de Haiku"},
 }
 
 // ModelIDs are the names a setting may hold.
