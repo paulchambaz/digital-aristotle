@@ -103,9 +103,13 @@ func newSite(c config) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
+	icons, err := fs.Sub(iconFiles, "web/model/courses")
+	if err != nil {
+		return nil, err
+	}
 	s.builder, err = builder.New(builder.Config{Claude: signedIn{s}, Courses: c.courses,
 		Dir: filepath.Join(c.data, "building"), Chats: filepath.Join(c.data, "building-chats"),
-		Instructions: string(agent), Template: template, Exe: c.exe, Typst: c.typst, Changed: s.forget,
+		Instructions: string(agent), Template: template, Icons: icons, Exe: c.exe, Typst: c.typst, Changed: s.forget,
 		Verify: s.verifier, Lean: c.lean, Data: c.data,
 		OpenToAll: s.accounts.Store.OpenToAll})
 	return s, err

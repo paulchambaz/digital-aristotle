@@ -18,6 +18,7 @@ const maintenanceTodo = `# À faire
 - [ ] Ajouter ou transcrire les ressources manquantes (sources/ puis matiere/cours/)
 - [ ] Compléter les fiches et les cartes des leçons qui n'en ont pas
 - [ ] Écrire goals.json s'il manque : au moins 10 objectifs sur 3 thèmes, aux cibles atteignables
+- [ ] Créer l'icône 3D si elle manque (matiere/icon.glb)
 - [ ] La vérification passe
 `
 
@@ -34,6 +35,7 @@ const defaultTodo = `# À faire
 - [ ] Écrire la fiche de chaque nœud
 - [ ] Écrire les cartes de chaque nœud
 - [ ] Langues seulement : le vocabulaire, paquets vocab-NNN et leur sens inverse vocab-NNN-fr
+- [ ] Créer l'icône 3D de la matière (matiere/icon.glb) : un objet simple qui la représente
 - [ ] La vérification passe
 - [ ] Essayer un nœud comme un élève : fiche, cartes, tuteur, examen
 `

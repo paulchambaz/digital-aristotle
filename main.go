@@ -42,6 +42,11 @@ var agentFiles embed.FS
 //go:embed agents/builder/template.typ
 var template []byte
 
+// iconFiles is what the builder makes the 3D icon of a course with: emblem.py and two examples.
+//
+//go:embed web/model/courses/*.py
+var iconFiles embed.FS
+
 // openState opens the cards and the progress kept in data.
 func openState(data, course string, grader flash.Grader) (*cards.Service, *study.Progress, func(), error) {
 	collection, err := flash.OpenCollection(filepath.Join(data, "decks"), flash.DefaultParams())

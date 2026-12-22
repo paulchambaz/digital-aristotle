@@ -40,7 +40,8 @@ pages are under `/c/<course>/`. Only an admin has Claude write decks and sheets.
 
 `/admin/courses` makes a new one: a name, a title, whether every account may open it, then a
 conversation with Claude (`agents/builder`) that writes it straight into `<courses>/<name>`
-(`data/building/<name>` keeps its to-do list and sources, and `matiere`, a link to the course).
+(`data/building/<name>` keeps its to-do list and sources, `icone/` with the scripts Claude makes
+the icon with, run by the Blender of the image, and `matiere`, a link to the course).
 There is no publication: the students see the course as soon as it has a `graph.json`, and after
 each answer of Claude that changed its files the site reads it again. The check
 (`digital-aristotle course check <dir>`) can be run from the page at any time; it says what is

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"digital-aristotle/claude"
 )
@@ -64,6 +65,29 @@ func write(t *testing.T, s *Service, name string) {
 		}
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+// The scripts of the icon come back as they were at each message, and what Claude wrote stays.
+func TestIconTools(t *testing.T) {
+	s, _ := newService(t)
+	s.Icons = fstest.MapFS{"emblem.py": {Data: []byte("tools")}}
+	dir := t.TempDir()
+	if err := s.iconTools(dir); err != nil {
+		t.Fatal(err)
+	}
+	for f, text := range map[string]string{"emblem.py": "changed", "icon.py": "mine"} {
+		if err := os.WriteFile(filepath.Join(dir, "icone", f), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.iconTools(dir); err != nil {
+		t.Fatal(err)
+	}
+	for f, want := range map[string]string{"emblem.py": "tools", "icon.py": "mine"} {
+		if got, err := os.ReadFile(filepath.Join(dir, "icone", f)); err != nil || string(got) != want {
+			t.Error(f, string(got), err)
 		}
 	}
 }

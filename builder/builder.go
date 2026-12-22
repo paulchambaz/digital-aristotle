@@ -39,10 +39,11 @@ const maxUpload = 100 << 20
 type Config struct {
 	Claude       chat.Asker
 	Courses      string // directory of the courses, where Claude writes
-	Dir          string // one working directory per course: TODO.md, sources/, matiere (a link to the course)
+	Dir          string // one working directory per course: TODO.md, sources/, icone/, matiere (a link to the course)
 	Chats        string // conversations
 	Instructions string
 	Template     []byte // typ/template.typ of a new course
+	Icons        fs.FS  // the scripts the icon of a course is made with, kept in icone/; optional
 	Exe, Typst   string
 	// Verify, when it can run, checks the exercises of the banks; Python is given to the check command.
 	Verify verify.Checker
@@ -96,8 +97,14 @@ func New(c Config) (*Service, error) {
 			_, err := s.workdir(name)
 			return err
 		},
-		Workdir: s.workdir,
-		System:  s.system,
+		Workdir: func(name string) (string, error) {
+			dir, err := s.workdir(name)
+			if err != nil {
+				return "", err
+			}
+			return dir, s.iconTools(dir)
+		},
+		System: s.system,
 		// What Claude wrote reaches the students as soon as it has answered.
 		After: func(_ context.Context, name string) (templ.Component, error) {
 			s.touched(name)
@@ -142,6 +149,32 @@ func (s *Service) workdir(name string) (string, error) {
 		return "", err
 	}
 	return dir, os.Symlink(target, matiere)
+}
+
+// iconTools puts the scripts of the icons in the working directory of a course, in their present
+// version. What Claude wrote beside them is left alone.
+func (s *Service) iconTools(dir string) error {
+	if s.Icons == nil {
+		return nil
+	}
+	files, err := fs.Glob(s.Icons, "*.py")
+	if err != nil {
+		return err
+	}
+	dir = filepath.Join(dir, "icone")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	for _, name := range files {
+		data, err := fs.ReadFile(s.Icons, name)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // migrate moves into the courses the ones that were written apart until published, as was done

@@ -84,3 +84,38 @@ class Emblem:
                                   export_animations=False, export_yup=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, self.name + ".blend"))
         print("emblem ->", out, os.path.getsize(out), "bytes")
+
+    def preview(self):
+        """After export: <name>.png as the page frames it at rest, and <name>-dos.png from behind. The
+        colours and the light are close to those of the page, which adds the outline and flat shadows."""
+        scene = bpy.context.scene
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ v.co for o in scene.objects if o.type == "MESH" for v in o.data.vertices]
+        mid = Vector([(min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in range(3)])
+        far = 22 * max((p - mid).length for p in pts) / 2.68  # the camera of emblem.js
+        cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+        cam.data.angle = math.radians(14.3)
+        cam.data.clip_end = far * 3
+        sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+        sun.data.energy = 2.6
+        for o in (cam, sun):
+            scene.collection.objects.link(o)
+        scene.camera = cam
+        scene.world = bpy.data.worlds.new("World")
+        scene.world.use_nodes = True
+        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.75, 0.8, 1)
+        scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.45
+        scene.render.engine = "CYCLES"  # on the processor: a server has no screen
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = 24
+        scene.cycles.use_denoising = False
+        scene.view_settings.view_transform = "Standard"
+        scene.render.film_transparent = False
+        scene.render.resolution_x = scene.render.resolution_y = 448
+        for suffix, a in (("", 0), ("-dos", math.pi)):
+            R = Matrix.Rotation(a, 3, "Z")
+            cam.location = mid + R @ Vector((0, -far, 0))
+            cam.rotation_euler = (R @ Euler((math.pi / 2, 0, 0)).to_matrix()).to_euler()
+            sun.rotation_euler = (R @ Vector((0.55, 0.55, -0.7))).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = os.path.join(HERE, self.name + suffix + ".png")
+            bpy.ops.render.render(write_still=True)

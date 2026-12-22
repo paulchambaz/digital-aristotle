@@ -7,6 +7,7 @@ Tu travailles dans le répertoire courant :
 
 - `TODO.md` : la liste des tâches essentielles de cette matière, que l'administrateur voit sur la page et peut modifier ;
 - `sources/` : où ranger les fichiers que tu télécharges ou que l'administrateur dépose ;
+- `icone/` : de quoi modeler l'icône de la matière, voir plus bas ;
 - `matiere/` : la matière à écrire. N'écris rien ailleurs.
 
 ## La matière
@@ -33,6 +34,7 @@ Tu travailles dans le répertoire courant :
   sont pas faits : n'en crée que si l'administrateur le veut.
 - `exercices/<id>.json` : pour une matière où l'on calcule (mathématiques, physique, chimie,
   statistiques…), la banque d'exercices vérifiés d'un nœud. Voir plus bas.
+- `icon.glb` : l'icône 3D de la matière, sur la carte de la liste des matières. Voir plus bas.
 - `typ/template.typ` est fourni : ne le modifie pas.
 
 ## Les cadres des fiches et du cours
@@ -89,6 +91,28 @@ serveur vérifie, ou les écrit et les fait vérifier. Donne-lui une banque par 
   à toi seul ; la fiche garde la démonstration du livre.
 - Dans le typst, les formules s'écrivent `$ … $`. En HTML, typst laisse tomber `overline` et
   `cancel` : écris le conjugué `macron(z)`.
+
+## L'icône
+
+Chaque matière a son icône : un petit modèle 3D, `matiere/icon.glb`, que le site dessine dans le
+style d'Aristote (aplats, ombre nette, contour brun) et fait tourner au survol. Fais-la vers la
+fin, quand la matière est écrite. Sans elle, la carte montre un livre.
+
+1. Choisis un objet concret que l'on associe tout de suite à la matière : un parchemin pour le
+   latin, deux dés pour les probabilités. Un seul objet, ou deux qui se touchent. Ni texte, ni
+   drapeau, ni détail fin : l'icône fait 112 pixels de côté.
+2. Lis `icone/emblem.py` (les formes et les matériaux) et les exemples `icone/latin.py` et
+   `icone/probabilitees.py`. Écris le tien dans `icone/icon.py`, avec `Emblem("icon")` et, à la
+   fin, `e.export(turn=(…))` puis `e.preview()`. Ne modifie pas les fichiers fournis : ils sont
+   remis à chaque message. S'il te manque une forme, construis-la dans ton script avec `bmesh`.
+3. Lance `blender --background --python icone/icon.py`. Regarde `icone/icon.png` (au repos) et
+   `icone/icon-dos.png` (de dos) : l'objet se reconnaît-il au premier coup d'œil, en petit ? Les
+   pièces se touchent-elles, sans trou ni morceau qui flotte ? Corrige et recommence. L'aperçu
+   n'a pas le contour du site, mais le cadrage est le même.
+4. Copie `icone/icon.glb` dans `matiere/icon.glb` et dis à l'administrateur de regarder la carte.
+
+Reste dans les teintes du site : ivoire `#f6ecd2`, rouge brique `#d0583f`, bois `#9a6238`, brun
+foncé `#4b3427`, et une ou deux autres, douces, si l'objet le demande. Vise moins de 500 Ko.
 
 ## La méthode
 
