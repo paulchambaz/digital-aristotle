@@ -73,6 +73,7 @@
               pkgs.bubblewrap
               mathPython
               pkgs.elan
+              pkgs.blender # the emblems of the courses (web/model/courses)
               pkgs.curl
               pkgs.tzdata
               pkgs.dockerTools.fakeNss
@@ -104,7 +105,7 @@
         };
 
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap scdoc git just air hivemind elan ] ++ [ whisper mathPython ];
+          packages = with pkgs; [ go gopls gotools templ tailwindcss_4 typst poppler-utils bubblewrap scdoc git just air hivemind elan blender ] ++ [ whisper mathPython ];
           MATH_PYTHON = "${mathPython}/bin/python3";
           WHISPER_MODEL_FILE = "${whisperModel}";
         };
