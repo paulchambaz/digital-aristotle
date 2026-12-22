@@ -454,8 +454,6 @@ export class CelRenderer {
       minFilter: T.NearestFilter, magFilter: T.NearestFilter,
       depthTexture: new T.DepthTexture(shadowSize, shadowSize),
     });
-    shared.uShadowMap.value = this.shadowRT.depthTexture;
-    shared.uShadowTexel.value.set(1 / shadowSize, 1 / shadowSize);
     this.lightCam = new T.OrthographicCamera(-3.4, 3.4, 3.4, -3.4, 0.1, 30);
     this.depthMat = new T.MeshDepthMaterial({ side: T.DoubleSide });
     this.g = null;
@@ -513,6 +511,9 @@ export class CelRenderer {
     r.clear();
     r.render(scene, this.lightCam);
     scene.overrideMaterial = null;
+    // the materials are shared by every renderer of the page: they read the map of this one
+    shared.uShadowMap.value = this.shadowRT.depthTexture;
+    shared.uShadowTexel.value.set(1 / this.shadowRT.width, 1 / this.shadowRT.height);
     // 2. the G-buffer
     r.setRenderTarget(this.g);
     r.setClearColor(0x000000, 0);

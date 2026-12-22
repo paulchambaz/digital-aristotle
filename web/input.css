@@ -684,6 +684,11 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   /* The 3D mascot: a canvas that fills its box. */
   .mascot { position: relative; }
   .mascot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* The 3D emblem of a course, square; a book in its place when it cannot be drawn. */
+  .emblem > svg { @apply size-full p-6 text-ink-3; }
+  .emblem:not([data-missing]) > svg { visibility: hidden; }
+  .emblem > canvas { display: block; width: 100%; height: 100%; }
   /* On the tutor page he stands in the left margin of the page, fixed, in the middle of the screen's
      height. The margin is what is left of the 64rem column; where it is too narrow he is not shown. */
   .tutor-aristotle {

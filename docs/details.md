@@ -32,7 +32,9 @@ again from the account page.
 ## Courses
 
 A course is a folder of `<-courses>`: `course.json`, `consignes.md` (what the instructions of
-Claude say for this course), `graph.json`, `cours/`, `decks/`, `typ/`. Its students share it.
+Claude say for this course), `graph.json`, `cours/`, `decks/`, `typ/`, and `icon.glb`, its emblem in 3D on the list of the
+courses (a book is shown without it; `web/model/courses` has the Blender scripts that make them,
+the page draws them in the style of the mascot). Its students share it.
 What one of them does stays in `data/users/<name>/<course>`, written `<data>` below, and its
 pages are under `/c/<course>/`. Only an admin has Claude write decks and sheets.
 

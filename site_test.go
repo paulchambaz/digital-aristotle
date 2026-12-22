@@ -136,9 +136,20 @@ func TestAccounts(t *testing.T) {
 	for _, f := range []string{"boot.js", "stage.js", "celpipeline.js", "mascot3d.js", "three.module.min.js", "GLTFLoader.js", "BufferGeometryUtils.js", "aristotle.glb"} {
 		admin.do("GET", "/assets/mascot/"+f, nil, 200)
 	}
+	// The list of the courses draws the 3D emblem of each.
+	admin.do("GET", "/", nil, 200, `data-emblem="/c/latin/icon.glb"`, `/assets/emblem/boot.js`)
+	for _, f := range []string{"emblem/boot.js", "emblem/emblem.js"} {
+		admin.do("GET", "/assets/"+f, nil, 200)
+	}
+	admin.do("GET", "/c/latin/icon.glb", nil, 404)
+	if err := os.WriteFile(filepath.Join(s.courses, "latin", "icon.glb"), []byte("glTF"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	admin.do("GET", "/c/latin/icon.glb", nil, 200, "glTF")
 
 	child.do("POST", "/signup", signup("lea", invite(false)), 200, "Aucune matière")
 	child.do("GET", "/c/latin/", nil, 404)
+	child.do("GET", "/c/latin/icon.glb", nil, 404)
 	child.do("GET", "/admin", nil, 403, "Tu n'as pas accès à cette page", "réservée aux administrateurs")
 	stranger.do("GET", "/nowhere", nil, 404, "Cette page n'existe pas")
 	child.do("GET", "/admin/courses", nil, 403)

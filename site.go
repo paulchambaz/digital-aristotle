@@ -402,6 +402,14 @@ func (s *site) course(w http.ResponseWriter, r *http.Request, u account.User) {
 		web.NotFound(w, r)
 		return
 	}
+	// The emblem of the course (web/assets/emblem), which the list of the courses draws. The browser
+	// asks each time if it changed.
+	if r.PathValue("rest") == "icon.glb" {
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Content-Type", "model/gltf-binary")
+		http.ServeFile(w, r, filepath.Join(s.courses, name, "icon.glb"))
+		return
+	}
 	sp, err := s.space(u.Name, name)
 	if err != nil {
 		web.Fail(w, r, err)

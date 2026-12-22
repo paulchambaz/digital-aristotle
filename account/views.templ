@@ -177,19 +177,20 @@ templ signupPage(name, code, reason string) {
 }
 
 templ courseCard(c Course) {
-	<a class="hero group flex flex-col items-center !p-6 text-center transition-transform hover:-translate-y-0.5" href={ templ.SafeURL("/c/" + c.Name + "/") }>
-		<img class="h-28 w-28" src={ "/assets/courses/" + c.Name + ".png" } alt="" width="112" height="112" loading="lazy"/>
-		<span class="mt-4 block text-3xl font-semibold">{ c.Title }</span>
+	<a class="hero group flex h-full flex-col items-center justify-between !p-6 text-center transition-transform hover:-translate-y-0.5" href={ templ.SafeURL("/c/" + c.Name + "/") }>
+		<span class="emblem mb-4 block h-28 w-28" data-emblem={ "/c/" + c.Name + "/icon.glb" } aria-hidden="true">@web.Icon("book-open")</span>
+		<span class="block text-2xl font-semibold text-balance">{ c.Title }</span>
 		<span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-foreground">Ouvrir @web.Icon("arrow")</span>
 	</a>
 }
 
 templ courseList(courses []Course) {
-	<ul class="flex flex-wrap gap-4">
+	<ul class="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		for _, c := range courses {
-			<li class="w-full sm:w-72">@courseCard(c)</li>
+			<li class="min-w-0">@courseCard(c)</li>
 		}
 	</ul>
+	<script type="module" src="/assets/emblem/boot.js"></script>
 }
 
 templ coursesPage(courses []Course) {
